@@ -1,0 +1,31 @@
+import { createBrowserRouter } from 'react-router'
+import { RequireAuth } from '@/core/auth/RequireAuth'
+import { AppShell } from '@/core/layout/AppShell'
+import { HomePage } from '@/modules/home/HomePage'
+import { ErrorPage } from './ErrorPage'
+import { MODULES } from './modules'
+import { NotFoundPage } from './NotFoundPage'
+
+/** Routes are assembled from the installed modules (see ./modules.ts). */
+export const router = createBrowserRouter([
+  {
+    // catches render errors anywhere below and shows a friendly page
+    errorElement: <ErrorPage />,
+    children: [
+      ...MODULES.flatMap((m) => m.publicRoutes ?? []),
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              { index: true, element: <HomePage /> },
+              ...MODULES.flatMap((m) => m.routes ?? []),
+              { path: '*', handle: { crumb: 'Not found' }, element: <NotFoundPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+])

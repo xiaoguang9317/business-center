@@ -1,0 +1,10 @@
+# backend
+backend/.env
+backend/data/
+backend/web/dist/*
+!backend/web/dist/.gitkeep
+*.exe
+
+# frontend
+frontend/node_modules/
+frontend/dist/

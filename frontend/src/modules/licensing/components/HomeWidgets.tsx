@@ -1,0 +1,75 @@
+import { useQuery } from '@tanstack/react-query'
+import { Activity, Check, KeyRound, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { Link } from 'react-router'
+import { Kpi, KpiSkeleton } from '@/ui/Kpi'
+import { Card, CardHeader, EmptyState } from '@/ui/display'
+import { LinkButton } from '@/ui/Button'
+import { fmtDateTime, nf, relTime } from '@/core/lib/format'
+import { statsQuery } from '@/modules/licensing/api/stats'
+import { REASON_LABELS } from '@/modules/licensing/api/verify'
+
+/** KPI cards for the home strip. */
+export function LicensingKpis() {
+  const { data: s } = useQuery(statsQuery)
+  if (!s) return <><KpiSkeleton /><KpiSkeleton /><KpiSkeleton /></>
+  const issued14 = s.issued_by_day.reduce((a, d) => a + d.count, 0)
+  const passRate = s.verifications_24h ? Math.round(((s.verifications_24h - s.failed_verifications_24h) / s.verifications_24h) * 100) : null
+  return (
+    <>
+      <Kpi
+        icon={KeyRound}
+        label="Active licenses"
+        value={nf.format(s.active)}
+        hint={s.expiring_soon ? <><b className="text-warn">{s.expiring_soon}</b> expiring in 30 days</> : `${nf.format(s.licenses)} issued in total`}
+        to="/licensing/licenses?state=active"
+      />
+      <Kpi
+        icon={Sparkles}
+        label="Issued · 14 days"
+        value={nf.format(issued14)}
+        spark={s.issued_by_day.map((d) => d.count)}
+        to="/licensing"
+      />
+      <Kpi
+        icon={Activity}
+        label="Verifications · 24h"
+        value={nf.format(s.verifications_24h)}
+        hint={passRate === null ? 'no checks yet' : <><b className={passRate >= 90 ? 'text-good' : 'text-bad'}>{passRate}%</b> passed</>}
+        to="/licensing/verify"
+      />
+    </>
+  )
+}
+
+/** Latest verification checks. */
+export function RecentVerificationsPanel() {
+  const { data: s } = useQuery(statsQuery)
+  return (
+    <Card className="h-full">
+      <CardHeader title="Recent verifications" subtitle="Licensing · latest checks" action={<LinkButton to="/licensing" size="sm">Open</LinkButton>} />
+      {!s ? (
+        <div className="h-40" />
+      ) : s.recent_verifications.length ? (
+        <ul className="activity">
+          {s.recent_verifications.slice(0, 6).map((v, i) => {
+            const ok = v.result === 'valid'
+            return (
+              <li key={i}>
+                <span className={`dot ${ok ? 'valid' : 'invalid'}`}>{ok ? <Check /> : <X />}</span>
+                <div className="what">
+                  <b>{v.license_key || '—'}</b>
+                  <span>{ok ? [v.product_name, v.customer].filter(Boolean).join(' · ') : (REASON_LABELS[v.result] ?? v.result)}</span>
+                </div>
+                <time dateTime={v.created_at} title={fmtDateTime(v.created_at)}>{relTime(v.created_at)}</time>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <EmptyState icon={ShieldCheck} title="No verifications yet" className="py-10!">
+          Checks made by your applications show up here. <Link to="/licensing/signing-key">See how to integrate</Link>.
+        </EmptyState>
+      )}
+    </Card>
+  )
+}

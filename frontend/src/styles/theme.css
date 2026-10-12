@@ -1,0 +1,98 @@
+/*
+ * Design tokens. Light is the default; ThemeProvider (and public/theme-init.js
+ * before first paint) sets <html data-theme="dark"> for dark mode.
+ * The @theme block exposes the tokens to Tailwind: bg-surface, text-muted,
+ * border-border, text-accent, bg-good-soft …
+ */
+:root {
+  --bg: #F5F6FA;
+  --bg-grad: radial-gradient(1200px 600px at 100% -10%, #E9E6FF 0%, transparent 60%);
+  --surface: #FFFFFF;
+  --surface-2: #F2F3F8;
+  --surface-3: #E9EBF2;
+  --border: #E3E5EE;
+  --border-strong: #CDD1DE;
+  --text: #11131B;
+  --text-2: #4A5064;
+  --muted: #7B8197;
+  --accent: #5B47E0;
+  --accent-hover: #4C39D0;
+  --accent-soft: #EEEBFF;
+  --accent-ink: #FFFFFF;
+  --mint: #0E9F7E;
+  --good: #11875A;
+  --good-soft: #E3F6EC;
+  --warn: #A86500;
+  --warn-soft: #FFF2DB;
+  --bad: #CC2E3B;
+  --bad-soft: #FDE7E9;
+  --focus: 0 0 0 3px rgba(91, 71, 224, .28);
+  --shadow-sm: 0 1px 2px rgba(17, 19, 27, .06);
+  --shadow: 0 1px 2px rgba(17, 19, 27, .05), 0 8px 24px -8px rgba(17, 19, 27, .12);
+  --shadow-lg: 0 24px 64px -16px rgba(17, 19, 27, .28);
+  --card-grad: linear-gradient(135deg, #2A1F7A 0%, #4B36D6 45%, #0F8F78 120%);
+  --grid: rgba(17, 19, 27, .06);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --font: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #090A0F;
+  --bg-grad: radial-gradient(1100px 600px at 100% -10%, rgba(124, 108, 255, .14) 0%, transparent 60%);
+  --surface: #12141B;
+  --surface-2: #181B24;
+  --surface-3: #20242F;
+  --border: #232733;
+  --border-strong: #343948;
+  --text: #ECEEF4;
+  --text-2: #A7ADBD;
+  --muted: #6F7689;
+  --accent: #8E80FF;
+  --accent-hover: #A195FF;
+  --accent-soft: rgba(142, 128, 255, .14);
+  --accent-ink: #0B0A18;
+  --mint: #4FE0BE;
+  --good: #45D69A;
+  --good-soft: rgba(69, 214, 154, .12);
+  --warn: #F4B954;
+  --warn-soft: rgba(244, 185, 84, .12);
+  --bad: #FF7B83;
+  --bad-soft: rgba(255, 123, 131, .12);
+  --focus: 0 0 0 3px rgba(142, 128, 255, .35);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 12px 32px -12px rgba(0, 0, 0, .6);
+  --shadow-lg: 0 24px 80px -12px rgba(0, 0, 0, .75);
+  --card-grad: linear-gradient(135deg, #1D1650 0%, #4434B8 50%, #0E7A66 125%);
+  --grid: rgba(255, 255, 255, .05);
+  color-scheme: dark;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-sans: var(--font);
+  --font-mono: var(--mono);
+  --radius-card: var(--radius);
+}
