@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/core/api/client'
 import type { VerifyReason, VerifyResult } from '@/modules/licensing/types'
+import { t } from '@/modules/licensing/i18n'
 
 export function useVerify() {
   const qc = useQueryClient()
@@ -13,14 +14,9 @@ export function useVerify() {
   })
 }
 
-export const REASON_LABELS: Record<VerifyReason, string> = {
-  valid: 'Valid',
-  malformed: 'Malformed input',
-  unknown_key: 'Unknown key',
-  payload_mismatch: 'Payload mismatch',
-  product_mismatch: 'Wrong product',
-  bad_signature: 'Bad signature',
-  unknown_signer: 'Unknown signer',
-  revoked: 'Revoked',
-  expired: 'Expired',
-}
+const REASONS: VerifyReason[] = [
+  'valid', 'malformed', 'unknown_key', 'payload_mismatch', 'product_mismatch', 'bad_signature', 'unknown_signer', 'revoked', 'expired',
+]
+
+/** Human label for a verification result, in the current language. */
+export const reasonLabel = (r: string) => (REASONS.includes(r as VerifyReason) ? t(`reason.${r as VerifyReason}`) : r)

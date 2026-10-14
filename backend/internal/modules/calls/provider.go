@@ -14,16 +14,20 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// provider is an OAuth calendar source (Google, Microsoft). Each one knows
-// its consent URL, how to identify the account, and how to list events.
+// wants is what a person is asked to share.
+type wants struct{ Calendar, Mail bool }
+
+// provider is an OAuth source (Google, Microsoft) for calendars and mail.
+// Each one knows its consent URL, how to identify the account, and how to
+// list events.
 type provider interface {
 	ID() string // "google" | "microsoft"
 	Label() string
 	Enabled() bool
 	OAuth() *oauth2.Config
 	HTTP() *http.Client
-	// AuthCodeURL starts consent; mail asks for read-only mail too (if supported).
-	AuthCodeURL(state, loginHint string, mail bool) string
+	// AuthCodeURL starts consent for read-only calendar and/or mail access.
+	AuthCodeURL(state, loginHint string, want wants) string
 	// Granted reports which capabilities the person actually approved.
 	Granted(tok *oauth2.Token) (calendar, mail bool)
 	Identify(ctx context.Context, client *http.Client) (account, error)

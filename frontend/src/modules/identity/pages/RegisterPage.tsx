@@ -12,11 +12,13 @@ import { useAuth } from '@/core/auth/useAuth'
 import { AuthLayout } from '@/modules/identity/components/AuthLayout'
 import { passwordProblem } from '@/core/lib/password'
 import { PasswordInput } from '@/modules/identity/components/PasswordInput'
+import { useT } from '@/modules/identity/i18n'
 
 const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/
 
 export function RegisterPage() {
   const auth = useAuth()
+  const t = useT()
   const config = useQuery({ queryKey: ['auth-config'], queryFn: authConfig, staleTime: Infinity })
   const [f, setF] = useState({ username: '', name: '', password: '', confirm: '' })
   const [touched, setTouched] = useState(false)
@@ -26,9 +28,9 @@ export function RegisterPage() {
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF((s) => ({ ...s, [k]: k === 'username' ? e.target.value.toLowerCase().replace(/\s/g, '') : e.target.value }))
 
-  const usernameErr = !USERNAME_RE.test(f.username) ? '3–32 characters: lowercase letters, digits, . _ -' : null
+  const usernameErr = !USERNAME_RE.test(f.username) ? t('username.rule') : null
   const pwErr = passwordProblem(f.password)
-  const confirmErr = f.confirm !== f.password ? "Passwords don't match" : null
+  const confirmErr = f.confirm !== f.password ? t('pw.mismatch') : null
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -46,24 +48,24 @@ export function RegisterPage() {
 
   if (config.data && !config.data.registration) {
     return (
-      <AuthLayout title="Create account">
+      <AuthLayout title={t('register.title')}>
         <div className="auth-form">
           <Brand asLink={false} className="px-0!" />
-          <h1>Registration is closed</h1>
-          <p className="sub">Accounts on {APP_NAME} are created by an administrator. Ask them for an invite.</p>
-          <LinkButton to="/login" variant="primary" size="lg" block>Back to sign in</LinkButton>
+          <h1>{t('register.closed')}</h1>
+          <p className="sub">{t('register.closedSub', { app: APP_NAME })}</p>
+          <LinkButton to="/login" variant="primary" size="lg" block>{t('register.back')}</LinkButton>
         </div>
       </AuthLayout>
     )
   }
 
   return (
-    <AuthLayout title="Create account">
+    <AuthLayout title={t('register.title')}>
       <form className="auth-form" onSubmit={submit} noValidate>
         <div>
           <Brand asLink={false} className="pb-[22px]! px-0!" />
-          <h1>Create your account</h1>
-          <p className="sub">Join {APP_NAME}. An administrator decides what you can access.</p>
+          <h1>{t('register.heading')}</h1>
+          <p className="sub">{t('register.sub', { app: APP_NAME })}</p>
         </div>
         {error && (
           <div className="error-box" role="alert">
@@ -71,30 +73,30 @@ export function RegisterPage() {
             <span>{error}</span>
           </div>
         )}
-        <Field label="Username" htmlFor="r-username" error={touched ? usernameErr : null} hint="Lowercase letters, digits, . _ -">
+        <Field label={t('field.username')} htmlFor="r-username" error={touched ? usernameErr : null} hint={t('username.hint')}>
           <input id="r-username" className={cn('input', touched && usernameErr && 'invalid')} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus maxLength={32} value={f.username} onChange={set('username')} />
         </Field>
-        <Field label={<>Full name <span className="muted">(optional)</span></>} htmlFor="r-name">
+        <Field label={<>{t('field.fullName')} <span className="muted">{t('common.optional')}</span></>} htmlFor="r-name">
           <input id="r-name" className="input" autoComplete="name" maxLength={120} value={f.name} onChange={set('name')} />
         </Field>
-        <Field label="Password" htmlFor="r-password" error={touched ? pwErr : null}>
+        <Field label={t('field.password')} htmlFor="r-password" error={touched ? pwErr : null}>
           <PasswordInput id="r-password" autoComplete="new-password" className={cn(touched && pwErr && 'invalid')} value={f.password} onChange={set('password')} />
         </Field>
-        <Field label="Confirm password" htmlFor="r-confirm" error={touched ? confirmErr : null}>
+        <Field label={t('register.confirm')} htmlFor="r-confirm" error={touched ? confirmErr : null}>
           <PasswordInput id="r-confirm" autoComplete="new-password" className={cn(touched && confirmErr && 'invalid')} value={f.confirm} onChange={set('confirm')} />
         </Field>
         <ul className="-mt-1 flex flex-col gap-1 text-[12.5px]">
-          <Rule ok={!pwErr && !!f.password}>At least 8 characters</Rule>
-          <Rule ok={!!f.confirm && !confirmErr}>Passwords match</Rule>
+          <Rule ok={!pwErr && !!f.password}>{t('pw.min')}</Rule>
+          <Rule ok={!!f.confirm && !confirmErr}>{t('pw.match')}</Rule>
         </ul>
-        <Button type="submit" variant="primary" size="lg" block loading={busy} loadingText="Creating account…">
-          Create account <ArrowRight size={15} />
+        <Button type="submit" variant="primary" size="lg" block loading={busy} loadingText={t('register.busy')}>
+          {t('register.submit')} <ArrowRight size={15} />
         </Button>
         <p className="auth-foot flex items-center justify-center gap-1.5">
-          <Info size={13} /> New accounts start with the basic <b>user</b> role.
+          <Info size={13} /> <span>{t.rich('register.basicRole', { b: (s) => <b>{s}</b> })}</span>
         </p>
         <p className="auth-foot -mt-2">
-          Already have an account? <Link to="/login" className="font-medium">Sign in</Link>
+          {t('register.have')} <Link to="/login" className="font-medium">{t('register.signIn')}</Link>
         </p>
       </form>
     </AuthLayout>

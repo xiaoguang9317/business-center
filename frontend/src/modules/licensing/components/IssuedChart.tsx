@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/core/lib/cn'
+import { intlLocale } from '@/core/i18n/locale'
+import { useT } from '@/modules/licensing/i18n'
 
 type Day = { day: string; count: number }
 
 const H = 220
 const PAD = { l: 28, r: 4, t: 10, b: 26 }
 
-const dayLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+const dayLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' })
 
 /** Single-series bar chart (licenses per day) with hover tooltip. */
 export function IssuedChart({ data }: { data: Day[] }) {
   const host = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(600)
   const [hover, setHover] = useState<number | null>(null)
+  const t = useT()
 
   useEffect(() => {
     const el = host.current
@@ -37,7 +40,7 @@ export function IssuedChart({ data }: { data: Day[] }) {
 
   return (
     <div ref={host} className={cn('chart', hover !== null && 'hovering')} onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${width} ${H}`} width={width} height={H} role="img" aria-label="Bar chart of licenses issued per day over the last 14 days">
+      <svg viewBox={`0 0 ${width} ${H}`} width={width} height={H} role="img" aria-label={t('chart.aria')}>
         {ticks.map((v) => (
           <g key={v}>
             <line className="gridline" x1={PAD.l} x2={width - PAD.r} y1={y(v)} y2={y(v)} />
@@ -66,7 +69,7 @@ export function IssuedChart({ data }: { data: Day[] }) {
               {bar}
               {showLabel && (
                 <text className="axis-label" x={cx} y={H - 6} textAnchor="middle">
-                  {i === data.length - 1 ? 'Today' : dayLabel(d.day)}
+                  {i === data.length - 1 ? t('chart.today') : dayLabel(d.day)}
                 </text>
               )}
               <rect className="hit" x={PAD.l + band * i} y={PAD.t} width={band} height={ih} onMouseEnter={() => setHover(i)} />
@@ -79,11 +82,11 @@ export function IssuedChart({ data }: { data: Day[] }) {
           className="chart-tip absolute!"
           style={{ left: PAD.l + band * hover + band / 2, top: Math.min(y(h.count), base) - 4 }}
         >
-          {dayLabel(h.day)} · <b>{h.count}</b> license{h.count === 1 ? '' : 's'}
+          {t.rich('chart.tip', { b: (c) => <b>{c}</b> }, { day: dayLabel(h.day), count: h.count })}
         </div>
       )}
       <table className="sr-only">
-        <caption>Licenses issued per day</caption>
+        <caption>{t('chart.caption')}</caption>
         <tbody>
           {data.map((d) => (
             <tr key={d.day}>

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext } from 'react'
+import { t } from '@/core/i18n/strings'
 
 export type ToastKind = 'ok' | 'err'
 export type ToastFn = (msg: string, kind?: ToastKind) => void
@@ -15,7 +16,7 @@ export function useToast() {
 export function useCopy() {
   const toast = useToast()
   return useCallback(
-    async (text: string, what = 'Value') => {
+    async (text: string, what?: string) => {
       try {
         await navigator.clipboard.writeText(text)
       } catch {
@@ -25,7 +26,7 @@ export function useCopy() {
         document.execCommand('copy')
         ta.remove()
       }
-      toast(`${what} copied to clipboard`)
+      toast(t('copy.done', { what: what ?? t('copy.value') }))
     },
     [toast],
   )

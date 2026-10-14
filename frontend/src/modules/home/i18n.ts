@@ -1,0 +1,33 @@
+import { defineMessages } from '@/core/i18n/messages'
+
+export const { t, useT } = defineMessages({
+  'title': 'Home',
+  'greeting.morning': 'Good morning, {name}',
+  'greeting.afternoon': 'Good afternoon, {name}',
+  'greeting.evening': 'Good evening, {name}',
+  'subtitle': 'Here’s what’s happening across {company}.',
+  'subtitle.noAccess': 'Your account is ready. An administrator will grant you access to the apps you need.',
+  'waiting.title': 'Waiting for access',
+  'waiting.account': 'Account settings',
+  'waiting.body': 'Your role doesn’t include any apps yet. Ask an administrator to assign you a role.',
+  'apps.title': 'Your apps',
+  'apps.count': '{count} available',
+  'apps.more': 'Room for more',
+  'apps.moreHint': 'New modules plug in here and in the sidebar automatically.',
+  'activity': 'Activity',
+}, {
+  'title': '首页',
+  'greeting.morning': '早上好，{name}',
+  'greeting.afternoon': '下午好，{name}',
+  'greeting.evening': '晚上好，{name}',
+  'subtitle': '这是{company}今日的全局动态。',
+  'subtitle.noAccess': '您的账户已就绪。管理员将为您开通所需的应用。',
+  'waiting.title': '等待开通权限',
+  'waiting.account': '账户设置',
+  'waiting.body': '您的角色暂未包含任何应用。请联系管理员为您分配角色。',
+  'apps.title': '我的应用',
+  'apps.count': '{count} 个可用',
+  'apps.more': '更多应用',
+  'apps.moreHint': '新模块会自动出现在这里和侧边栏中。',
+  'activity': '动态',
+})

@@ -1,11 +1,11 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@/core/lib/cn'
 import { personColor } from '@/modules/calls/lib/people'
-import { STATUS_LABELS } from '@/modules/calls/lib/status'
+import { statusLabel } from '@/modules/calls/lib/status'
 import type { InterviewStatus } from '@/modules/calls/types'
 
 export function InterviewStatusPill({ status }: { status: InterviewStatus }) {
-  return <span className={cn('pill', status)}>{STATUS_LABELS[status] ?? status}</span>
+  return <span className={cn('pill', status)}>{statusLabel(status)}</span>
 }
 
 /** Colored dot + name; the name always accompanies the color. */

@@ -125,14 +125,14 @@ func exchange(t *testing.T, p provider, code string) (*oauth2.Token, error) {
 
 func TestGoogleAuthURLScopes(t *testing.T) {
 	g := newFakeGoogle(t).client()
-	parse := func(mail bool) url.Values {
-		u, err := url.Parse(g.AuthCodeURL("st4te", "ann@example.com", mail))
+	parse := func(want wants) url.Values {
+		u, err := url.Parse(g.AuthCodeURL("st4te", "ann@example.com", want))
 		if err != nil {
 			t.Fatal(err)
 		}
 		return u.Query()
 	}
-	q := parse(false)
+	q := parse(wants{Calendar: true})
 	for k, want := range map[string]string{"access_type": "offline", "prompt": "consent", "state": "st4te", "login_hint": "ann@example.com", "client_id": "cid"} {
 		if q.Get(k) != want {
 			t.Errorf("%s = %q, want %q", k, q.Get(k), want)
@@ -141,8 +141,11 @@ func TestGoogleAuthURLScopes(t *testing.T) {
 	if !strings.Contains(q.Get("scope"), ScopeCalendarRead) || strings.Contains(q.Get("scope"), "gmail") || strings.Contains(q.Get("scope"), "calendar.events") {
 		t.Errorf("calendar-only scope = %q", q.Get("scope"))
 	}
-	if !strings.Contains(parse(true).Get("scope"), ScopeGmailRead) {
-		t.Error("mail=true must request gmail.readonly")
+	if s := parse(wants{Calendar: true, Mail: true}).Get("scope"); !strings.Contains(s, ScopeGmailRead) || !strings.Contains(s, ScopeCalendarRead) {
+		t.Errorf("calendar+mail scope = %q", s)
+	}
+	if s := parse(wants{Mail: true}).Get("scope"); !strings.Contains(s, ScopeGmailRead) || strings.Contains(s, "calendar") {
+		t.Errorf("mail-only scope = %q", s)
 	}
 }
 

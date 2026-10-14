@@ -22,23 +22,25 @@ const paletteSize = 8
 
 type Connection struct {
 	ID           string     `json:"id"`
-	Provider     string     `json:"provider"` // google | microsoft
+	Provider     string     `json:"provider"` // google | microsoft | imap
 	PersonName   string     `json:"person_name"`
 	Email        string     `json:"email"`
-	Mail         bool       `json:"mail"` // read-only mail access granted (Gmail)
+	Calendar     bool       `json:"calendar"` // the calendar is shared (false: mailbox only)
+	Mail         bool       `json:"mail"`     // read-only mail access (Gmail, Outlook, IMAP)
+	Server       string     `json:"server"`   // IMAP host:port
 	Color        int        `json:"color"`
 	Status       string     `json:"status"` // active | error
 	LastError    string     `json:"last_error"`
 	LastSyncedAt *time.Time `json:"last_synced_at"`
 	ConnectedAt  time.Time  `json:"connected_at"`
-	RefreshToken []byte     `json:"-"` // sealed
+	Credentials  []byte     `json:"-"` // sealed refresh token, or IMAP login JSON
 }
 
-const connCols = `id, provider, person_name, email, mail, color, status, last_error, last_synced_at, connected_at, refresh_token`
+const connCols = `id, provider, person_name, email, calendar, mail, server, color, status, last_error, last_synced_at, connected_at, credentials`
 
 func scanConn(r pgx.Row) (Connection, error) {
 	var c Connection
-	err := r.Scan(&c.ID, &c.Provider, &c.PersonName, &c.Email, &c.Mail, &c.Color, &c.Status, &c.LastError, &c.LastSyncedAt, &c.ConnectedAt, &c.RefreshToken)
+	err := r.Scan(&c.ID, &c.Provider, &c.PersonName, &c.Email, &c.Calendar, &c.Mail, &c.Server, &c.Color, &c.Status, &c.LastError, &c.LastSyncedAt, &c.ConnectedAt, &c.Credentials)
 	return c, database.MapErr(err)
 }
 
@@ -54,23 +56,32 @@ func (s *Store) Connection(ctx context.Context, id string) (Connection, error) {
 	return scanConn(s.db.QueryRow(ctx, `SELECT `+connCols+` FROM calendar_connections WHERE id = $1`, id))
 }
 
-// UpsertConnection stores a newly authorised calendar. Reconnecting the same
+// NewConnection is an authorised calendar and/or mailbox.
+type NewConnection struct {
+	Provider, PersonName, Email, AccountID string
+	Credentials                            []byte // sealed
+	Calendar, Mail                         bool
+	Server                                 string
+	By                                     *string
+}
+
+// UpsertConnection stores a newly authorised account. Reconnecting the same
 // account (same provider + account id) updates it instead of adding a duplicate.
-func (s *Store) UpsertConnection(ctx context.Context, provider, personName, email, accountID string, sealedToken []byte, mail bool, by *string) (string, error) {
+func (s *Store) UpsertConnection(ctx context.Context, n NewConnection) (string, error) {
 	var id string
 	err := s.db.QueryRow(ctx, `
-		INSERT INTO calendar_connections (provider, person_name, email, account_id, refresh_token, mail, connected_by, color)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT count(*) FROM calendar_connections) % $8)
+		INSERT INTO calendar_connections (provider, person_name, email, account_id, credentials, calendar, mail, server, connected_by, color)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, (SELECT count(*) FROM calendar_connections) % $10)
 		ON CONFLICT (provider, account_id) DO UPDATE SET
-			email = EXCLUDED.email, refresh_token = EXCLUDED.refresh_token, mail = EXCLUDED.mail,
-			status = 'active', last_error = '', connected_at = now()
-		RETURNING id`, provider, personName, email, accountID, sealedToken, mail, by, paletteSize).Scan(&id)
+			email = EXCLUDED.email, credentials = EXCLUDED.credentials, calendar = EXCLUDED.calendar, mail = EXCLUDED.mail,
+			server = EXCLUDED.server, status = 'active', last_error = '', connected_at = now()
+		RETURNING id`, n.Provider, n.PersonName, n.Email, n.AccountID, n.Credentials, n.Calendar, n.Mail, n.Server, n.By, paletteSize).Scan(&id)
 	return id, database.MapErr(err)
 }
 
-// UpdateRefreshToken saves a rotated refresh token (Microsoft rotates them).
-func (s *Store) UpdateRefreshToken(ctx context.Context, id string, sealed []byte) error {
-	return database.ExecOne(ctx, s.db, `UPDATE calendar_connections SET refresh_token = $2 WHERE id = $1`, id, sealed)
+// UpdateCredentials saves a rotated refresh token (Microsoft rotates them).
+func (s *Store) UpdateCredentials(ctx context.Context, id string, sealed []byte) error {
+	return database.ExecOne(ctx, s.db, `UPDATE calendar_connections SET credentials = $2 WHERE id = $1`, id, sealed)
 }
 
 func (s *Store) UpdateConnection(ctx context.Context, id, personName string, color int) error {
@@ -93,31 +104,32 @@ func (s *Store) MarkSync(ctx context.Context, id string, syncErr error) {
 // ---- invites ----
 
 type Invite struct {
-	ID          string     `json:"id"`
-	PersonName  string     `json:"person_name"`
-	EmailHint   string     `json:"email_hint"`
-	CreatedAt   time.Time  `json:"created_at"`
-	ExpiresAt   time.Time  `json:"expires_at"`
-	UsedAt      *time.Time `json:"used_at"`
-	CreatedBy   string     `json:"created_by"` // username
-	WantMail    bool       `json:"want_mail"`
-	TokenSealed []byte     `json:"-"`
-	StateExpiry *time.Time `json:"-"`
-	Provider    *string    `json:"-"` // provider picked when the flow started
+	ID           string     `json:"id"`
+	PersonName   string     `json:"person_name"`
+	EmailHint    string     `json:"email_hint"`
+	CreatedAt    time.Time  `json:"created_at"`
+	ExpiresAt    time.Time  `json:"expires_at"`
+	UsedAt       *time.Time `json:"used_at"`
+	CreatedBy    string     `json:"created_by"` // username
+	WantCalendar bool       `json:"want_calendar"`
+	WantMail     bool       `json:"want_mail"`
+	TokenSealed  []byte     `json:"-"`
+	StateExpiry  *time.Time `json:"-"`
+	Provider     *string    `json:"-"` // provider picked when the flow started
 }
 
-const inviteCols = `i.id, i.person_name, i.email_hint, i.created_at, i.expires_at, i.used_at, COALESCE(u.username, ''), i.want_mail, i.token_sealed, i.state_expires_at, i.oauth_provider`
+const inviteCols = `i.id, i.person_name, i.email_hint, i.created_at, i.expires_at, i.used_at, COALESCE(u.username, ''), i.want_calendar, i.want_mail, i.token_sealed, i.state_expires_at, i.oauth_provider`
 
 func scanInvite(r pgx.Row) (Invite, error) {
 	var i Invite
-	err := r.Scan(&i.ID, &i.PersonName, &i.EmailHint, &i.CreatedAt, &i.ExpiresAt, &i.UsedAt, &i.CreatedBy, &i.WantMail, &i.TokenSealed, &i.StateExpiry, &i.Provider)
+	err := r.Scan(&i.ID, &i.PersonName, &i.EmailHint, &i.CreatedAt, &i.ExpiresAt, &i.UsedAt, &i.CreatedBy, &i.WantCalendar, &i.WantMail, &i.TokenSealed, &i.StateExpiry, &i.Provider)
 	return i, database.MapErr(err)
 }
 
-func (s *Store) CreateInvite(ctx context.Context, tokenHash, tokenSealed []byte, personName, emailHint string, wantMail, self bool, by *string, expires time.Time) (Invite, error) {
+func (s *Store) CreateInvite(ctx context.Context, tokenHash, tokenSealed []byte, personName, emailHint string, want wants, self bool, by *string, expires time.Time) (Invite, error) {
 	var id string
-	err := s.db.QueryRow(ctx, `INSERT INTO calendar_invites (token_hash, token_sealed, person_name, email_hint, want_mail, is_self, created_by, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, tokenHash, tokenSealed, personName, emailHint, wantMail, self, by, expires).Scan(&id)
+	err := s.db.QueryRow(ctx, `INSERT INTO calendar_invites (token_hash, token_sealed, person_name, email_hint, want_calendar, want_mail, is_self, created_by, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`, tokenHash, tokenSealed, personName, emailHint, want.Calendar, want.Mail, self, by, expires).Scan(&id)
 	if err != nil {
 		return Invite{}, database.MapErr(err)
 	}
@@ -273,8 +285,8 @@ func (s *Store) Stats(ctx context.Context, dayStart, dayEnd, weekEnd time.Time) 
 	err := s.db.QueryRow(ctx, `SELECT
 		(SELECT count(*) FROM interviews WHERE status = 'scheduled' AND starts_at >= $1 AND starts_at < $2),
 		(SELECT count(*) FROM interviews WHERE status = 'scheduled' AND starts_at >= $1 AND starts_at < $3),
-		(SELECT count(*) FROM calendar_connections),
-		(SELECT count(*) FROM calendar_connections WHERE status = 'error')`, dayStart, dayEnd, weekEnd).
+		(SELECT count(*) FROM calendar_connections WHERE calendar),
+		(SELECT count(*) FROM calendar_connections WHERE calendar AND status = 'error')`, dayStart, dayEnd, weekEnd).
 		Scan(&st.Today, &st.ThisWeek, &st.Connections, &st.Failing)
 	if err != nil {
 		return st, err

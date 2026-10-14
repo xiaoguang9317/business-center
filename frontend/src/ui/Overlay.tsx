@@ -1,8 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useT } from '@/core/i18n/strings'
 import { Button } from '@/ui/Button'
 import { overlayStack as stack } from '@/ui/overlayStack'
-
 
 function useOverlay(onClose: () => void) {
   const id = useId()
@@ -55,8 +55,9 @@ type ModalProps = {
 }
 
 /** Centered dialog with Cancel / Confirm. The body is a <form>, so Enter submits. */
-export function Modal({ title, description, children, confirmLabel = 'Confirm', danger, onClose, onConfirm }: ModalProps) {
+export function Modal({ title, description, children, confirmLabel, danger, onClose, onConfirm }: ModalProps) {
   useOverlay(onClose)
+  const t = useT()
   const titleId = useId()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -93,9 +94,9 @@ export function Modal({ title, description, children, confirmLabel = 'Confirm', 
           {children ? <div className="modal-body">{children}</div> : <div className="h-2" />}
           {error && <div className="px-[22px] text-[13px] text-bad">{error}</div>}
           <div className="modal-foot">
-            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={onClose}>{t('common.cancel')}</Button>
             <Button type="submit" variant={danger ? 'danger' : 'primary'} loading={busy}>
-              {confirmLabel}
+              {confirmLabel ?? t('common.confirm')}
             </Button>
           </div>
         </form>

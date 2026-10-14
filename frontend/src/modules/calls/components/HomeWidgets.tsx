@@ -5,27 +5,31 @@ import { LinkButton } from '@/ui/Button'
 import { Card, CardHeader, EmptyState } from '@/ui/display'
 import { Kpi, KpiSkeleton } from '@/ui/Kpi'
 import { statsQuery } from '@/modules/calls/api'
+import { intlLocale } from '@/core/i18n/locale'
 import { fmtTimeRange, fromNow } from '@/modules/calls/lib/dates'
+import { useT } from '@/modules/calls/i18n'
 
 export function InterviewsKpi() {
+  const t = useT()
   const { data: s } = useQuery(statsQuery)
   if (!s) return <KpiSkeleton />
   return (
     <Kpi
       icon={PhoneCall}
-      label="Interviews today"
+      label={t('home.kpiLabel')}
       value={nf.format(s.today)}
-      hint={<><b>{s.this_week}</b> in the next 7 days{s.failing_connections ? <> · <b className="text-bad">{s.failing_connections}</b> calendar needs reconnecting</> : null}</>}
+      hint={<>{t.rich('home.kpiWeek', { b: (c) => <b>{c}</b> }, { count: s.this_week })}{s.failing_connections ? <> · {t.rich('home.kpiFailing', { bad: (c) => <b className="text-bad">{c}</b> }, { count: s.failing_connections })}</> : null}</>}
       to="/calls"
     />
   )
 }
 
 export function UpcomingInterviewsPanel() {
+  const t = useT()
   const { data: s } = useQuery(statsQuery)
   return (
     <Card>
-      <CardHeader title="Upcoming interviews" subtitle="Call Manager · next 5" action={<LinkButton to="/calls/interviews" size="sm">All</LinkButton>} />
+      <CardHeader title={t('home.upcoming')} subtitle={t('home.upcomingSub')} action={<LinkButton to="/calls/interviews" size="sm">{t('common.all')}</LinkButton>} />
       {!s ? (
         <div className="h-32" />
       ) : s.upcoming.length ? (
@@ -38,7 +42,7 @@ export function UpcomingInterviewsPanel() {
                 <div className="what">
                   <b className="font-sans! text-[13px]! font-semibold!">{iv.candidate_name}</b>
                   <span>
-                    {start.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTimeRange(start, new Date(iv.ends_at))}
+                    {start.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}, {fmtTimeRange(start, new Date(iv.ends_at))}
                     {iv.interviewer_name && ` · ${iv.interviewer_name}`}
                   </span>
                 </div>
@@ -48,7 +52,7 @@ export function UpcomingInterviewsPanel() {
           })}
         </ul>
       ) : (
-        <EmptyState icon={PhoneCall} title="Nothing scheduled" className="py-8!">Interviews you schedule show up here.</EmptyState>
+        <EmptyState icon={PhoneCall} title={t('home.emptyTitle')} className="py-8!">{t('home.emptyBody')}</EmptyState>
       )}
     </Card>
   )

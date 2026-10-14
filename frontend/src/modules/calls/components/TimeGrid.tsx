@@ -20,6 +20,7 @@ import {
 } from '@/modules/calls/lib/tz'
 import type { TzSettings } from '@/modules/calls/lib/tzSettings'
 import type { ScheduleEvent } from '@/modules/calls/types'
+import { useT } from '@/modules/calls/i18n'
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
 
@@ -76,6 +77,7 @@ export function TimeGrid({ days, zones, events, onSelect, onSlot, hourPx = 52 }:
   onSlot?: (at: Date) => void
   hourPx?: number
 }) {
+  const t = useT()
   const tz = zones.primary
   const gutters = [...zones.extra, { tz, label: '' }] // extras on the left, primary next to the grid
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -125,7 +127,7 @@ export function TimeGrid({ days, zones, events, onSelect, onSlot, hourPx = 52 }:
 
       {allDay.length > 0 && (
         <div className="tg-row tg-allday" style={{ gridTemplateColumns: cols }}>
-          <div className="lbl" style={{ gridColumn: `span ${gutters.length}` }}>All day</div>
+          <div className="lbl" style={{ gridColumn: `span ${gutters.length}` }}>{t('common.allDay')}</div>
           {days.map((d) => (
             <div key={keyC(d)} className="ad">
               {allDayFor(d).map((ev) => (

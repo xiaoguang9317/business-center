@@ -1,5 +1,8 @@
 // Local-time date helpers for the schedule (weeks start on Monday).
 
+import { intlLocale } from '@/core/i18n/locale'
+import { t } from '@/modules/calls/i18n'
+
 export const DAY_MS = 86_400_000
 
 export function startOfDay(d: Date) {
@@ -35,15 +38,13 @@ export function hhmm(d: Date) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-export const fmtTime = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-export const fmtDayShort = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short' })
-export const fmtDayLong = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+export const fmtTime = (d: Date) => d.toLocaleTimeString(intlLocale(), { hour: 'numeric', minute: '2-digit' })
+export const fmtDayShort = (d: Date) => d.toLocaleDateString(intlLocale(), { weekday: 'short' })
+export const fmtDayLong = (d: Date) => d.toLocaleDateString(intlLocale(), { weekday: 'long', month: 'long', day: 'numeric' })
 
 export function fmtRange(from: Date, toExclusive: Date) {
-  const last = addDays(toExclusive, -1)
-  const md = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  const sameMonth = from.getMonth() === last.getMonth() && from.getFullYear() === last.getFullYear()
-  return `${md(from)} – ${sameMonth ? last.getDate() : md(last)}, ${last.getFullYear()}`
+  // "Oct 5 – 11, 2026" / "2026年10月5日至11日"
+  return new Intl.DateTimeFormat(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric' }).formatRange(from, addDays(toExclusive, -1))
 }
 
 export function fmtTimeRange(start: Date, end: Date) {
@@ -53,9 +54,9 @@ export function fmtTimeRange(start: Date, end: Date) {
 /** "in 2 h", "in 3 d", "now" — for upcoming lists. */
 export function fromNow(d: Date, now = new Date()) {
   const m = Math.round((d.getTime() - now.getTime()) / 60000)
-  if (m < -1) return 'started'
-  if (m <= 1) return 'now'
-  if (m < 60) return `in ${m} min`
-  if (m < 60 * 24) return `in ${Math.round(m / 60)} h`
-  return `in ${Math.round(m / 1440)} d`
+  if (m < -1) return t('rel.started')
+  if (m <= 1) return t('rel.now')
+  if (m < 60) return t('rel.min', { n: m })
+  if (m < 60 * 24) return t('rel.h', { n: Math.round(m / 60) })
+  return t('rel.d', { n: Math.round(m / 1440) })
 }

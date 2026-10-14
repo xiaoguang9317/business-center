@@ -1,4 +1,5 @@
-import type { Provider } from '@/modules/calls/types'
+import { Mail } from 'lucide-react'
+import type { ConnectionProvider } from '@/modules/calls/types'
 
 /** Google "G" mark. */
 export function GoogleMark({ size = 18 }: { size?: number }) {
@@ -24,6 +25,12 @@ export function MicrosoftMark({ size = 18 }: { size?: number }) {
   )
 }
 
-export function ProviderMark({ provider, size }: { provider: Provider | undefined; size?: number }) {
+/** Generic mailbox mark for IMAP (QQ, 163, company mail…). */
+export function ImapMark({ size = 18 }: { size?: number }) {
+  return <Mail size={size} aria-hidden="true" className="text-accent" />
+}
+
+export function ProviderMark({ provider, size }: { provider: ConnectionProvider | undefined; size?: number }) {
+  if (provider === 'imap') return <ImapMark size={size} />
   return provider === 'microsoft' ? <MicrosoftMark size={size} /> : <GoogleMark size={size} />
 }

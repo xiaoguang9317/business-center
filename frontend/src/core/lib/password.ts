@@ -1,7 +1,9 @@
+import { t } from '@/core/i18n/strings'
+
 /** Mirrors the server rule (auth.PasswordProblem): 8–72 bytes. Returns a hint or null. */
 export function passwordProblem(pw: string): string | null {
-  if (pw.length < 8) return 'At least 8 characters'
-  if (new TextEncoder().encode(pw).length > 72) return 'At most 72 bytes'
+  if (pw.length < 8) return t('pw.min')
+  if (new TextEncoder().encode(pw).length > 72) return t('pw.max')
   return null
 }
 

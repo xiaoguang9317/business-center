@@ -4,6 +4,7 @@ import { Modal } from '@/ui/Overlay'
 import { useToast } from '@/core/toast/useToast'
 import type { Product } from '@/modules/licensing/types'
 import { useCreateProduct } from '@/modules/licensing/api/products'
+import { useT } from '@/modules/licensing/i18n'
 
 const toCode = (name: string) =>
   name
@@ -16,6 +17,7 @@ const toCode = (name: string) =>
 export function NewProductModal({ onClose, onCreated }: { onClose: () => void; onCreated?: (p: Product) => void }) {
   const create = useCreateProduct()
   const toast = useToast()
+  const t = useT()
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [codeTouched, setCodeTouched] = useState(false)
@@ -23,17 +25,17 @@ export function NewProductModal({ onClose, onCreated }: { onClose: () => void; o
 
   return (
     <Modal
-      title="New product"
-      description="Licenses are issued per product. The code is embedded in every signed license."
-      confirmLabel="Create product"
+      title={t('common.newProduct')}
+      description={t('newProduct.desc')}
+      confirmLabel={t('newProduct.create')}
       onClose={onClose}
       onConfirm={async () => {
         const p = await create.mutateAsync({ name, code, description })
-        toast(`Product “${p.name}” created`)
+        toast(t('newProduct.created', { name: p.name }))
         onCreated?.(p)
       }}
     >
-      <Field label="Name" htmlFor="p-name">
+      <Field label={t('field.name')} htmlFor="p-name">
         <input
           id="p-name"
           className="input"
@@ -46,7 +48,7 @@ export function NewProductModal({ onClose, onCreated }: { onClose: () => void; o
           }}
         />
       </Field>
-      <Field label="Code" htmlFor="p-code" hint="2–32 characters: A–Z, 0–9, - or _. Can't be changed later.">
+      <Field label={t('field.code')} htmlFor="p-code" hint={t('newProduct.codeHint')}>
         <input
           id="p-code"
           className="input mono uppercase"
@@ -59,7 +61,7 @@ export function NewProductModal({ onClose, onCreated }: { onClose: () => void; o
           }}
         />
       </Field>
-      <Field label={<>Description <span className="muted">(optional)</span></>} htmlFor="p-desc">
+      <Field label={t.rich('field.description', { m: (c) => <span className="muted">{c}</span> })} htmlFor="p-desc">
         <textarea id="p-desc" className="textarea" rows={2} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
     </Modal>

@@ -1,16 +1,17 @@
-import { Layers, Lock, Plus, ShieldCheck } from 'lucide-react'
+import { Layers, Lock, ShieldCheck } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { APP_NAME, APP_TAGLINE } from '@/app/config'
+import { APP_NAME, brand } from '@/app/config'
+import wordmarkUrl from '@/assets/brand/wordmark.webp'
 import { useAuth } from '@/core/auth/useAuth'
+import { LanguageSwitch } from '@/core/i18n/LanguageSwitch'
 import { Brand } from '@/core/layout/Brand'
-import { gradient } from '@/core/layout/useNavigation'
-import { useModules } from '@/core/module'
 
 /** Two-panel layout shared by sign-in and registration. Signed-in users are sent on. */
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
   const auth = useAuth()
   const location = useLocation()
+  const t = brand.useT()
 
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`
@@ -26,55 +27,24 @@ export function AuthLayout({ title, children }: { title: string; children: React
       <section className="auth-art" aria-hidden="true">
         <Brand asLink={false} className="text-white!" />
         <div>
+          <img className="auth-wordmark" src={wordmarkUrl} alt="" draggable={false} />
+          <p className="auth-pinyin">{APP_NAME} · {t('pinyin')}</p>
           <h2>
-            {APP_TAGLINE.split(',')[0]},<br />
-            <span>{APP_TAGLINE.split(',').slice(1).join(',').trim()}</span>
+            {t('tagline.1')}<br />
+            <span>{t('tagline.2')}</span>
           </h2>
-          <p className="lead">One workspace for every part of your business — each team sees exactly the apps and actions their role allows.</p>
-          <div className="auth-card-wrap">
-            <ModuleMosaic />
-          </div>
+          <p className="lead">{t('meaning')}</p>
         </div>
         <div className="facts">
-          <span><Layers size={15} /> Modular apps</span>
-          <span><Lock size={15} /> Role-based access</span>
-          <span><ShieldCheck size={15} /> Secure by default</span>
+          <span><Layers size={15} /> {t('fact.modular')}</span>
+          <span><Lock size={15} /> {t('fact.roles')}</span>
+          <span><ShieldCheck size={15} /> {t('fact.secure')}</span>
         </div>
       </section>
-      <section className="auth-form-side">{children}</section>
-    </div>
-  )
-}
-
-/** Decorative preview of the installed modules. */
-function ModuleMosaic() {
-  const modules = useModules()
-  const heights = [38, 62, 45, 80, 58, 92, 70]
-  return (
-    <div className="mosaic">
-      <div className="mosaic-tile wide" style={{ animationDelay: '0ms' }}>
-        <span className="app-icon" style={{ background: gradient(['#8B7BFF', '#2DD4A8']) }}><Layers size={20} /></span>
-        <div>
-          <b>{APP_NAME}</b>
-          <span className="block">{modules.length} apps installed</span>
-        </div>
-        <div className="mosaic-bars">
-          {heights.map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${200 + i * 70}ms` }} />)}
-        </div>
-      </div>
-      {modules.map((m, i) => (
-        <div key={m.id} className="mosaic-tile" style={{ animationDelay: `${120 + i * 90}ms` }}>
-          <span className="app-icon" style={{ background: gradient(m.color) }}><m.icon size={19} /></span>
-          <b>{m.name}</b>
-          <span>{m.description}</span>
-        </div>
-      ))}
-      {modules.length % 2 === 1 && (
-        <div className="mosaic-tile ghost" style={{ animationDelay: `${120 + modules.length * 90}ms` }}>
-          <Plus size={18} />
-          More apps soon
-        </div>
-      )}
+      <section className="auth-form-side">
+        <LanguageSwitch className="auth-lang" />
+        {children}
+      </section>
     </div>
   )
 }

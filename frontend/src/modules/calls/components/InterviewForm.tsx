@@ -9,7 +9,8 @@ import { conflictsQuery, connectionsQuery, useDeleteInterview, useSaveInterview 
 import { civilOf, fmtIn, keyC, parseC, timeIn, tzAbbr, tzCity, zoned, zparts } from '@/modules/calls/lib/tz'
 import { useTzSettings } from '@/modules/calls/lib/tzSettings'
 import type { Interview, InterviewStatus } from '@/modules/calls/types'
-import { STATUS_LABELS } from '@/modules/calls/lib/status'
+import { STATUSES, statusLabel } from '@/modules/calls/lib/status'
+import { useT } from '@/modules/calls/i18n'
 
 const DURATIONS = [15, 30, 45, 60, 90, 120]
 const OTHER = '__other__'
@@ -44,9 +45,11 @@ function nextHalfHour() {
 
 /** Create or edit an interview; warns live about calendar conflicts. */
 export function InterviewForm({ interview, at, onClose }: { interview?: Interview; at?: Date; onClose: () => void }) {
+  const t = useT()
   const toast = useToast()
   const save = useSaveInterview()
-  const people = useQuery(connectionsQuery)
+  // only people whose calendar is shared can be checked for conflicts
+  const people = useQuery({ ...connectionsQuery, select: (cs) => cs.filter((c) => c.calendar) })
   const zones = useTzSettings()
   const tz = zones.primary
   const [f, setF] = useState(() => initialState(tz, interview, at))
@@ -70,9 +73,9 @@ export function InterviewForm({ interview, at, onClose }: { interview?: Intervie
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (!f.candidate_name.trim()) return setError('Enter the candidate’s name.')
-    if (!validTime) return setError('Pick a valid date and time.')
-    if (f.who === OTHER && !f.interviewer_name.trim()) return setError('Enter the interviewer’s name, or pick a connected calendar.')
+    if (!f.candidate_name.trim()) return setError(t('form.err.name'))
+    if (!validTime) return setError(t('form.err.time'))
+    if (f.who === OTHER && !f.interviewer_name.trim()) return setError(t('form.err.interviewer'))
     save.mutate(
       {
         id: interview?.id,
@@ -89,7 +92,7 @@ export function InterviewForm({ interview, at, onClose }: { interview?: Intervie
       },
       {
         onSuccess: (iv) => {
-          toast(interview ? 'Interview updated' : `Interview with ${iv.candidate_name} scheduled`)
+          toast(interview ? t('form.toast.updated') : t('form.toast.scheduled', { name: iv.candidate_name }))
           onClose()
         },
         onError: (err) => setError(err.message),
@@ -101,49 +104,49 @@ export function InterviewForm({ interview, at, onClose }: { interview?: Intervie
   const conflictList = conflicts.data?.conflicts ?? []
 
   return (
-    <Drawer onClose={onClose} label={interview ? 'Edit interview' : 'New interview'}>
+    <Drawer onClose={onClose} label={interview ? t('form.edit') : t('common.newInterview')}>
       <form className="contents" onSubmit={submit} noValidate>
         <div className="drawer-head">
           <div>
-            <div className="text-xs text-muted">Call Manager</div>
-            <h3 className="mt-0.5 text-[17px]">{interview ? 'Edit interview' : 'Schedule an interview'}</h3>
+            <div className="text-xs text-muted">{t('module.name')}</div>
+            <h3 className="mt-0.5 text-[17px]">{interview ? t('form.edit') : t('cmd.newInterview')}</h3>
           </div>
-          <Button variant="ghost" icon aria-label="Close" onClick={onClose}><X size={18} /></Button>
+          <Button variant="ghost" icon aria-label={t('common.close')} onClick={onClose}><X size={18} /></Button>
         </div>
 
         <div className="drawer-body">
           <div className="row-2">
-            <Field label="Candidate" htmlFor="iv-name">
-              <input id="iv-name" className="input" autoFocus={!interview} maxLength={120} placeholder="Jane Doe" value={f.candidate_name} onChange={(e) => set('candidate_name', e.target.value)} />
+            <Field label={t('common.candidate')} htmlFor="iv-name">
+              <input id="iv-name" className="input" autoFocus={!interview} maxLength={120} placeholder={t('form.candidatePh')} value={f.candidate_name} onChange={(e) => set('candidate_name', e.target.value)} />
             </Field>
-            <Field label={<>Email <span className="muted">(optional)</span></>} htmlFor="iv-email">
+            <Field label={<>{t('common.email')} <span className="muted">{t('common.optional')}</span></>} htmlFor="iv-email">
               <input id="iv-email" className="input" type="email" maxLength={200} placeholder="jane@example.com" value={f.candidate_email} onChange={(e) => set('candidate_email', e.target.value)} />
             </Field>
           </div>
 
-          <Field label="Interviewer" htmlFor="iv-who" hint={people.data?.length ? 'Pick a connected calendar to check for conflicts.' : 'Connect calendars under Call Manager → Calendars to check availability.'}>
+          <Field label={t('common.interviewer')} htmlFor="iv-who" hint={people.data?.length ? t('form.interviewerHint') : t('form.interviewerHintNone')}>
             <select id="iv-who" className="select" value={f.who} onChange={(e) => set('who', e.target.value)}>
-              <option value="">Not assigned</option>
+              <option value="">{t('form.notAssigned')}</option>
               {people.data?.map((c) => <option key={c.id} value={c.id}>{c.person_name} — {c.email}</option>)}
-              <option value={OTHER}>Someone else (type a name)…</option>
+              <option value={OTHER}>{t('form.someoneElse')}</option>
             </select>
           </Field>
           {f.who === OTHER && (
-            <Field label="Interviewer name" htmlFor="iv-iname">
+            <Field label={t('form.interviewerName')} htmlFor="iv-iname">
               <input id="iv-iname" className="input" maxLength={120} value={f.interviewer_name} onChange={(e) => set('interviewer_name', e.target.value)} />
             </Field>
           )}
 
           <div className="duration-row">
-            <Field label="Date" htmlFor="iv-date">
+            <Field label={t('common.date')} htmlFor="iv-date">
               <input id="iv-date" className="input" type="date" value={f.date} onChange={(e) => set('date', e.target.value)} />
             </Field>
-            <Field label={<>Start <span className="muted">({tzAbbr(tz, validTime ? start : now)})</span></>} htmlFor="iv-time">
+            <Field label={<>{t('form.start')} <span className="muted">({tzAbbr(tz, validTime ? start : now)})</span></>} htmlFor="iv-time">
               <input id="iv-time" className="input" type="time" step={300} value={f.time} onChange={(e) => set('time', e.target.value)} />
             </Field>
-            <Field label="Duration" htmlFor="iv-dur">
+            <Field label={t('form.duration')} htmlFor="iv-dur">
               <select id="iv-dur" className="select" value={f.duration} onChange={(e) => set('duration', Number(e.target.value))}>
-                {durations.map((d) => <option key={d} value={d}>{d < 60 ? `${d} min` : `${d / 60} h${d % 60 ? ` ${d % 60} min` : ''}`}</option>)}
+                {durations.map((d) => <option key={d} value={d}>{d < 60 ? t('dur.min', { n: d }) : d % 60 ? t('dur.hm', { h: Math.floor(d / 60), m: d % 60 }) : t('dur.h', { h: d / 60 })}</option>)}
               </select>
             </Field>
           </div>
@@ -165,45 +168,45 @@ export function InterviewForm({ interview, at, onClose }: { interview?: Intervie
           {linked && validTime && f.status === 'scheduled' && (
             <ConflictBox
               loading={conflicts.isFetching && !conflicts.data}
-              person={people.data?.find((p) => p.id === linked)?.person_name ?? 'the interviewer'}
+              person={people.data?.find((p) => p.id === linked)?.person_name ?? t('conflict.theInterviewer')}
               conflicts={conflictList}
               error={conflicts.data?.errors?.[0]?.message}
               tz={tz}
             />
           )}
 
-          <Field label={<>Location or meeting link <span className="muted">(optional)</span></>} htmlFor="iv-loc">
-            <input id="iv-loc" className="input" maxLength={500} placeholder="https://meet.google.com/… or Room 3" value={f.location} onChange={(e) => set('location', e.target.value)} />
+          <Field label={<>{t('form.location')} <span className="muted">{t('common.optional')}</span></>} htmlFor="iv-loc">
+            <input id="iv-loc" className="input" maxLength={500} placeholder={t('form.locationPh')} value={f.location} onChange={(e) => set('location', e.target.value)} />
           </Field>
-          <Field label={<>Title <span className="muted">(optional)</span></>} htmlFor="iv-title" hint={`Defaults to “Interview: ${f.candidate_name || 'candidate'}”`}>
+          <Field label={<>{t('form.title')} <span className="muted">{t('common.optional')}</span></>} htmlFor="iv-title" hint={t('form.titleHint', { name: f.candidate_name || t('form.candidateFallback') })}>
             <input id="iv-title" className="input" maxLength={200} value={f.title} onChange={(e) => set('title', e.target.value)} />
           </Field>
           {interview && (
-            <Field label="Status">
+            <Field label={t('common.status')}>
               <Segmented
-                label="Status"
+                label={t('common.status')}
                 value={f.status}
                 onChange={(v) => set('status', v)}
-                options={(Object.keys(STATUS_LABELS) as InterviewStatus[]).map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
+                options={STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))}
               />
             </Field>
           )}
-          <Field label={<>Notes <span className="muted">(optional)</span></>} htmlFor="iv-notes">
-            <textarea id="iv-notes" className="textarea" rows={4} maxLength={5000} placeholder="Role, agenda, feedback…" value={f.notes} onChange={(e) => set('notes', e.target.value)} />
+          <Field label={<>{t('common.notes')} <span className="muted">{t('common.optional')}</span></>} htmlFor="iv-notes">
+            <textarea id="iv-notes" className="textarea" rows={4} maxLength={5000} placeholder={t('form.notesPh')} value={f.notes} onChange={(e) => set('notes', e.target.value)} />
           </Field>
           {error && <div className="error-box"><AlertTriangle size={15} /><span>{error}</span></div>}
         </div>
 
         <div className="drawer-foot">
           {interview ? (
-            <Button variant="danger" onClick={() => setConfirmDelete(true)}><Trash2 size={15} /> Delete</Button>
+            <Button variant="danger" onClick={() => setConfirmDelete(true)}><Trash2 size={15} /> {t('common.delete')}</Button>
           ) : (
             <span />
           )}
           <div className="flex gap-2">
-            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={onClose}>{t('common.cancel')}</Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
-              <CalendarCheck size={15} /> {interview ? 'Save changes' : 'Schedule'}
+              <CalendarCheck size={15} /> {interview ? t('form.saveChanges') : t('form.schedule')}
             </Button>
           </div>
         </div>
@@ -220,37 +223,39 @@ function ConflictBox({ loading, person, conflicts, error, tz }: {
   conflicts: { id: string; title: string; start: string; end: string; kind: string; person: string; color: number | null }[]
   error?: string
 }) {
-  if (loading) return <div className="conflict-box neutral"><div className="head"><CalendarClock size={16} /> Checking {person}’s calendar…</div></div>
-  if (error) return <div className="conflict-box warn"><div className="head"><AlertTriangle size={16} /> Couldn’t check {person}’s calendar</div><span>{error}</span></div>
-  if (!conflicts.length) return <div className="conflict-box ok"><div className="head"><CalendarCheck size={16} /> {person} is free at this time</div></div>
+  const t = useT()
+  if (loading) return <div className="conflict-box neutral"><div className="head"><CalendarClock size={16} /> {t('conflict.checking', { person })}</div></div>
+  if (error) return <div className="conflict-box warn"><div className="head"><AlertTriangle size={16} /> {t('conflict.failed', { person })}</div><span>{error}</span></div>
+  if (!conflicts.length) return <div className="conflict-box ok"><div className="head"><CalendarCheck size={16} /> {t('conflict.free', { person })}</div></div>
   return (
     <div className="conflict-box warn">
-      <div className="head"><AlertTriangle size={16} /> {conflicts.length === 1 ? 'Overlaps 1 event' : `Overlaps ${conflicts.length} events`} for {person}</div>
+      <div className="head"><AlertTriangle size={16} /> {t('conflict.overlaps', { count: conflicts.length, person })}</div>
       <ul>
         {conflicts.map((c) => (
           <li key={c.id}>
-            {timeIn(new Date(c.start), tz)} – {timeIn(new Date(c.end), tz)} — {c.kind === 'interview' ? 'Interview: ' : ''}{c.title}
+            {timeIn(new Date(c.start), tz)} – {timeIn(new Date(c.end), tz)} — {c.kind === 'interview' ? t('conflict.interviewPrefix') : ''}{c.title}
           </li>
         ))}
       </ul>
-      <span className="text-text-2">You can still schedule it.</span>
+      <span className="text-text-2">{t('conflict.stillOk')}</span>
     </div>
   )
 }
 
 function DeleteInterview({ interview, onClose, onDeleted }: { interview: Interview; onClose: () => void; onDeleted: () => void }) {
+  const t = useT()
   const del = useDeleteInterview()
   const toast = useToast()
   return (
     <Modal
-      title="Delete this interview?"
-      description={<>The interview with <b>{interview.candidate_name}</b> will be removed. To keep a record, set its status to Cancelled instead.</>}
-      confirmLabel="Delete interview"
+      title={t('delete.title')}
+      description={t.rich('delete.body', { b: (c) => <b>{c}</b> }, { name: interview.candidate_name })}
+      confirmLabel={t('delete.confirm')}
       danger
       onClose={onClose}
       onConfirm={async () => {
         await del.mutateAsync(interview.id)
-        toast('Interview deleted')
+        toast(t('delete.toast'))
         onDeleted()
       }}
     />

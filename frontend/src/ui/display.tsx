@@ -1,5 +1,6 @@
 import { Copy, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useT } from '@/core/i18n/strings'
 import { cn } from '@/core/lib/cn'
 import { useCopy } from '@/core/toast/useToast'
 import { Button } from '@/ui/Button'
@@ -13,13 +14,15 @@ export function CopyButton({ text, label, children, size = 'sm', variant = 'ghos
   className?: string
 }) {
   const copy = useCopy()
+  const t = useT()
   return (
     <Button
       size={size}
       variant={variant}
       icon={!children}
       className={className}
-      aria-label={children ? undefined : `Copy ${label.toLowerCase()}`}
+      aria-label={children ? undefined : t('copy.aria', { label: t.locale === 'en' ? label.toLowerCase() : label })}
+      title={children ? undefined : t('common.copy')}
       onClick={(e) => {
         e.stopPropagation()
         copy(text, label)

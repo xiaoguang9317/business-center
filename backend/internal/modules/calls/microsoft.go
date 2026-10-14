@@ -11,8 +11,11 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// ScopeOutlookCalendarRead is the Microsoft Graph read-only calendar permission.
-const ScopeOutlookCalendarRead = "Calendars.Read"
+// Microsoft Graph read-only permissions.
+const (
+	ScopeOutlookCalendarRead = "Calendars.Read"
+	ScopeOutlookMailRead     = "Mail.Read"
+)
 
 // MicrosoftConfig is an app registration from Microsoft Entra ID (Azure).
 // Tenant "common" accepts both work/school and personal Microsoft accounts.
@@ -58,7 +61,7 @@ func newMicrosoft(cfg MicrosoftConfig) *microsoft {
 			ClientSecret: cfg.ClientSecret,
 			RedirectURL:  cfg.RedirectURL,
 			// offline_access returns a refresh token; User.Read identifies the account
-			Scopes:   []string{"openid", "profile", "email", "offline_access", "User.Read", ScopeOutlookCalendarRead},
+			Scopes:   []string{"openid", "profile", "email", "offline_access", "User.Read"},
 			Endpoint: oauth2.Endpoint{AuthURL: cfg.AuthURL, TokenURL: cfg.TokenURL, AuthStyle: oauth2.AuthStyleInParams},
 		},
 		http: &http.Client{Timeout: 15 * time.Second},
@@ -71,9 +74,20 @@ func (m *microsoft) Enabled() bool         { return m.cfg.Enabled() }
 func (m *microsoft) OAuth() *oauth2.Config { return m.oauth }
 func (m *microsoft) HTTP() *http.Client    { return m.http }
 
-// AuthCodeURL starts Microsoft consent (calendar only; mail isn't requested).
-func (m *microsoft) AuthCodeURL(state, loginHint string, _ bool) string {
-	opts := []oauth2.AuthCodeOption{oauth2.SetAuthURLParam("prompt", "select_account"), oauth2.SetAuthURLParam("response_mode", "query")}
+// AuthCodeURL starts Microsoft consent for the calendar and/or Outlook mail.
+func (m *microsoft) AuthCodeURL(state, loginHint string, want wants) string {
+	scopes := append([]string{}, m.oauth.Scopes...)
+	if want.Calendar {
+		scopes = append(scopes, ScopeOutlookCalendarRead)
+	}
+	if want.Mail {
+		scopes = append(scopes, ScopeOutlookMailRead)
+	}
+	opts := []oauth2.AuthCodeOption{
+		oauth2.SetAuthURLParam("prompt", "select_account"),
+		oauth2.SetAuthURLParam("response_mode", "query"),
+		oauth2.SetAuthURLParam("scope", strings.Join(scopes, " ")),
+	}
 	if loginHint != "" {
 		opts = append(opts, oauth2.SetAuthURLParam("login_hint", loginHint))
 	}
@@ -86,12 +100,15 @@ func (m *microsoft) Granted(tok *oauth2.Token) (calendar, mail bool) {
 		return true, false
 	}
 	// Microsoft returns short names ("Calendars.Read") or full URIs
-	for _, s := range strings.Fields(granted) {
-		if strings.EqualFold(s, ScopeOutlookCalendarRead) || strings.HasSuffix(strings.ToLower(s), "/calendars.read") {
-			return true, false
+	has := func(scope string) bool {
+		for _, s := range strings.Fields(granted) {
+			if strings.EqualFold(s, scope) || strings.HasSuffix(strings.ToLower(s), "/"+strings.ToLower(scope)) {
+				return true
+			}
 		}
+		return false
 	}
-	return false, false
+	return has(ScopeOutlookCalendarRead), has(ScopeOutlookMailRead)
 }
 
 func (m *microsoft) Identify(ctx context.Context, client *http.Client) (account, error) {

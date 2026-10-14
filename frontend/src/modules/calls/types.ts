@@ -1,14 +1,22 @@
 // Call Manager API shapes (backend/internal/modules/calls).
 
+/** OAuth sign-in providers (calendar and/or mail). */
 export type Provider = 'google' | 'microsoft'
+
+/** Where a connection comes from: an OAuth provider or an IMAP mailbox. */
+export type ConnectionProvider = Provider | 'imap'
 
 export type Connection = {
   id: string
-  provider: Provider
+  provider: ConnectionProvider
   person_name: string
   email: string
-  /** read-only mail access granted (Gmail) */
+  /** the calendar is shared (false: mailbox only) */
+  calendar: boolean
+  /** read-only mail access (Gmail, Outlook or IMAP) */
   mail: boolean
+  /** IMAP "host:port", otherwise "" */
+  server: string
   color: number
   status: 'active' | 'error'
   last_error: string
@@ -24,6 +32,7 @@ export type Invite = {
   expires_at: string
   used_at: string | null
   created_by: string
+  want_calendar: boolean
   want_mail: boolean
   url: string
 }
@@ -105,6 +114,7 @@ export type InviteInfo = {
   status: 'valid' | 'expired' | 'used' | 'not_found'
   providers: Record<Provider, boolean>
   google_configured: boolean
+  want_calendar?: boolean
   want_mail?: boolean
   person_name?: string
   email_hint?: string
@@ -132,3 +142,36 @@ export type MailMessage = Omit<MailSummary, 'attachments'> & {
 }
 
 export type MailPage = { messages: MailSummary[]; next_page: string }
+
+/** One OAuth app as the Integrations page sees it (the secret itself is never sent back). */
+export type ProviderSettings = {
+  source: 'database' | 'env' | 'none'
+  enabled: boolean
+  client_id: string
+  /** e.g. "••••abcd", or "" when there is no secret */
+  secret_hint: string
+  redirect_url: string
+  /** Microsoft only */
+  tenant?: string
+  updated_at: string | null
+  updated_by: string
+}
+
+export type IntegrationSettings = { app_url: string } & Record<Provider, ProviderSettings>
+
+export type ProviderSettingsInput = { client_id: string; client_secret: string; tenant?: string }
+
+export type ImapSecurity = 'tls' | 'starttls'
+
+/** How to sign in to an IMAP mailbox. */
+export type ImapLogin = {
+  email?: string
+  host: string
+  port: number
+  security: ImapSecurity
+  username: string
+  password: string
+}
+
+/** What an invite or a sign-in asks for. */
+export type Wants = { calendar: boolean; mail: boolean }

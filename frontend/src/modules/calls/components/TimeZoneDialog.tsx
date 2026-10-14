@@ -5,6 +5,7 @@ import { Field } from '@/ui/inputs'
 import { Modal } from '@/ui/Overlay'
 import { allTimeZones, deviceTz, offsetLabel, offsetMin, timeIn, tzCity, validTz } from '@/modules/calls/lib/tz'
 import { MAX_EXTRA_ZONES, setTzSettings, useTzSettings } from '@/modules/calls/lib/tzSettings'
+import { useT } from '@/modules/calls/i18n'
 
 /** Shared <datalist> of every IANA zone, labelled with its current offset. */
 function ZoneOptions({ id }: { id: string }) {
@@ -18,6 +19,7 @@ function ZoneOptions({ id }: { id: string }) {
 
 /** Pick the schedule's primary zone and up to four extra zones. */
 export function TimeZoneDialog({ onClose }: { onClose: () => void }) {
+  const t = useT()
   const current = useTzSettings()
   const listId = useId()
   const [primary, setPrimary] = useState(current.primary)
@@ -28,8 +30,8 @@ export function TimeZoneDialog({ onClose }: { onClose: () => void }) {
 
   const add = () => {
     const tz = adding.trim()
-    if (!validTz(tz)) return setError(`“${tz}” isn’t a time zone. Pick one from the list, e.g. America/New_York.`)
-    if (tz === primary || extra.some((z) => z.tz === tz)) return setError('That zone is already shown.')
+    if (!validTz(tz)) return setError(t('tz.invalid', { tz }))
+    if (tz === primary || extra.some((z) => z.tz === tz)) return setError(t('tz.dup'))
     setExtra([...extra, { tz, label: '' }])
     setAdding('')
     setError(null)
@@ -37,24 +39,24 @@ export function TimeZoneDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Time zones"
-      description="The calendar is laid out in the primary zone. Extra zones get their own hour column and clock. Saved in this browser."
-      confirmLabel="Save"
+      title={t('tz.title')}
+      description={t('tz.desc')}
+      confirmLabel={t('common.save')}
       onClose={onClose}
       onConfirm={() => {
-        if (!validTz(primary.trim())) throw new Error('Pick a valid primary time zone.')
+        if (!validTz(primary.trim())) throw new Error(t('tz.pickPrimary'))
         setTzSettings({ primary: primary.trim(), extra: extra.filter((z) => z.tz !== primary.trim()) })
       }}
     >
       <ZoneOptions id={listId} />
-      <Field label="Primary time zone" htmlFor="tz-primary" hint={validTz(primary) ? `Now ${timeIn(now, primary)} · ${offsetLabel(offsetMin(now, primary))}` : 'Type to search, e.g. Tbilisi or New_York'}>
+      <Field label={t('tz.primary')} htmlFor="tz-primary" hint={validTz(primary) ? t('tz.now', { time: timeIn(now, primary), offset: offsetLabel(offsetMin(now, primary)) }) : t('tz.searchHint')}>
         <div className="flex gap-2">
           <input id="tz-primary" className="input" list={listId} value={primary} onChange={(e) => setPrimary(e.target.value)} spellCheck={false} />
-          <Button title="Use this device’s time zone" aria-label="Use device time zone" icon onClick={() => setPrimary(deviceTz())}><LocateFixed size={16} /></Button>
+          <Button title={t('tz.useDevice')} aria-label={t('tz.useDeviceAria')} icon onClick={() => setPrimary(deviceTz())}><LocateFixed size={16} /></Button>
         </div>
       </Field>
 
-      <Field label={`Extra time zones (${extra.length}/${MAX_EXTRA_ZONES})`}>
+      <Field label={t('tz.extra', { n: extra.length, max: MAX_EXTRA_ZONES })}>
         <div className="flex flex-col gap-2">
           {extra.map((z, i) => (
             <div key={z.tz} className="tz-row">
@@ -63,13 +65,13 @@ export function TimeZoneDialog({ onClose }: { onClose: () => void }) {
                 <div className="truncate text-[13.5px] font-medium">{tzCity(z.tz)} <span className="text-muted">· {timeIn(now, z.tz)} · {offsetLabel(offsetMin(now, z.tz))}</span></div>
                 <input
                   className="input mt-1 h-8! text-[13px]"
-                  placeholder="Label (optional), e.g. NY office"
+                  placeholder={t('tz.labelPh')}
                   maxLength={24}
                   value={z.label}
                   onChange={(e) => setExtra(extra.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
                 />
               </div>
-              <Button size="sm" variant="ghost" icon aria-label={`Remove ${z.tz}`} onClick={() => setExtra(extra.filter((_, j) => j !== i))}><X size={15} /></Button>
+              <Button size="sm" variant="ghost" icon aria-label={t('tz.remove', { tz: z.tz })} onClick={() => setExtra(extra.filter((_, j) => j !== i))}><X size={15} /></Button>
             </div>
           ))}
           {extra.length < MAX_EXTRA_ZONES && (
@@ -77,7 +79,7 @@ export function TimeZoneDialog({ onClose }: { onClose: () => void }) {
               <input
                 className="input"
                 list={listId}
-                placeholder="Add a time zone, e.g. Europe/London"
+                placeholder={t('tz.addPh')}
                 value={adding}
                 spellCheck={false}
                 onChange={(e) => setAdding(e.target.value)}
@@ -88,7 +90,7 @@ export function TimeZoneDialog({ onClose }: { onClose: () => void }) {
                   }
                 }}
               />
-              <Button onClick={add} disabled={!adding.trim()}><Plus size={15} /> Add</Button>
+              <Button onClick={add} disabled={!adding.trim()}><Plus size={15} /> {t('common.add')}</Button>
             </div>
           )}
           {error && <span className="text-[12.5px] text-bad">{error}</span>}

@@ -9,10 +9,12 @@ import { authConfig } from '@/modules/identity/api/account'
 import { useAuth } from '@/core/auth/useAuth'
 import { AuthLayout } from '@/modules/identity/components/AuthLayout'
 import { PasswordInput } from '@/modules/identity/components/PasswordInput'
+import { useT } from '@/modules/identity/i18n'
 
 export function LoginPage() {
   const auth = useAuth()
   const location = useLocation()
+  const t = useT()
   const config = useQuery({ queryKey: ['auth-config'], queryFn: authConfig, staleTime: Infinity })
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -25,7 +27,7 @@ export function LoginPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!username.trim() || !password) {
-      setError('Enter your username and password.')
+      setError(t('login.missing'))
       return
     }
     setBusy(true)
@@ -39,12 +41,12 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Sign in">
+    <AuthLayout title={t('login.title')}>
       <form className="auth-form" onSubmit={submit} noValidate>
         <div>
           <Brand asLink={false} className="pb-[22px]! px-0!" />
-          <h1>Welcome back</h1>
-          <p className="sub">Sign in to {APP_NAME}.</p>
+          <h1>{t('login.welcome')}</h1>
+          <p className="sub">{t('login.sub', { app: APP_NAME })}</p>
         </div>
         {shownError && (
           <div className="error-box" role="alert">
@@ -53,7 +55,7 @@ export function LoginPage() {
           </div>
         )}
         <div className="field">
-          <label htmlFor="username">Username</label>
+          <label htmlFor="username">{t('field.username')}</label>
           <input
             id="username"
             className="input"
@@ -67,7 +69,7 @@ export function LoginPage() {
           />
         </div>
         <div className="field">
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">{t('field.password')}</label>
           <PasswordInput
             id="password"
             autoComplete="current-password"
@@ -76,18 +78,18 @@ export function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        <Button type="submit" variant="primary" size="lg" block loading={busy} loadingText="Signing in…">
-          Sign in <ArrowRight size={15} />
+        <Button type="submit" variant="primary" size="lg" block loading={busy} loadingText={t('login.busy')}>
+          {t('login.submit')} <ArrowRight size={15} />
         </Button>
         {config.data?.registration ? (
           <p className="auth-foot">
-            New here?{' '}
+            {t('login.newHere')}{' '}
             <Link to="/register" state={location.state} className="font-medium">
-              Create an account
+              {t('login.create')}
             </Link>
           </p>
         ) : (
-          <p className="auth-foot">Protected by JWT · Sessions expire automatically</p>
+          <p className="auth-foot">{t('login.foot')}</p>
         )}
       </form>
     </AuthLayout>

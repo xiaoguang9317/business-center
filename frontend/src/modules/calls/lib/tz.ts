@@ -4,6 +4,8 @@
 // schedule is laid out in one *primary* zone: a day column is the span
 // between local midnights in that zone, which is 23–25 h around DST changes.
 
+import { intlLocale } from '@/core/i18n/locale'
+
 export type Civil = { y: number; m: number; d: number }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -77,11 +79,11 @@ export function parseC(s: string | null | undefined): Civil | null {
 
 /** Format a civil date (zone-independent). */
 export const fmtC = (c: Civil, opts: Intl.DateTimeFormatOptions) =>
-  new Date(Date.UTC(c.y, c.m - 1, c.d, 12)).toLocaleDateString(undefined, { ...opts, timeZone: 'UTC' })
+  new Date(Date.UTC(c.y, c.m - 1, c.d, 12)).toLocaleDateString(intlLocale(), { ...opts, timeZone: 'UTC' })
 
 /** Format an instant as seen in a zone. */
 export const fmtIn = (date: Date, tz: string, opts: Intl.DateTimeFormatOptions) =>
-  date.toLocaleString(undefined, { ...opts, timeZone: tz })
+  date.toLocaleString(intlLocale(), { ...opts, timeZone: tz })
 
 /** "9:30 AM" in a zone. */
 export const timeIn = (date: Date, tz: string) => fmtIn(date, tz, { hour: 'numeric', minute: '2-digit' })

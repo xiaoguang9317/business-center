@@ -1,6 +1,8 @@
 import { Home, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
-import { APP_NAME, BrandIcon } from '@/app/config'
+import { APP_NAME, brand } from '@/app/config'
+import { BrandIcon } from '@/app/BrandIcon'
+import { useT } from '@/core/i18n/strings'
 import { gradient, useVisibleModules } from './useNavigation'
 
 export function Sidebar({ collapsed, onToggleCollapsed, onSearch, onNavigate }: {
@@ -10,27 +12,29 @@ export function Sidebar({ collapsed, onToggleCollapsed, onSearch, onNavigate }: 
   onNavigate: () => void
 }) {
   const modules = useVisibleModules()
+  const b = brand.useT()
+  const t = useT()
 
   return (
-    <aside className="side" aria-label="Main navigation" onClick={(e) => (e.target as HTMLElement).closest('a') && onNavigate()}>
+    <aside className="side" aria-label={t('shell.mainNav')} onClick={(e) => (e.target as HTMLElement).closest('a') && onNavigate()}>
       <Link to="/" className="side-head" title={APP_NAME}>
         <span className="ws-mark"><BrandIcon /></span>
         <span className="ws-name">
-          <b>{APP_NAME}</b>
-          <span>Workspace</span>
+          <b className="metal-text">{APP_NAME}</b>
+          <span>{b('product')}</span>
         </span>
       </Link>
 
-      <button type="button" className="side-search" onClick={onSearch} title="Search (Ctrl K)">
+      <button type="button" className="side-search" onClick={onSearch} title={t('shell.searchTitle')}>
         <Search size={15} />
-        <span>Search…</span>
+        <span>{t('shell.search')}</span>
         <kbd>Ctrl K</kbd>
       </button>
 
       <nav className="side-scroll">
-        <NavLink to="/" end className="side-link" title={collapsed ? 'Home' : undefined}>
+        <NavLink to="/" end className="side-link" title={collapsed ? t('shell.home') : undefined}>
           <Home size={18} strokeWidth={1.8} />
-          <span className="lbl-x">Home</span>
+          <span className="lbl-x">{t('shell.home')}</span>
         </NavLink>
 
         {modules.map((m) => (
@@ -50,9 +54,9 @@ export function Sidebar({ collapsed, onToggleCollapsed, onSearch, onNavigate }: 
       </nav>
 
       <div className="side-foot">
-        <button type="button" className="side-collapse" onClick={onToggleCollapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+        <button type="button" className="side-collapse" onClick={onToggleCollapsed} title={collapsed ? t('shell.expand') : t('shell.collapse')}>
           {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-          <span className="lbl-x">Collapse</span>
+          <span className="lbl-x">{t('shell.collapseShort')}</span>
         </button>
       </div>
     </aside>

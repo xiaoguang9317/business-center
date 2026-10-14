@@ -35,22 +35,14 @@ func hashToken(t string) []byte {
 	return h[:]
 }
 
-// providerStatus tells the UI which sign-in buttons to offer.
-func (m *Module) providerStatus() map[string]bool {
-	out := map[string]bool{}
-	for id, p := range m.providers {
-		out[id] = p.Enabled()
-	}
-	return out
-}
-
 func (m *Module) config(w http.ResponseWriter, _ *http.Request) {
+	g, ms := m.gmail(), m.outlook()
 	httpx.JSON(w, 200, map[string]any{
 		"providers":              m.providerStatus(),
-		"google_configured":      m.google.Enabled(),
-		"google_redirect_url":    m.google.cfg.RedirectURL,
-		"microsoft_redirect_url": m.providers["microsoft"].OAuth().RedirectURL,
-		"redirect_url":           m.google.cfg.RedirectURL,
+		"google_configured":      g.Enabled(),
+		"google_redirect_url":    g.cfg.RedirectURL,
+		"microsoft_redirect_url": ms.cfg.RedirectURL,
+		"redirect_url":           g.cfg.RedirectURL,
 		"app_url":                m.appURL,
 	})
 }
@@ -58,28 +50,31 @@ func (m *Module) config(w http.ResponseWriter, _ *http.Request) {
 // clientFor returns an authorised HTTP client for a connection's provider.
 // Rotated refresh tokens are sealed and saved as they arrive.
 func (m *Module) clientFor(ctx context.Context, c Connection) (*http.Client, provider, error) {
-	p, ok := m.providers[c.Provider]
+	p, ok := m.provider(c.Provider)
 	if !ok || !p.Enabled() {
 		return nil, nil, errors.New(providerLabel(c.Provider) + " sign-in is not configured on the server")
 	}
-	refresh, err := m.sealer.Open(c.RefreshToken)
+	refresh, err := m.sealer.Open(c.Credentials)
 	if err != nil {
 		return nil, nil, errors.New("stored credentials can't be decrypted (was the secret key changed?) — reconnect this calendar")
 	}
 	id := c.ID
 	rotate := func(newRefresh string) {
 		if sealed, err := m.sealer.Seal([]byte(newRefresh)); err == nil {
-			if err := m.store.UpdateRefreshToken(context.Background(), id, sealed); err != nil {
+			if err := m.store.UpdateCredentials(context.Background(), id, sealed); err != nil {
 				slog.Warn("save rotated refresh token", "err", err)
 			}
 		}
 	}
-	return m.tokens.client(ctx, p, c.ID, string(refresh), rotate), p, nil
+	return m.tok().client(ctx, p, c.ID, string(refresh), rotate), p, nil
 }
 
 func providerLabel(id string) string {
-	if id == "microsoft" {
+	switch id {
+	case "microsoft":
 		return "Microsoft"
+	case "imap":
+		return "IMAP"
 	}
 	return "Google"
 }
@@ -151,9 +146,9 @@ func (m *Module) deleteConnection(w http.ResponseWriter, r *http.Request) {
 		httpx.StoreError(w, err, "calendar")
 		return
 	}
-	m.tokens.forget(id)
-	if p, ok := m.providers[c.Provider]; ok {
-		if tok, err := m.sealer.Open(c.RefreshToken); err == nil {
+	m.tok().forget(id)
+	if p, ok := m.provider(c.Provider); ok {
+		if tok, err := m.sealer.Open(c.Credentials); err == nil {
 			p.Revoke(ctx, string(tok))
 		}
 	}
@@ -192,7 +187,7 @@ func (m *Module) listInvites(w http.ResponseWriter, r *http.Request) {
 }
 
 // newInvite stores an invite and returns it with its plain token.
-func (m *Module) newInvite(r *http.Request, personName, email string, wantMail, self bool) (Invite, string, error) {
+func (m *Module) newInvite(r *http.Request, personName, email string, want wants, self bool) (Invite, string, error) {
 	token := randomToken()
 	sealed, err := m.sealer.Seal([]byte(token))
 	if err != nil {
@@ -203,15 +198,16 @@ func (m *Module) newInvite(r *http.Request, personName, email string, wantMail, 
 	if self {
 		ttl = stateTTL
 	}
-	inv, err := m.store.CreateInvite(r.Context(), hashToken(token), sealed, personName, email, wantMail, self, &by, time.Now().Add(ttl))
+	inv, err := m.store.CreateInvite(r.Context(), hashToken(token), sealed, personName, email, want, self, &by, time.Now().Add(ttl))
 	return inv, token, err
 }
 
 func (m *Module) createInvite(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		PersonName string `json:"person_name"`
-		Email      string `json:"email"`
-		WantMail   bool   `json:"want_mail"`
+		PersonName   string `json:"person_name"`
+		Email        string `json:"email"`
+		WantCalendar *bool  `json:"want_calendar"` // default true
+		WantMail     bool   `json:"want_mail"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -226,7 +222,12 @@ func (m *Module) createInvite(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 400, "email looks invalid")
 		return
 	}
-	inv, token, err := m.newInvite(r, in.PersonName, in.Email, in.WantMail, false)
+	want := wants{Calendar: in.WantCalendar == nil || *in.WantCalendar, Mail: in.WantMail}
+	if !want.Calendar && !want.Mail {
+		httpx.Error(w, 400, "choose calendar, mail or both")
+		return
+	}
+	inv, token, err := m.newInvite(r, in.PersonName, in.Email, want, false)
 	if err != nil {
 		httpx.StoreError(w, err, "invite")
 		return
@@ -251,9 +252,10 @@ func (m *Module) deleteInvite(w http.ResponseWriter, r *http.Request) {
 // a one-off invite and returns the URL that starts the provider's flow.
 func (m *Module) connectSelf(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		PersonName string `json:"person_name"`
-		Provider   string `json:"provider"`
-		WantMail   bool   `json:"want_mail"`
+		PersonName   string `json:"person_name"`
+		Provider     string `json:"provider"`
+		WantCalendar *bool  `json:"want_calendar"` // default true
+		WantMail     bool   `json:"want_mail"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -261,7 +263,12 @@ func (m *Module) connectSelf(w http.ResponseWriter, r *http.Request) {
 	if in.Provider == "" {
 		in.Provider = "google"
 	}
-	p, ok := m.providers[in.Provider]
+	want := wants{Calendar: in.WantCalendar == nil || *in.WantCalendar, Mail: in.WantMail}
+	if !want.Calendar && !want.Mail {
+		httpx.Error(w, 400, "choose calendar, mail or both")
+		return
+	}
+	p, ok := m.provider(in.Provider)
 	if !ok || !p.Enabled() {
 		httpx.Error(w, 400, providerLabel(in.Provider)+" sign-in is not configured on the server yet")
 		return
@@ -270,7 +277,7 @@ func (m *Module) connectSelf(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = authz.FromContext(r.Context()).Username
 	}
-	_, token, err := m.newInvite(r, name, "", in.WantMail && in.Provider == "google", true)
+	_, token, err := m.newInvite(r, name, "", want, true)
 	if err != nil {
 		httpx.StoreError(w, err, "invite")
 		return
@@ -318,12 +325,13 @@ func (m *Module) inviteInfo(w http.ResponseWriter, r *http.Request) {
 		httpx.StoreError(w, err, "invite")
 		return
 	}
-	out := map[string]any{"status": st, "providers": m.providerStatus(), "google_configured": m.google.Enabled()}
+	out := map[string]any{"status": st, "providers": m.providerStatus(), "google_configured": m.gmail().Enabled()}
 	if st != inviteMissing {
 		out["person_name"] = inv.PersonName
 		out["email_hint"] = inv.EmailHint
 		out["invited_by"] = inv.CreatedBy
 		out["expires_at"] = inv.ExpiresAt
+		out["want_calendar"] = inv.WantCalendar
 		out["want_mail"] = inv.WantMail
 	}
 	httpx.JSON(w, 200, out)
@@ -351,7 +359,7 @@ func (m *Module) oauthStart(w http.ResponseWriter, r *http.Request) {
 	if pid == "" {
 		pid = "google"
 	}
-	p, ok := m.providers[pid]
+	p, ok := m.provider(pid)
 	if !ok || !p.Enabled() {
 		m.result(w, r, "not_configured", "")
 		return
@@ -370,7 +378,7 @@ func (m *Module) oauthStart(w http.ResponseWriter, r *http.Request) {
 		httpx.StoreError(w, err, "invite")
 		return
 	}
-	http.Redirect(w, r, p.AuthCodeURL(state, inv.EmailHint, inv.WantMail), http.StatusFound)
+	http.Redirect(w, r, p.AuthCodeURL(state, inv.EmailHint, wants{Calendar: inv.WantCalendar, Mail: inv.WantMail}), http.StatusFound)
 }
 
 // oauthCallback finishes a provider's flow: exchange the code, check what was
@@ -378,10 +386,10 @@ func (m *Module) oauthStart(w http.ResponseWriter, r *http.Request) {
 func (m *Module) oauthCallback(providerID string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		p := m.providers[providerID]
+		p, _ := m.provider(providerID)
 		q := r.URL.Query()
 		state := q.Get("state")
-		if state == "" || p == nil {
+		if state == "" || p == nil || !p.Enabled() {
 			m.result(w, r, "invalid", "")
 			return
 		}
@@ -403,8 +411,9 @@ func (m *Module) oauthCallback(providerID string) http.HandlerFunc {
 			m.result(w, r, "failed", inv.PersonName)
 			return
 		}
+		// at least one of the things asked for must have been granted
 		calendar, mail := p.Granted(tok)
-		if !calendar {
+		if !(calendar && inv.WantCalendar) && !(mail && inv.WantMail) {
 			m.result(w, r, "scope", inv.PersonName)
 			return
 		}
@@ -423,18 +432,24 @@ func (m *Module) oauthCallback(providerID string) http.HandlerFunc {
 			m.result(w, r, "failed", inv.PersonName)
 			return
 		}
-		connID, err := m.store.UpsertConnection(ctx, providerID, inv.PersonName, acct.Email, acct.ID, sealed, mail, nil)
+		connID, err := m.store.UpsertConnection(ctx, NewConnection{
+			Provider: providerID, PersonName: inv.PersonName, Email: acct.Email, AccountID: acct.ID,
+			Credentials: sealed, Calendar: calendar, Mail: mail,
+		})
 		if err != nil {
 			slog.Error("store calendar connection", "err", err)
 			m.result(w, r, "failed", inv.PersonName)
 			return
 		}
-		m.tokens.forget(connID) // a reconnect brings a new refresh token
+		m.tok().forget(connID) // a reconnect brings a new refresh token
 		m.store.MarkInviteUsed(ctx, inv.ID, connID)
-		slog.Info("calendar connected", "person", inv.PersonName, "provider", providerID, "email", acct.Email, "mail", mail)
+		slog.Info("account connected", "person", inv.PersonName, "provider", providerID, "email", acct.Email, "calendar", calendar, "mail", mail)
 
 		extra := []string{"provider", providerID}
-		if inv.WantMail && providerID == "google" {
+		if inv.WantCalendar && !calendar {
+			extra = append(extra, "calendar", "declined")
+		}
+		if inv.WantMail {
 			if mail {
 				extra = append(extra, "mail", "granted")
 			} else {

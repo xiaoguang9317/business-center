@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { PageHeader } from '@/core/layout/PageHeader'
 import { Button, LinkButton } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
-import { REASON_LABELS } from '@/modules/licensing/api/verify'
+import { reasonLabel } from '@/modules/licensing/api/verify'
+import { useT } from '@/modules/licensing/i18n'
 import { fmtDateTime, nf, relTime } from '@/core/lib/format'
 import { P } from '@/modules/licensing/permissions'
 import { useCan } from '@/core/auth/useAuth'
@@ -14,11 +15,12 @@ import { IssuedChart } from '@/modules/licensing/components/IssuedChart'
 export function OverviewPage() {
   const { data: s, error, refetch } = useQuery(statsQuery)
   const can = useCan()
+  const t = useT()
   const header = (
     <PageHeader
-      title="Licensing overview"
-      subtitle="Issued licenses, verification health and recent activity."
-      actions={can(P.LicensesCreate) && <LinkButton to="/licensing/licenses/new" variant="primary"><Plus size={15} /> New license</LinkButton>}
+      title={t('overview.title')}
+      subtitle={t('overview.subtitle')}
+      actions={can(P.LicensesCreate) && <LinkButton to="/licensing/licenses/new" variant="primary"><Plus size={15} /> {t('common.newLicense')}</LinkButton>}
     />
   )
 
@@ -26,7 +28,7 @@ export function OverviewPage() {
     return (
       <>
         {header}
-        <Card><EmptyState icon={AlertTriangle} title="Could not load the dashboard" action={<Button onClick={() => refetch()}>Retry</Button>}>{error.message}</EmptyState></Card>
+        <Card><EmptyState icon={AlertTriangle} title={t('overview.loadError')} action={<Button onClick={() => refetch()}>{t('common.retry')}</Button>}>{error.message}</EmptyState></Card>
       </>
     )
   }
@@ -55,27 +57,31 @@ export function OverviewPage() {
     <>
       {header}
       <div className="stats">
-        <Stat icon={KeyRound} label="Total licenses" value={s.licenses}>
-          across <b>{nf.format(s.products)}</b> product{s.products === 1 ? '' : 's'}
+        <Stat icon={KeyRound} label={t('stat.total')} value={s.licenses}>
+          {t.rich('stat.across', { b: (c) => <b>{c}</b> }, { count: s.products, n: nf.format(s.products) })}
         </Stat>
-        <Stat icon={Check} label="Active" value={s.active}>
-          {s.expiring_soon ? <><b className="warn">{s.expiring_soon}</b> expiring within 30 days</> : 'none expiring soon'}
+        <Stat icon={Check} label={t('stat.active')} value={s.active}>
+          {s.expiring_soon
+            ? t.rich('stat.expiring', { w: (c) => <b className="warn">{c}</b> }, { count: s.expiring_soon })
+            : t('stat.noneExpiring')}
         </Stat>
-        <Stat icon={Ban} label="Revoked / expired" value={s.revoked + s.expired}>
-          <b>{s.revoked}</b> revoked · <b>{s.expired}</b> expired
+        <Stat icon={Ban} label={t('stat.revokedExpired')} value={s.revoked + s.expired}>
+          {t.rich('stat.revokedExpiredDetail', { b: (c) => <b>{c}</b> }, { revoked: s.revoked, expired: s.expired })}
         </Stat>
-        <Stat icon={Activity} label="Verifications (24h)" value={s.verifications_24h}>
-          {passRate === null ? 'no checks yet' : <><b className={passRate >= 90 ? 'good' : 'bad'}>{passRate}%</b> passed · {s.failed_verifications_24h} failed</>}
+        <Stat icon={Activity} label={t('stat.verifications')} value={s.verifications_24h}>
+          {passRate === null
+            ? t('kpi.noChecks')
+            : t.rich('stat.passedFailed', { r: (c) => <b className={passRate >= 90 ? 'good' : 'bad'}>{c}</b> }, { rate: passRate, failed: s.failed_verifications_24h })}
         </Stat>
       </div>
 
       <div className="grid-2">
         <Card>
-          <CardHeader title="Licenses issued" subtitle="Last 14 days" />
+          <CardHeader title={t('chart.title')} subtitle={t('chart.subtitle')} />
           <div className="chart-summary pt-4">
-            <div><span>Issued</span><b>{nf.format(issued14)}</b></div>
-            <div><span>Daily average</span><b>{(issued14 / 14).toFixed(1)}</b></div>
-            <div><span>Busiest day</span><b>{Math.max(0, ...s.issued_by_day.map((d) => d.count))}</b></div>
+            <div><span>{t('chart.issued')}</span><b>{nf.format(issued14)}</b></div>
+            <div><span>{t('chart.avg')}</span><b>{(issued14 / 14).toFixed(1)}</b></div>
+            <div><span>{t('chart.busiest')}</span><b>{Math.max(0, ...s.issued_by_day.map((d) => d.count))}</b></div>
           </div>
           <div className="card-body pt-2!">
             <IssuedChart data={s.issued_by_day} />
@@ -83,7 +89,7 @@ export function OverviewPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Recent verifications" subtitle="Latest checks against the API" action={can(P.VerifyUse) && <LinkButton to="/licensing/verify" size="sm">Verify</LinkButton>} />
+          <CardHeader title={t('recent.title')} subtitle={t('recent.subtitle')} action={can(P.VerifyUse) && <LinkButton to="/licensing/verify" size="sm">{t('nav.verify')}</LinkButton>} />
           {s.recent_verifications.length ? (
             <ul className="activity">
               {s.recent_verifications.map((v, i) => {
@@ -93,7 +99,7 @@ export function OverviewPage() {
                     <span className={`dot ${ok ? 'valid' : 'invalid'}`}>{ok ? <Check /> : <X />}</span>
                     <div className="what">
                       <b>{v.license_key || '—'}</b>
-                      <span>{ok ? [v.product_name, v.customer].filter(Boolean).join(' · ') : REASON_LABELS[v.result] ?? v.result}</span>
+                      <span>{ok ? [v.product_name, v.customer].filter(Boolean).join(' · ') : reasonLabel(v.result)}</span>
                     </div>
                     <time dateTime={v.created_at} title={fmtDateTime(v.created_at)}>{relTime(v.created_at)}</time>
                   </li>
@@ -101,8 +107,8 @@ export function OverviewPage() {
               })}
             </ul>
           ) : (
-            <EmptyState icon={ShieldCheck} title="No verifications yet" className="py-10!">
-              Checks made through the verify API show up here.
+            <EmptyState icon={ShieldCheck} title={t('recent.empty')} className="py-10!">
+              {t('recent.emptyApi')}
             </EmptyState>
           )}
         </Card>

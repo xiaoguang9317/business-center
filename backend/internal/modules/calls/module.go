@@ -1,17 +1,22 @@
 // Package calls is the Call Manager module: people connect their Google or
 // Microsoft (Outlook) calendars read-only via OAuth, optionally with
-// read-only Gmail; interviews are managed in Business Center and shown on a
-// combined schedule next to everyone's events.
+// read-only mail (Gmail, Outlook), or connect any mailbox over IMAP;
+// interviews are managed in Business Center and shown on a combined
+// schedule next to everyone's events.
 package calls
 
 import (
+	"context"
+	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"businesscenter/internal/platform/authz"
 	"businesscenter/internal/platform/database"
 	"businesscenter/internal/platform/httpx"
 	"businesscenter/internal/platform/security"
+	"businesscenter/internal/platform/settings"
 )
 
 const (
@@ -19,56 +24,117 @@ const (
 	PermManage      = "calls.manage"
 	PermConnections = "calls.connections"
 	PermMail        = "calls.mail"
+	PermSettings    = "calls.settings"
 )
 
 // Permissions declared by this module.
 var Permissions = []authz.Permission{
 	{Key: PermView, Group: "Call Manager", Label: "View schedule", Description: "See the combined calendar schedule and interviews."},
 	{Key: PermManage, Group: "Call Manager", Label: "Manage interviews", Description: "Add, edit, reschedule and delete interviews."},
-	{Key: PermConnections, Group: "Call Manager", Label: "Manage calendars", Description: "Invite people to connect their Google or Outlook calendar (and Gmail), and disconnect them."},
-	{Key: PermMail, Group: "Call Manager", Label: "Read connected mailboxes", Description: "Read the Gmail of people who granted mail access (read-only)."},
+	{Key: PermConnections, Group: "Call Manager", Label: "Manage calendars and mailboxes", Description: "Invite people to connect their Google or Outlook calendar and mailbox, add IMAP mailboxes, and disconnect them."},
+	{Key: PermMail, Group: "Call Manager", Label: "Read connected mailboxes", Description: "Read the Gmail, Outlook or IMAP mailboxes people shared (read-only)."},
+	{Key: PermSettings, Group: "Call Manager", Label: "Manage integrations", Description: "Set up Google and Microsoft sign-in (OAuth client ID and secret)."},
 }
 
 type Options struct {
+	// Google and Microsoft from the environment: the fallback when nothing
+	// is saved in the database, and the endpoints (overridable in tests).
 	Google    GoogleConfig
 	Microsoft MicrosoftConfig
 	// AppURL is where the UI is served (e.g. http://localhost:8080); used in
 	// invite links and to return people after signing in with a provider.
 	AppURL string
-	// Sealer encrypts refresh tokens and invite tokens at rest.
+	// Sealer encrypts refresh tokens, IMAP logins and invite tokens at rest.
 	Sealer *security.Sealer
+	// Settings holds the OAuth apps saved from the UI.
+	Settings *settings.Store
 }
 
 type Module struct {
-	store     *Store
+	store    *Store
+	settings *settings.Store
+	appURL   string
+	sealer   *security.Sealer
+	limit    *httpx.Limiter
+
+	envGoogle    GoogleConfig
+	envMicrosoft MicrosoftConfig
+
+	// rebuilt by reload when the integration settings change
+	mu        sync.RWMutex
 	google    *google
-	providers map[string]provider
+	microsoft *microsoft
+	sources   map[string]oauthSource
 	tokens    *tokens
-	appURL    string
-	sealer    *security.Sealer
-	limit     *httpx.Limiter
 }
 
-func New(db *database.DB, opt Options) *Module {
-	g := newGoogle(opt.Google)
-	ms := newMicrosoft(opt.Microsoft)
-	return &Module{
-		store:     NewStore(db),
-		google:    g,
-		providers: map[string]provider{g.ID(): g, ms.ID(): ms},
-		tokens:    newTokens(),
-		appURL:    strings.TrimRight(opt.AppURL, "/"),
-		sealer:    opt.Sealer,
-		limit:     httpx.NewLimiter(30, time.Minute),
+func New(ctx context.Context, db *database.DB, opt Options) (*Module, error) {
+	m := &Module{
+		store:        NewStore(db),
+		settings:     opt.Settings,
+		appURL:       strings.TrimRight(opt.AppURL, "/"),
+		sealer:       opt.Sealer,
+		limit:        httpx.NewLimiter(30, time.Minute),
+		envGoogle:    opt.Google,
+		envMicrosoft: opt.Microsoft,
 	}
+	if err := m.reload(ctx); err != nil {
+		return nil, err
+	}
+	for _, id := range []string{"google", "microsoft"} {
+		if src := m.sources[id].From; src == "none" {
+			slog.Info("sign-in not set up — add it under Call Manager → Integrations", "provider", id)
+		} else {
+			slog.Info("sign-in configured", "provider", id, "from", src)
+		}
+	}
+	return m, nil
 }
 
 func (m *Module) Name() string { return "calls" }
 
+// provider returns the current OAuth provider by id ("google", "microsoft").
+func (m *Module) provider(id string) (provider, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	switch id {
+	case "google":
+		return m.google, true
+	case "microsoft":
+		return m.microsoft, true
+	}
+	return nil, false
+}
+
+func (m *Module) gmail() *google {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.google
+}
+
+func (m *Module) outlook() *microsoft {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.microsoft
+}
+
+func (m *Module) tok() *tokens {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.tokens
+}
+
+// providerStatus tells the UI which sign-in buttons to offer.
+func (m *Module) providerStatus() map[string]bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return map[string]bool{"google": m.google.Enabled(), "microsoft": m.microsoft.Enabled()}
+}
+
 // anyProvider reports whether at least one calendar provider is configured.
 func (m *Module) anyProvider() bool {
-	for _, p := range m.providers {
-		if p.Enabled() {
+	for _, on := range m.providerStatus() {
+		if on {
 			return true
 		}
 	}
@@ -76,19 +142,25 @@ func (m *Module) anyProvider() bool {
 }
 
 func (m *Module) Routes(r *httpx.Router) {
-	// public: the connect page and the OAuth round trips
+	// public: the connect page, the OAuth round trips and IMAP sign-in from an invite
 	r.Public("GET /api/calls/connect/{token}", m.inviteInfo)
+	r.Public("POST /api/calls/connect/{token}/imap", m.inviteIMAP)
 	r.Public("GET /api/calls/oauth/start", m.oauthStart)
 	r.Public("GET /api/calls/oauth/callback", m.oauthCallback("google"))
 	r.Public("GET /api/calls/oauth/microsoft/callback", m.oauthCallback("microsoft"))
 
-	r.Private("GET /api/calls/config", m.config, PermView, PermConnections)
+	r.Private("GET /api/calls/config", m.config, PermView, PermConnections, PermMail, PermSettings)
 	r.Private("GET /api/calls/stats", m.stats, PermView)
 	r.Private("GET /api/calls/schedule", m.schedule, PermView)
 	r.Private("GET /api/calls/conflicts", m.conflicts, PermView)
 
+	r.Private("GET /api/calls/settings", m.getSettings, PermSettings)
+	r.Private("PUT /api/calls/settings/{provider}", m.saveSettings, PermSettings)
+	r.Private("DELETE /api/calls/settings/{provider}", m.deleteSettings, PermSettings)
+
 	r.Private("GET /api/calls/connections", m.listConnections, PermView, PermManage, PermConnections, PermMail)
 	r.Private("POST /api/calls/connections/self", m.connectSelf, PermConnections)
+	r.Private("POST /api/calls/connections/imap", m.addIMAP, PermConnections)
 	r.Private("PATCH /api/calls/connections/{id}", m.updateConnection, PermConnections)
 	r.Private("DELETE /api/calls/connections/{id}", m.deleteConnection, PermConnections)
 	r.Private("GET /api/calls/invites", m.listInvites, PermConnections)

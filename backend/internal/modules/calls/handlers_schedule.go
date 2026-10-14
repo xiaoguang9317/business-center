@@ -104,7 +104,7 @@ func (m *Module) fetchCalendars(ctx context.Context, conns []Connection, from, t
 			if err == nil {
 				list, err = p.Events(cctx, client, from, to)
 				if err != nil && isAuthError(err) {
-					m.tokens.forget(c.ID)
+					m.tok().forget(c.ID)
 					err = errProviderAuth
 				}
 			}
@@ -130,6 +130,7 @@ func (m *Module) selectConnections(r *http.Request) ([]Connection, error) {
 	if err != nil {
 		return nil, err
 	}
+	all = slices.DeleteFunc(all, func(c Connection) bool { return !c.Calendar })
 	want := r.URL.Query().Get("connections")
 	if want == "" {
 		return all, nil
@@ -203,7 +204,7 @@ func (m *Module) conflicts(w http.ResponseWriter, r *http.Request) {
 	}
 	out := []ScheduleEvent{}
 	errs := []syncError{}
-	{
+	if c.Calendar {
 		events, e := m.fetchCalendars(ctx, []Connection{c}, start, end)
 		errs = append(errs, e...)
 		for _, ev := range events {

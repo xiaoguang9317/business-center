@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import { createContext, useContext, type ComponentType } from 'react'
 import type { RouteObject } from 'react-router'
 import type { PermissionKey } from '@/core/auth/permissions'
+import type { Text } from '@/core/i18n/messages'
 
 /**
  * The contract every business module implements. The shell, router, home
@@ -11,9 +12,9 @@ import type { PermissionKey } from '@/core/auth/permissions'
 export type AppModule = {
   /** stable id, e.g. "licensing" */
   id: string
-  name: string
+  name: Text
   /** one line shown on the home page app launcher */
-  description: string
+  description: Text
   icon: LucideIcon
   /** two-stop gradient for the module's tile and icon */
   color: [string, string]
@@ -35,7 +36,7 @@ export type AppModule = {
 
 export type NavItem = {
   to: string
-  label: string
+  label: Text
   icon: LucideIcon
   /** match only this exact path */
   end?: boolean
@@ -52,7 +53,7 @@ export type HomeWidget = {
 
 export type Command = {
   id: string
-  label: string
+  label: Text
   icon: LucideIcon
   to: string
   /** extra words to match in the palette */
@@ -62,8 +63,8 @@ export type Command = {
   quick?: boolean
 }
 
-/** Breadcrumb label for a route: `handle: crumb('Licenses')`. */
-export const crumb = (label: string) => ({ crumb: label })
+/** Breadcrumb label for a route: `handle: crumb(() => t('nav.licenses'))`. */
+export const crumb = (label: Text) => ({ crumb: label })
 
 // ---- installed modules, provided once by the app ----
 

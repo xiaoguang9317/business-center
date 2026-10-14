@@ -1,6 +1,7 @@
 import { Menu, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
+import { useT } from '@/core/i18n/strings'
 import { cn } from '@/core/lib/cn'
 import { storage } from '@/core/lib/storage'
 import { Button } from '@/ui/Button'
@@ -16,6 +17,7 @@ const COLLAPSE_KEY = 'bc.sidebar.collapsed'
 /** Signed-in layout: sidebar, top bar (breadcrumbs, search, user menu) and the page. */
 export function AppShell() {
   const location = useLocation()
+  const t = useT()
   const [collapsed, setCollapsed] = useState(() => storage.get(COLLAPSE_KEY) === '1')
   const [navOpen, setNavOpen] = useState(false)
   const [palette, setPalette] = useState(false)
@@ -55,14 +57,14 @@ export function AppShell() {
 
       <div className="main-col">
         <header className="topbar">
-          <Button variant="ghost" icon className="menu-btn hidden" aria-label="Open menu" onClick={() => setNavOpen(true)}>
+          <Button variant="ghost" icon className="menu-btn hidden" aria-label={t('shell.openMenu')} onClick={() => setNavOpen(true)}>
             <Menu size={18} />
           </Button>
           <Breadcrumbs />
           <div className="top-actions">
             <button type="button" className="top-search" onClick={() => setPalette(true)}>
               <Search size={15} />
-              <span>Search or jump to…</span>
+              <span>{t('shell.searchJump')}</span>
               <kbd>Ctrl K</kbd>
             </button>
             <UserMenu />

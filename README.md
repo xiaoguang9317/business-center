@@ -54,6 +54,16 @@ go build -o server.exe ./cmd/server
 
 You can also run everything with Docker: `docker compose up --build`.
 
+### Frontend on Vercel, backend elsewhere
+
+Vercel serves the React app; the Go server and PostgreSQL run on a host that keeps a process running (Render, Railway, Fly.io, a VPS).
+
+1. Deploy the backend and note its URL, e.g. `https://bc-api.onrender.com`.
+2. In `frontend/vercel.json`, replace `YOUR-BACKEND-HOST` with that host. Vercel forwards `/api/*` to it, so the browser only ever talks to the Vercel domain (no CORS).
+3. In Vercel, import the repo and set **Root Directory** to `frontend`. The build writes to `frontend/dist` automatically when `VERCEL=1`.
+4. On the backend, set `APP_URL=https://<your-app>.vercel.app` and `TRUST_PROXY=true`.
+5. Update the Google and Microsoft redirect URIs to `https://<your-app>.vercel.app/api/calls/oauth/callback` and `.../api/calls/oauth/microsoft/callback`.
+
 ## Accounts & access
 
 - **First start:** if there are no users, the admin account **`guang` / `weilechenggong`** is created automatically. Change it with `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
@@ -89,33 +99,32 @@ You can also run everything with Docker: `docker compose up --build`.
   - Settings are saved per browser.
 - **Interviews:** added manually in Business Center; they are not written to Google. While you fill in the form, it checks the interviewer's calendar and warns about overlaps. Statuses: scheduled, completed, cancelled, no-show.
 - **Outlook / Microsoft 365:** the invite page offers **Continue with Google** and **Continue with Microsoft**. Outlook calendars are read-only, use `Calendars.Read`, and show on the same schedule. Microsoft rotates refresh tokens; each new one is encrypted and saved automatically.
-- **Gmail (read-only, optional):** tick **Also request read-only Gmail access** when creating an invite.
-  - Google's screen lets the person untick it, and the result page tells them whether it was granted.
-  - Shared mailboxes appear under **Call Manager → Mail**, with Gmail search and a reading pane.
+- **Mailboxes (read-only):** Gmail and Outlook / Microsoft 365 through sign-in, or **any other mailbox over IMAP** (QQ, 163/126, Tencent and Aliyun business mail, Yahoo, iCloud, company servers…).
+  - An invite asks for the **calendar**, the **mailbox**, or both. Google's and Microsoft's screens let the person untick each, and the result page says what was granted.
+  - IMAP: add a mailbox under **Mail → Add mailbox** (presets fill in the server), or send a mail invite so the person types their own password. Use the **authorization code (授权码) / app password**, not the normal password. The login is checked before it's saved and stored encrypted.
+  - IMAP opens the inbox read-only (`EXAMINE`, `BODY.PEEK`), so reading never marks mail as read. Chinese charsets (GBK, GB18030, Big5) are decoded.
+  - Search: Gmail syntax for Gmail, KQL for Outlook, and `from:`, `to:`, `subject:`, `is:unread`, `OR` and plain words for IMAP.
   - HTML emails render in a sandbox: no scripts, and remote images stay blocked until you click **Show images**.
-  - An interview's details list emails with the candidate from the interviewer's Gmail.
-  - Every opened message is logged with who read it.
-- **Permissions:** `calls.view` (schedule and interviews), `calls.manage` (add and edit interviews), `calls.connections` (invite and disconnect calendars), `calls.mail` (read shared mailboxes).
+  - An interview's details list emails with the candidate from the interviewer's mailbox. Every opened message is logged with who read it.
+- **Integrations (stored in the database):** Google and Microsoft OAuth apps (client ID, client secret, tenant) are set under **Call Manager → Integrations**, stored encrypted in `app_settings`, and take effect immediately — no restart. `GOOGLE_*` / `MICROSOFT_*` in `.env` are only used when nothing is saved there.
+- **Permissions:** `calls.view` (schedule and interviews), `calls.manage` (add and edit interviews), `calls.connections` (invite people, add and disconnect calendars and mailboxes), `calls.mail` (read shared mailboxes), `calls.settings` (integrations).
 
-**One-time Google setup** (also shown in the app under Call Manager → Calendars):
-1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
+**One-time Google setup** (step by step in the app under Call Manager → Integrations):
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API** and the **Gmail API**.
 2. **OAuth consent screen:**
-   - Choose External, add the scope `.../auth/calendar.readonly`.
+   - Choose External, add the scopes `.../auth/calendar.readonly` and `.../auth/gmail.readonly`.
    - While the app is in *Testing*, add each person's Gmail as a **test user**.
-   - To connect people beyond the test users, publish the app. Calendar is a sensitive scope, so Google will review it.
-3. **Credentials → OAuth client ID → Web application.** Add this **Authorized redirect URI**:
-   - dev: `http://localhost:5173/api/calls/oauth/callback`
-   - production: `http://localhost:8080/api/calls/oauth/callback` (or your domain)
-4. For Gmail, also add the scope `.../auth/gmail.readonly` on the consent screen. It's a **restricted** scope: it works for test users, but publishing it for anyone requires Google's security assessment.
-5. In `backend/.env`, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `APP_URL` (`http://localhost:5173` in dev), then restart the server.
+   - Gmail is a **restricted** scope: it works for test users, but publishing it for anyone requires Google's security assessment.
+3. **Credentials → OAuth client ID → Web application.** Add the **Authorized redirect URI** shown on the Integrations page (`APP_URL` + `/api/calls/oauth/callback`).
+4. Paste the client ID and secret into **Integrations → Google** and save.
 
-**One-time Microsoft setup (Outlook calendars):**
+**One-time Microsoft setup (Outlook calendar and mail):**
 1. In [Microsoft Entra admin center](https://entra.microsoft.com/), go to **App registrations → New registration**. Choose **any organizational directory and personal Microsoft accounts**.
-2. Redirect URI: platform **Web**, value `http://localhost:5173/api/calls/oauth/microsoft/callback` (dev) or your domain.
-3. **API permissions → Microsoft Graph → Delegated:** `Calendars.Read`, `User.Read`, `offline_access`.
-4. **Certificates & secrets → New client secret.** Set `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` (the secret's *value*) in `backend/.env`, then restart.
+2. Redirect URI: platform **Web**, the address shown on the Integrations page (`APP_URL` + `/api/calls/oauth/microsoft/callback`).
+3. **API permissions → Microsoft Graph → Delegated:** `Calendars.Read`, `Mail.Read`, `User.Read`, `offline_access`.
+4. **Certificates & secrets → New client secret.** Paste the Application (client) ID and the secret's *value* into **Integrations → Microsoft** and save.
 
-**Back up `backend/data/secret.key`.** Without it, stored calendar tokens can't be decrypted, and everyone has to reconnect.
+**Back up `backend/data/secret.key`.** Without it, stored calendar tokens, IMAP logins and the integration settings can't be decrypted, and everything has to be set up and connected again.
 
 ## How license keys work
 
@@ -155,10 +164,11 @@ Signed in (`Authorization: Bearer <jwt>`). Each route needs one of the listed pe
 | `GET /api/roles` | `roles.manage` or `users.manage` |
 | `GET /api/calls/schedule?from&to&connections`, `GET /api/calls/interviews`, `GET /api/calls/conflicts`, `GET /api/calls/stats` | `calls.view` |
 | `POST /api/calls/interviews`, `PATCH/DELETE /api/calls/interviews/{id}` | `calls.manage` |
-| `GET/POST /api/calls/invites`, `POST /api/calls/connections/self`, `PATCH/DELETE /api/calls/connections/{id}` | `calls.connections` |
+| `GET/POST /api/calls/invites`, `POST /api/calls/connections/self`, `POST /api/calls/connections/imap`, `PATCH/DELETE /api/calls/connections/{id}` | `calls.connections` |
+| `GET /api/calls/settings`, `PUT/DELETE /api/calls/settings/{google\|microsoft}` | `calls.settings` |
 | `GET /api/calls/connections/{id}/mail?q=`, `GET /api/calls/connections/{id}/mail/{msg}` | `calls.mail` |
 
-Call Manager public endpoints (used by the invite link): `GET /api/calls/connect/{token}`, `GET /api/calls/oauth/start?token=&provider=google|microsoft`, `GET /api/calls/oauth/callback` (Google), `GET /api/calls/oauth/microsoft/callback`.
+Call Manager public endpoints (used by the invite link): `GET /api/calls/connect/{token}`, `POST /api/calls/connect/{token}/imap`, `GET /api/calls/oauth/start?token=&provider=google|microsoft`, `GET /api/calls/oauth/callback` (Google), `GET /api/calls/oauth/microsoft/callback`.
 | `POST /api/roles`, `PATCH/DELETE /api/roles/{id}` | `roles.manage` |
 
 ## Configuration (`backend/.env`)

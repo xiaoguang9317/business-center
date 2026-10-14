@@ -62,7 +62,7 @@ func newGoogle(cfg GoogleConfig) *google {
 			ClientID:     cfg.ClientID,
 			ClientSecret: cfg.ClientSecret,
 			RedirectURL:  cfg.RedirectURL,
-			Scopes:       []string{"openid", "email", "profile", ScopeCalendarRead},
+			Scopes:       []string{"openid", "email", "profile"},
 			Endpoint:     oauth2.Endpoint{AuthURL: cfg.AuthURL, TokenURL: cfg.TokenURL, AuthStyle: oauth2.AuthStyleInParams},
 		},
 		http: &http.Client{Timeout: 15 * time.Second},
@@ -77,10 +77,13 @@ func (g *google) HTTP() *http.Client    { return g.http }
 
 // AuthCodeURL: prompt=consent with offline access guarantees a refresh
 // token even on reconnects; include_granted_scopes keeps earlier grants.
-func (g *google) AuthCodeURL(state, loginHint string, mail bool) string {
-	scopes := g.oauth.Scopes
-	if mail {
-		scopes = append(append([]string{}, scopes...), ScopeGmailRead)
+func (g *google) AuthCodeURL(state, loginHint string, want wants) string {
+	scopes := append([]string{}, g.oauth.Scopes...)
+	if want.Calendar {
+		scopes = append(scopes, ScopeCalendarRead)
+	}
+	if want.Mail {
+		scopes = append(scopes, ScopeGmailRead)
 	}
 	opts := []oauth2.AuthCodeOption{
 		oauth2.AccessTypeOffline,

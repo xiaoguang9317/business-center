@@ -25,6 +25,7 @@ import (
 	"businesscenter/internal/platform/database"
 	"businesscenter/internal/platform/httpx"
 	"businesscenter/internal/platform/security"
+	"businesscenter/internal/platform/settings"
 	"businesscenter/migrations"
 	"businesscenter/web"
 )
@@ -83,9 +84,10 @@ func Run(ctx context.Context, cfg config.Config) error {
 		slog.Warn("generated a new secret key for stored credentials — back it up", "file", cfg.SecretKeyFile)
 	}
 	g, ms := cfg.Google, cfg.Microsoft
-	callsMod := calls.New(db, calls.Options{
-		AppURL: cfg.AppURL,
-		Sealer: sealer,
+	callsMod, err := calls.New(ctx, db, calls.Options{
+		AppURL:   cfg.AppURL,
+		Sealer:   sealer,
+		Settings: settings.New(db, sealer),
 		Google: calls.GoogleConfig{
 			ClientID: g.ClientID, ClientSecret: g.ClientSecret, RedirectURL: g.RedirectURL,
 			AuthURL: g.AuthURL, TokenURL: g.TokenURL, APIURL: g.APIURL, UserInfoURL: g.UserInfoURL, RevokeURL: g.RevokeURL,
@@ -95,16 +97,14 @@ func Run(ctx context.Context, cfg config.Config) error {
 			AuthURL: ms.AuthURL, TokenURL: ms.TokenURL, GraphURL: ms.GraphURL,
 		},
 	})
-	if g.ClientID == "" {
-		slog.Info("Google not configured — set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to connect Google calendars and Gmail")
-	}
-	if ms.ClientID == "" {
-		slog.Info("Microsoft not configured — set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET to connect Outlook calendars")
+	if err != nil {
+		return err
 	}
 
 	modules := []platform.Module{identityMod, licensingMod, callsMod}
 
 	// ---- http ----
+	httpx.TrustProxy = cfg.TrustProxy
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { httpx.JSON(w, 200, map[string]string{"status": "ok"}) })
 	router := httpx.NewRouter(mux, identityMod.Guard)

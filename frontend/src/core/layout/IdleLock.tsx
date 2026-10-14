@@ -1,9 +1,14 @@
 import { ArrowRight, Lock, LogOut, Timer } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { APP_NAME, IDLE_LOCK_MINUTES } from '@/app/config'
+import { APP_NAME, IDLE_LOCK_MINUTES, brand } from '@/app/config'
+import { BrandIcon } from '@/app/BrandIcon'
+import { ApiError } from '@/core/api/client'
 import { lastActivity, lockScreen, markActivity, useLocked } from '@/core/auth/lock'
 import { useAuth } from '@/core/auth/useAuth'
+import { LanguageSwitch } from '@/core/i18n/LanguageSwitch'
+import { intlLocale } from '@/core/i18n/locale'
+import { useT } from '@/core/i18n/strings'
 import { initials } from '@/core/lib/format'
 import { Button } from '@/ui/Button'
 
@@ -19,6 +24,7 @@ const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchsta
 export function IdleLock() {
   const locked = useLocked()
   const [warnLeft, setWarnLeft] = useState<number | null>(null)
+  const t = useT()
 
   // record activity; check the idle deadline every second
   useEffect(() => {
@@ -54,7 +60,7 @@ export function IdleLock() {
     return (
       <div className="idle-warn" role="status">
         <Timer size={16} />
-        Locking in {warnLeft}s due to inactivity — move the mouse or press a key to stay.
+        {t('lock.warn', { seconds: warnLeft })}
       </div>
     )
   }
@@ -73,6 +79,8 @@ function lockRoot() {
 
 function LockScreen() {
   const auth = useAuth()
+  const t = useT()
+  const b = brand.useT()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -80,9 +88,9 @@ function LockScreen() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 15_000)
+    const timer = setInterval(() => setNow(new Date()), 15_000)
     inputRef.current?.focus()
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   }, [])
 
   if (auth.status !== 'authenticated') return null
@@ -96,7 +104,7 @@ function LockScreen() {
     try {
       await auth.login(user.username, password) // verifies the password and refreshes the session
     } catch (err) {
-      setError((err as Error).message === 'invalid username or password' ? 'Wrong password.' : (err as Error).message)
+      setError(err instanceof ApiError && err.status === 401 ? t('lock.wrong') : (err as Error).message)
       setPassword('')
       setBusy(false)
       inputRef.current?.focus()
@@ -104,38 +112,42 @@ function LockScreen() {
   }
 
   return (
-    <div className="lock-screen" role="dialog" aria-modal="true" aria-label="Screen locked">
+    <div className="lock-screen" role="dialog" aria-modal="true" aria-label={t('lock.label')}>
+      <div className="lock-top">
+        <span className="lock-brand"><BrandIcon />{APP_NAME} <span>{b('product')}</span></span>
+        <LanguageSwitch />
+      </div>
       <div className="lock-clock">
-        <b>{now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</b>
-        <span>{now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+        <b>{now.toLocaleTimeString(intlLocale(), { hour: 'numeric', minute: '2-digit' })}</b>
+        <span>{now.toLocaleDateString(intlLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}</span>
       </div>
       <form className="lock-card" onSubmit={unlock}>
         <div className="avatar lock-avatar">{initials(user.username)}</div>
         <div className="text-center">
           <h2>{user.name || user.username}</h2>
-          <p className="flex items-center justify-center gap-1.5"><Lock size={13} /> {APP_NAME} is locked</p>
+          <p className="flex items-center justify-center gap-1.5"><Lock size={13} /> {t('lock.locked', { app: APP_NAME })}</p>
         </div>
         <div className="lock-input">
           <input
             ref={inputRef}
             type="password"
             className="input"
-            placeholder="Password"
+            placeholder={t('lock.password')}
             autoComplete="current-password"
-            aria-label="Password"
+            aria-label={t('lock.password')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <Button type="submit" variant="primary" icon aria-label="Unlock" loading={busy} disabled={!password}>
+          <Button type="submit" variant="primary" icon aria-label={t('lock.unlock')} loading={busy} disabled={!password}>
             <ArrowRight size={18} />
           </Button>
         </div>
         {error && <div className="lock-error" role="alert">{error}</div>}
         <button type="button" className="lock-switch" onClick={() => auth.logout()}>
-          <LogOut size={14} /> Not {user.username}? Sign out
+          <LogOut size={14} /> {t('lock.notYou', { user: user.username })}
         </button>
       </form>
-      <p className="lock-foot">Locked after {IDLE_LOCK_MINUTES} minutes of inactivity. Unsaved work is kept.</p>
+      <p className="lock-foot">{t('lock.foot', { minutes: IDLE_LOCK_MINUTES })}</p>
     </div>
   )
 }

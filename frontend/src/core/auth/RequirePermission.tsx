@@ -4,6 +4,7 @@ import { LinkButton } from '@/ui/Button'
 import { Card, EmptyState } from '@/ui/display'
 import type { PermissionKey } from '@/core/auth/permissions'
 import { useCan } from '@/core/auth/useAuth'
+import { useT } from '@/core/i18n/strings'
 import { PageHeader } from '@/core/layout/PageHeader'
 
 /** Renders children only for users holding any of `perms`; otherwise a "no access" page. */
@@ -14,12 +15,13 @@ export function RequirePermission({ perms, children }: { perms: PermissionKey[];
 }
 
 export function NoAccess() {
+  const t = useT()
   return (
     <>
-      <PageHeader title="No access" />
+      <PageHeader title={t('noAccess.title')} />
       <Card>
-        <EmptyState icon={ShieldX} title="You don't have access to this page" action={<LinkButton to="/" variant="primary">Go home</LinkButton>}>
-          Your role doesn&apos;t include this permission. Ask an administrator if you need it.
+        <EmptyState icon={ShieldX} title={t('noAccess.heading')} action={<LinkButton to="/" variant="primary">{t('common.goHome')}</LinkButton>}>
+          {t('noAccess.body')}
         </EmptyState>
       </Card>
     </>

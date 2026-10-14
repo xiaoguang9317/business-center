@@ -18,15 +18,11 @@ import { P } from '@/modules/licensing/permissions'
 import { useCan } from '@/core/auth/useAuth'
 import { LicenseDrawer } from '@/modules/licensing/components/LicenseDrawer'
 import { randomPayload, useCreateLicense } from '@/modules/licensing/api/licenses'
+import { useT } from '@/modules/licensing/i18n'
 
 type Expiry = 'never' | '30' | '365' | 'custom'
 
-const EXPIRY_OPTIONS: { value: Expiry; label: string }[] = [
-  { value: 'never', label: 'Perpetual' },
-  { value: '30', label: '30 days' },
-  { value: '365', label: '1 year' },
-  { value: 'custom', label: 'Custom' },
-]
+const EXPIRY_OPTIONS: Expiry[] = ['never', '30', '365', 'custom']
 
 const EMPTY = { payload: '', name: '', email: '', features: [] as string[], notes: '', expiry: 'never' as Expiry, date: '' }
 
@@ -35,7 +31,8 @@ export function GenerateLicensePage() {
   const [params] = useSearchParams()
   const [showNewProduct, setShowNewProduct] = useState(false)
   const can = useCan()
-  const header = <PageHeader title="Generate license" subtitle="Sign a payload with Ed25519 and get a license key back." />
+  const t = useT()
+  const header = <PageHeader title={t('gen.title')} subtitle={t('gen.subtitle')} />
 
   if (!products.data) {
     return (
@@ -52,12 +49,12 @@ export function GenerateLicensePage() {
         <Card>
           <EmptyState
             icon={Package}
-            title="Create a product first"
-            action={can(P.ProductsManage) && <Button variant="primary" onClick={() => setShowNewProduct(true)}><Plus size={15} /> New product</Button>}
+            title={t('gen.needProduct')}
+            action={can(P.ProductsManage) && <Button variant="primary" onClick={() => setShowNewProduct(true)}><Plus size={15} /> {t('common.newProduct')}</Button>}
           >
             {can(P.ProductsManage)
-              ? 'Licenses are issued for a product. Add one — it only needs a name and a short code.'
-              : 'Licenses are issued for a product, and none exist yet. Ask someone who manages products to add one.'}
+              ? t('gen.needProductManage')
+              : t('gen.needProductAsk')}
           </EmptyState>
         </Card>
         {showNewProduct && <NewProductModal onClose={() => setShowNewProduct(false)} />}
@@ -77,6 +74,7 @@ export function GenerateLicensePage() {
 function GenerateForm({ initialProduct }: { initialProduct: string }) {
   const { data: products = [] } = useQuery(productsQuery)
   const toast = useToast()
+  const t = useT()
   const create = useCreateLicense()
   const [productId, setProductId] = useState(initialProduct)
   const [f, setF] = useState(EMPTY)
@@ -93,7 +91,7 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
   useEffect(() => payloadRef.current?.focus(), [])
 
   const expiryDate = f.expiry === 'never' ? '' : f.expiry === 'custom' ? f.date : isoDateFromToday(Number(f.expiry))
-  const validThru = expiryDate ? fmtDate(`${expiryDate}T12:00:00`) : f.expiry === 'custom' ? 'Pick a date' : 'Perpetual'
+  const validThru = expiryDate ? fmtDate(`${expiryDate}T12:00:00`) : f.expiry === 'custom' ? t('gen.pickDate') : t('expiry.never')
 
   const chooseExpiry = (v: Expiry) => {
     setF((s) => ({ ...s, expiry: v, date: v === 'custom' && !s.date ? isoDateFromToday(365) : s.date }))
@@ -110,12 +108,12 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (f.payload && !isCompleteCode(f.payload)) {
-      setPayloadError('Payload must be exactly 16 characters (XXXX-XXXX-XXXX-XXXX).')
+      setPayloadError(t('gen.payloadError'))
       payloadRef.current?.focus()
       return
     }
     if (f.expiry === 'custom' && !f.date) {
-      toast('Pick an expiry date', 'err')
+      toast(t('gen.pickExpiry'), 'err')
       dateRef.current?.focus()
       return
     }
@@ -134,7 +132,7 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
       ])
       setIssued(license)
       set('payload', license.payload)
-      toast('License generated')
+      toast(t('gen.generated'))
     } catch (err) {
       toast((err as Error).message, 'err')
     }
@@ -147,17 +145,17 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
       <form className="card" onSubmit={submit} noValidate>
         <fieldset disabled={locked || create.isPending} className="contents">
           <div className="form-section">
-            <h4><span className="n">1</span> Product &amp; payload</h4>
-            <Field label="Product" htmlFor="g-product">
+            <h4><span className="n">1</span> {t('gen.sectionProduct')}</h4>
+            <Field label={t('field.product')} htmlFor="g-product">
               <select id="g-product" className="select" value={productId} onChange={(e) => setProductId(e.target.value)}>
                 {products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}
               </select>
             </Field>
             <Field
-              label="Payload"
+              label={t('field.payload')}
               htmlFor="g-payload"
               error={payloadError}
-              hint="The machine ID / request code the license is bound to. 16 letters or digits — leave empty to generate one."
+              hint={t('gen.payloadHint')}
             >
               <div className="input-group">
                 <CodeInput
@@ -182,7 +180,7 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
                       }
                     }}
                   >
-                    <Dices size={15} /> Random
+                    <Dices size={15} /> {t('gen.random')}
                   </Button>
                 </div>
               </div>
@@ -190,28 +188,28 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
           </div>
 
           <div className="form-section">
-            <h4><span className="n">2</span> Customer</h4>
+            <h4><span className="n">2</span> {t('gen.sectionCustomer')}</h4>
             <div className="row-2">
-              <Field label="Name" htmlFor="g-name">
+              <Field label={t('field.name')} htmlFor="g-name">
                 <input id="g-name" className="input" placeholder="Acme Corp." maxLength={120} value={f.name} onChange={(e) => set('name', e.target.value)} />
               </Field>
-              <Field label="Email" htmlFor="g-email">
+              <Field label={t('field.email')} htmlFor="g-email">
                 <input id="g-email" className="input" type="email" placeholder="billing@acme.com" maxLength={200} value={f.email} onChange={(e) => set('email', e.target.value)} />
               </Field>
             </div>
           </div>
 
           <div className="form-section">
-            <h4><span className="n">3</span> Terms</h4>
-            <Field label="Validity">
+            <h4><span className="n">3</span> {t('gen.sectionTerms')}</h4>
+            <Field label={t('gen.validity')}>
               <div className="flex flex-wrap items-center gap-2.5">
-                <Segmented label="Validity" options={EXPIRY_OPTIONS} value={f.expiry} onChange={chooseExpiry} />
+                <Segmented label={t('gen.validity')} options={EXPIRY_OPTIONS.map((v) => ({ value: v, label: t(`expiry.${v}`) }))} value={f.expiry} onChange={chooseExpiry} />
                 {f.expiry === 'custom' && (
                   <input
                     ref={dateRef}
                     type="date"
                     className="input w-auto!"
-                    aria-label="Expiry date"
+                    aria-label={t('gen.expiryDate')}
                     min={isoDateFromToday(1)}
                     value={f.date}
                     onChange={(e) => set('date', e.target.value)}
@@ -219,14 +217,14 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
                 )}
               </div>
             </Field>
-            <Field label="Features" htmlFor="g-feature" hint="Signed into the license, so clients can trust them.">
-              <TagInput id="g-feature" value={f.features} onChange={(v) => set('features', v)} placeholder="Type a feature and press Enter — e.g. pro, export, sso" />
+            <Field label={t('field.features')} htmlFor="g-feature" hint={t('gen.featuresHint')}>
+              <TagInput id="g-feature" value={f.features} onChange={(v) => set('features', v)} placeholder={t('gen.featuresPlaceholder')} />
             </Field>
-            <Field label="Internal notes" htmlFor="g-notes">
+            <Field label={t('gen.notes')} htmlFor="g-notes">
               <textarea
                 id="g-notes"
                 className="textarea"
-                placeholder="Order #, contract reference… (not signed, only visible here)"
+                placeholder={t('gen.notesPlaceholder')}
                 maxLength={2000}
                 value={f.notes}
                 onChange={(e) => set('notes', e.target.value)}
@@ -236,9 +234,9 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
         </fieldset>
 
         <div className="form-foot">
-          <Button variant="ghost" onClick={reset}>Reset</Button>
-          <Button type="submit" variant="primary" disabled={locked} loading={create.isPending} loadingText="Signing…">
-            <Sparkles size={15} /> Sign &amp; generate
+          <Button variant="ghost" onClick={reset}>{t('gen.reset')}</Button>
+          <Button type="submit" variant="primary" disabled={locked} loading={create.isPending} loadingText={t('gen.signing')}>
+            <Sparkles size={15} /> {t('gen.submit')}
           </Button>
         </div>
       </form>
@@ -248,10 +246,10 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
           productName={product?.name ?? ''}
           productCode={product?.code ?? ''}
           licenseKey={issued ? shownKey : null}
-          payload={f.payload || 'auto-generated'}
+          payload={f.payload || t('gen.autoPayload')}
           customer={f.name.trim() || '—'}
           validThru={validThru}
-          signer={issued ? <>ED25519<br />kid {issued.kid}</> : <>ED25519<br />unsigned</>}
+          signer={issued ? <>ED25519<br />kid {issued.kid}</> : <>ED25519<br />{t('card.unsigned')}</>}
           revealId={issued?.id}
         />
 
@@ -260,28 +258,28 @@ function GenerateForm({ initialProduct }: { initialProduct: string }) {
             <div className="success-banner">
               <Check size={22} />
               <div>
-                <b>License signed &amp; saved</b>
-                <span>Send the payload and key to your customer.</span>
+                <b>{t('gen.signed')}</b>
+                <span>{t('gen.sendHint')}</span>
               </div>
             </div>
             <div className="result-actions mt-4">
-              <CopyButton variant="primary" size="md" text={`Payload: ${issued.payload}\nLicense key: ${issued.license_key}`} label="Payload and key">
-                Copy payload + key
+              <CopyButton variant="primary" size="md" text={t('copy.pairText', { payload: issued.payload, key: issued.license_key })} label={t('copy.pairLabel')}>
+                {t('gen.copyPair')}
               </CopyButton>
-              <CopyButton variant="default" size="md" text={issued.license_key} label="License key">Copy key</CopyButton>
-              <CopyButton variant="default" size="md" text={issued.activation_token} label="Activation token">Copy token</CopyButton>
-              <Button onClick={() => setOpenId(issued.id)}><List size={15} /> View details</Button>
-              <Button onClick={reset}><Plus size={15} /> Issue another</Button>
+              <CopyButton variant="default" size="md" text={issued.license_key} label={t('field.licenseKey')}>{t('gen.copyKey')}</CopyButton>
+              <CopyButton variant="default" size="md" text={issued.activation_token} label={t('field.activationToken')}>{t('gen.copyToken')}</CopyButton>
+              <Button onClick={() => setOpenId(issued.id)}><List size={15} /> {t('gen.viewDetails')}</Button>
+              <Button onClick={reset}><Plus size={15} /> {t('gen.issueAnother')}</Button>
             </div>
           </div>
         ) : (
           <Card className="howto">
-            <h4>How it works</h4>
+            <h4>{t('gen.howTitle')}</h4>
             <ol>
-              <li>The payload, product, customer, features and expiry are serialized as claims.</li>
-              <li>The server signs the claims with its private <b>Ed25519</b> key.</li>
-              <li>The license key is the signature&apos;s fingerprint: SHA-256 → first 80 bits → base32.</li>
-              <li>Anyone can verify the pair against the API; clients can verify the activation token offline.</li>
+              <li>{t('gen.how1')}</li>
+              <li>{t.rich('gen.how2', { b: (c) => <b>{c}</b> })}</li>
+              <li>{t('gen.how3')}</li>
+              <li>{t('gen.how4')}</li>
             </ol>
           </Card>
         )}

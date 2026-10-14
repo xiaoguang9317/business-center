@@ -11,25 +11,31 @@ import { cn } from '@/core/lib/cn'
 import { useToast } from '@/core/toast/useToast'
 import type { Permission, Role } from '@/modules/identity/types'
 import { groupPermissions, permissionsQuery, rolesQuery, useDeleteRole, useSaveRole } from '@/modules/identity/api/admin'
+import { localizePermission, useT } from '@/modules/identity/i18n'
+import { roleDescription, roleLabel } from '@/core/i18n/strings'
 
 export function RolesPage() {
   const roles = useQuery(rolesQuery)
   const catalog = useQuery(permissionsQuery)
+  const t = useT()
   const [editing, setEditing] = useState<Role | null>(null)
   const [creating, setCreating] = useSearchFlag('new')
   const [deleting, setDeleting] = useState<Role | null>(null)
-  const label = (key: string) => catalog.data?.find((p) => p.key === key)?.label ?? key
+  const label = (key: string) => {
+    const p = catalog.data?.find((x) => x.key === key)
+    return p ? localizePermission(p).label : key
+  }
 
   return (
     <>
       <PageHeader
-        title="Roles"
-        subtitle="A role is a named set of permissions. Users get the combined permissions of all their roles."
-        actions={<Button variant="primary" onClick={() => setCreating(true)}><Plus size={15} /> New role</Button>}
+        title={t('roles.title')}
+        subtitle={t('roles.subtitle')}
+        actions={<Button variant="primary" onClick={() => setCreating(true)}><Plus size={15} /> {t('roles.new')}</Button>}
       />
 
       {roles.error && !roles.data ? (
-        <Card><EmptyState icon={AlertTriangle} title="Could not load roles" action={<Button onClick={() => roles.refetch()}>Retry</Button>}>{roles.error.message}</EmptyState></Card>
+        <Card><EmptyState icon={AlertTriangle} title={t('roles.loadError')} action={<Button onClick={() => roles.refetch()}>{t('common.retry')}</Button>}>{roles.error.message}</EmptyState></Card>
       ) : !roles.data ? (
         <div className="roles">{Array.from({ length: 3 }, (_, i) => <div key={i} className="card role-card"><Skeleton className="w-1/2" /><Skeleton /><Skeleton className="w-2/3" /></div>)}</div>
       ) : (
@@ -40,31 +46,31 @@ export function RolesPage() {
                 <span className="ico">{r.is_admin ? <Crown size={19} /> : <ShieldHalf size={19} />}</span>
                 <div className="min-w-0 flex-1">
                   <h3>
-                    {r.name}
-                    {r.is_system && <span className="role-chip" title="Built-in role"><Lock />built-in</span>}
+                    {roleLabel(r.name)}
+                    {r.is_system && <span className="role-chip" title={t('roles.builtInRole')}><Lock />{t('roles.builtIn')}</span>}
                   </h3>
-                  <p className="desc">{r.description || <span className="muted">No description</span>}</p>
+                  <p className="desc">{roleDescription(r.name, r.description) || <span className="muted">{t('roles.noDesc')}</span>}</p>
                 </div>
               </div>
               <div className="perms">
                 {r.is_admin ? (
-                  <span className="role-chip admin">All permissions</span>
+                  <span className="role-chip admin">{t('roles.allPerms')}</span>
                 ) : r.permissions.length ? (
                   r.permissions.map((p) => <span key={p} className="role-chip">{label(p)}</span>)
                 ) : (
-                  <span className="muted text-[12.5px]">No permissions</span>
+                  <span className="muted text-[12.5px]">{t('roles.noPerms')}</span>
                 )}
               </div>
               <div className="foot">
-                <Users size={14} /> {r.user_count} user{r.user_count === 1 ? '' : 's'}
+                <Users size={14} /> {t('roles.userCount', { count: r.user_count })}
                 <span className="flex-1" />
                 {r.is_admin ? (
-                  <span className="text-[12px]">Can&apos;t be edited</span>
+                  <span className="text-[12px]">{t('roles.locked')}</span>
                 ) : (
                   <>
-                    <Button size="sm" onClick={() => setEditing(r)}><Pencil size={14} /> Edit</Button>
+                    <Button size="sm" onClick={() => setEditing(r)}><Pencil size={14} /> {t('roles.edit')}</Button>
                     {!r.is_system && (
-                      <Button size="sm" variant="ghost" icon aria-label={`Delete ${r.name}`} title="Delete role" onClick={() => setDeleting(r)}>
+                      <Button size="sm" variant="ghost" icon aria-label={t('roles.deleteAria', { role: roleLabel(r.name) })} title={t('roles.deleteTitle')} onClick={() => setDeleting(r)}>
                         <Trash2 size={15} />
                       </Button>
                     )}
@@ -75,8 +81,8 @@ export function RolesPage() {
           ))}
           <button type="button" className="card product add" onClick={() => setCreating(true)}>
             <span className="plus"><Plus /></span>
-            <b>Create a role</b>
-            <span className="muted text-[13px]">e.g. Support, Sales, Auditor</span>
+            <b>{t('roles.create')}</b>
+            <span className="muted text-[13px]">{t('roles.examples')}</span>
           </button>
         </div>
       )}
@@ -100,13 +106,14 @@ export function RolesPage() {
 function RoleEditor({ role, catalog, onClose }: { role?: Role; catalog: Permission[]; onClose: () => void }) {
   const save = useSaveRole()
   const toast = useToast()
+  const t = useT()
   const [name, setName] = useState(role?.name ?? '')
   const [description, setDescription] = useState(role?.description ?? '')
   const [perms, setPerms] = useState<string[]>(role?.permissions ?? [])
   const [error, setError] = useState<string | null>(null)
 
   const toggle = (key: string, on: boolean) => setPerms((p) => (on ? [...p, key] : p.filter((k) => k !== key)))
-  const groups = groupPermissions(catalog)
+  const groups = groupPermissions(catalog.map(localizePermission))
 
   const submit = () => {
     setError(null)
@@ -114,7 +121,7 @@ function RoleEditor({ role, catalog, onClose }: { role?: Role; catalog: Permissi
       { id: role?.id, name: name.trim(), description: description.trim(), permissions: perms },
       {
         onSuccess: (r) => {
-          toast(role ? `Role “${r.name}” saved` : `Role “${r.name}” created`)
+          toast(role ? t('roles.saved', { role: roleLabel(r.name) }) : t('roles.created', { role: r.name }))
           onClose()
         },
         onError: (e) => setError(e.message),
@@ -123,27 +130,27 @@ function RoleEditor({ role, catalog, onClose }: { role?: Role; catalog: Permissi
   }
 
   return (
-    <Drawer onClose={onClose} label={role ? `Edit role ${role.name}` : 'New role'}>
+    <Drawer onClose={onClose} label={role ? t('roles.editAria', { role: roleLabel(role.name) }) : t('roles.new')}>
       <div className="drawer-head">
         <div>
-          <div className="text-xs text-muted">{role?.is_system ? 'Built-in role' : role ? 'Custom role' : 'New role'}</div>
-          <h3 className="mt-0.5 text-[17px]">{role ? role.name : 'Create a role'}</h3>
+          <div className="text-xs text-muted">{role?.is_system ? t('roles.builtInRole') : role ? t('roles.customRole') : t('roles.new')}</div>
+          <h3 className="mt-0.5 text-[17px]">{role ? roleLabel(role.name) : t('roles.create')}</h3>
         </div>
-        <Button variant="ghost" icon aria-label="Close" onClick={onClose}><X size={18} /></Button>
+        <Button variant="ghost" icon aria-label={t('common.close')} onClick={onClose}><X size={18} /></Button>
       </div>
       <div className="drawer-body">
-        <Field label="Name" htmlFor="role-name" hint={role?.is_system ? "Built-in roles can't be renamed." : '2–40 characters'}>
-          <input id="role-name" className="input" maxLength={40} disabled={role?.is_system} autoFocus={!role} value={name} onChange={(e) => setName(e.target.value)} placeholder="Support" />
+        <Field label={t('roles.name')} htmlFor="role-name" hint={role?.is_system ? t('roles.nameFixed') : t('roles.nameRule')}>
+          <input id="role-name" className="input" maxLength={40} disabled={role?.is_system} autoFocus={!role} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('roles.namePlaceholder')} />
         </Field>
-        <Field label={<>Description <span className="muted">(optional)</span></>} htmlFor="role-desc">
-          <textarea id="role-desc" className="textarea" rows={2} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What this role is for" />
+        <Field label={<>{t('roles.desc')} <span className="muted">{t('common.optional')}</span></>} htmlFor="role-desc">
+          <textarea id="role-desc" className="textarea" rows={2} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('roles.descPlaceholder')} />
         </Field>
         <div>
           <div className="section-title">
-            Permissions
+            {t('roles.perms')}
             <span className="flex gap-1">
-              <Button size="sm" variant="ghost" onClick={() => setPerms(catalog.map((p) => p.key))}>Select all</Button>
-              <Button size="sm" variant="ghost" onClick={() => setPerms([])}>Clear</Button>
+              <Button size="sm" variant="ghost" onClick={() => setPerms(catalog.map((p) => p.key))}>{t('roles.selectAll')}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setPerms([])}>{t('roles.clear')}</Button>
             </span>
           </div>
           {groups.map(([group, items]) => (
@@ -160,10 +167,10 @@ function RoleEditor({ role, catalog, onClose }: { role?: Role; catalog: Permissi
         {error && <div className="error-box"><AlertTriangle size={15} /><span>{error}</span></div>}
       </div>
       <div className="drawer-foot">
-        <span className="self-center text-[13px] text-muted">{perms.length} of {catalog.length} permissions</span>
+        <span className="self-center text-[13px] text-muted">{t('roles.selected', { n: perms.length, total: catalog.length })}</span>
         <div className="flex gap-2">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={save.isPending} onClick={submit}>{role ? 'Save role' : 'Create role'}</Button>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="primary" loading={save.isPending} onClick={submit}>{role ? t('roles.save') : t('roles.createBtn')}</Button>
         </div>
       </div>
     </Drawer>
@@ -173,20 +180,21 @@ function RoleEditor({ role, catalog, onClose }: { role?: Role; catalog: Permissi
 function DeleteRoleDialog({ role, onClose }: { role: Role; onClose: () => void }) {
   const del = useDeleteRole()
   const toast = useToast()
+  const t = useT()
   return (
     <Modal
-      title={`Delete role “${role.name}”?`}
+      title={t('roles.del.title', { role: role.name })}
       description={
         role.user_count
-          ? `${role.user_count} user${role.user_count === 1 ? '' : 's'} will lose the permissions this role grants.`
-          : 'No users have this role.'
+          ? t('roles.del.users', { count: role.user_count })
+          : t('roles.del.none')
       }
-      confirmLabel="Delete role"
+      confirmLabel={t('roles.del.confirm')}
       danger
       onClose={onClose}
       onConfirm={async () => {
         await del.mutateAsync(role.id)
-        toast(`Role “${role.name}” deleted`)
+        toast(t('roles.del.done', { role: role.name }))
       }}
     />
   )

@@ -1,3 +1,5 @@
+import { localizeServerError } from '@/core/i18n/serverErrors'
+import { t } from '@/core/i18n/strings'
 import { storage } from '@/core/lib/storage'
 
 const TOKEN_KEY = 'bc.token'
@@ -28,7 +30,7 @@ type Options = {
   signal?: AbortSignal
 }
 
-/** JSON request against the Go API. Throws ApiError with the server's message. */
+/** JSON request against the Go API. Throws ApiError with the server's message (in the UI language when known). */
 export async function api<T>(path: string, { method = 'GET', body, signal }: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -45,17 +47,17 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Opt
     })
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err
-    throw new ApiError(0, 'Cannot reach the server. Is the backend running?')
+    throw new ApiError(0, t('net.unreachable'))
   }
 
   if (res.status === 401 && token && !path.endsWith('/auth/login')) {
     onUnauthorized?.()
-    throw new ApiError(401, 'Your session expired — please sign in again.')
+    throw new ApiError(401, t('session.expired'))
   }
   if (res.status === 204) return undefined as T
 
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status})`)
+  if (!res.ok) throw new ApiError(res.status, data.error ? localizeServerError(String(data.error)) : t('net.failed', { status: res.status }))
   return data as T
 }
 

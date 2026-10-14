@@ -1,6 +1,8 @@
 import { createBrowserRouter } from 'react-router'
 import { RequireAuth } from '@/core/auth/RequireAuth'
+import { t } from '@/core/i18n/strings'
 import { AppShell } from '@/core/layout/AppShell'
+import { crumb } from '@/core/module'
 import { HomePage } from '@/modules/home/HomePage'
 import { ErrorPage } from './ErrorPage'
 import { MODULES } from './modules'
@@ -21,7 +23,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <HomePage /> },
               ...MODULES.flatMap((m) => m.routes ?? []),
-              { path: '*', handle: { crumb: 'Not found' }, element: <NotFoundPage /> },
+              { path: '*', handle: crumb(() => t('crumb.notFound')), element: <NotFoundPage /> },
             ],
           },
         ],

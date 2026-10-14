@@ -1,8 +1,7 @@
+import { t } from '@/modules/calls/i18n'
 import type { InterviewStatus } from '@/modules/calls/types'
 
-export const STATUS_LABELS: Record<InterviewStatus, string> = {
-  scheduled: 'Scheduled',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  no_show: 'No-show',
-}
+export const STATUSES: InterviewStatus[] = ['scheduled', 'completed', 'cancelled', 'no_show']
+
+/** Status label in the current language (call at render time). */
+export const statusLabel = (s: InterviewStatus) => (STATUSES.includes(s) ? t(`status.${s}`) : s)

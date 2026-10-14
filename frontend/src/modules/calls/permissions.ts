@@ -4,4 +4,5 @@ export const P = {
   Manage: 'calls.manage',
   Connections: 'calls.connections',
   Mail: 'calls.mail',
+  Settings: 'calls.settings',
 } as const

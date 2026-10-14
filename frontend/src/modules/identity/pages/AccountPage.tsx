@@ -14,15 +14,17 @@ import { passwordProblem } from '@/core/lib/password'
 import { useAuth } from '@/core/auth/useAuth'
 import { useToast } from '@/core/toast/useToast'
 import { useChangePassword, useUpdateProfile } from '@/modules/identity/api/account'
+import { localizePermission, useT } from '@/modules/identity/i18n'
 
 export function AccountPage() {
   const auth = useAuth()
+  const t = useT()
   if (auth.status !== 'authenticated') return null
   const user = auth.user
 
   return (
     <>
-      <PageHeader title="Account" subtitle="Your profile, password and what you can access." />
+      <PageHeader title={t('account.title')} subtitle={t('account.subtitle')} />
       <div className="grid-2">
         <div className="flex min-w-0 flex-col gap-4">
           <ProfileCard key={user.updated_at} />
@@ -36,6 +38,7 @@ export function AccountPage() {
 
 function ProfileCard() {
   const { user, setUser } = useAuth()
+  const t = useT()
   const toast = useToast()
   const update = useUpdateProfile()
   const [name, setName] = useState(user?.name ?? '')
@@ -48,7 +51,7 @@ function ProfileCard() {
       {
         onSuccess: (u) => {
           setUser(u)
-          toast('Profile saved')
+          toast(t('account.profileSaved'))
         },
         onError: (err) => toast(err.message, 'err'),
       },
@@ -57,7 +60,7 @@ function ProfileCard() {
 
   return (
     <Card>
-      <CardHeader title="Profile" subtitle={`Member since ${fmtDate(user.created_at)}`} />
+      <CardHeader title={t('account.profile')} subtitle={t('account.since', { date: fmtDate(user.created_at) })} />
       <form className="card-body flex flex-col gap-4" onSubmit={submit}>
         <div className="flex items-center gap-3.5">
           <div className="avatar h-12! w-12! text-base!">{initials(user.username)}</div>
@@ -66,12 +69,12 @@ function ProfileCard() {
             <div className="mt-1"><RoleChips roles={user.roles} /></div>
           </div>
         </div>
-        <Field label="Display name" htmlFor="a-name">
-          <input id="a-name" className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+        <Field label={t('field.displayName')} htmlFor="a-name">
+          <input id="a-name" className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('account.namePlaceholder')} />
         </Field>
         <div className="flex justify-end">
           <Button type="submit" variant="primary" loading={update.isPending} disabled={name.trim() === user.name}>
-            <UserRound size={15} /> Save profile
+            <UserRound size={15} /> {t('account.saveProfile')}
           </Button>
         </div>
       </form>
@@ -81,13 +84,14 @@ function ProfileCard() {
 
 function PasswordCard() {
   const { setSession } = useAuth()
+  const t = useT()
   const toast = useToast()
   const change = useChangePassword()
   const [f, setF] = useState({ current: '', next: '', confirm: '' })
   const [touched, setTouched] = useState(false)
 
-  const nextErr = passwordProblem(f.next) ?? (f.next && f.next === f.current ? 'Must differ from the current password' : null)
-  const confirmErr = f.confirm !== f.next ? "Passwords don't match" : null
+  const nextErr = passwordProblem(f.next) ?? (f.next && f.next === f.current ? t('account.mustDiffer') : null)
+  const confirmErr = f.confirm !== f.next ? t('pw.mismatch') : null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -100,7 +104,7 @@ function PasswordCard() {
           setSession(res)
           setF({ current: '', next: '', confirm: '' })
           setTouched(false)
-          toast('Password changed — other sessions were signed out')
+          toast(t('account.pwChanged'))
         },
         onError: (err) => toast(err.message, 'err'),
       },
@@ -111,22 +115,22 @@ function PasswordCard() {
 
   return (
     <Card>
-      <CardHeader title="Change password" subtitle="You stay signed in here; other devices are signed out." />
+      <CardHeader title={t('account.changePw')} subtitle={t('account.changePwSub')} />
       <form className="card-body flex flex-col gap-4" onSubmit={submit} noValidate>
-        <Field label="Current password" htmlFor="pw-current" error={touched && !f.current ? 'Enter your current password' : null}>
+        <Field label={t('account.current')} htmlFor="pw-current" error={touched && !f.current ? t('account.currentMissing') : null}>
           <PasswordInput id="pw-current" autoComplete="current-password" value={f.current} onChange={set('current')} />
         </Field>
         <div className="row-2">
-          <Field label="New password" htmlFor="pw-new" error={touched ? nextErr : null} hint="At least 8 characters">
+          <Field label={t('account.new')} htmlFor="pw-new" error={touched ? nextErr : null} hint={t('pw.min')}>
             <PasswordInput id="pw-new" autoComplete="new-password" className={cn(touched && nextErr && 'invalid')} value={f.next} onChange={set('next')} />
           </Field>
-          <Field label="Confirm new password" htmlFor="pw-confirm" error={touched ? confirmErr : null}>
+          <Field label={t('account.confirmNew')} htmlFor="pw-confirm" error={touched ? confirmErr : null}>
             <PasswordInput id="pw-confirm" autoComplete="new-password" className={cn(touched && confirmErr && 'invalid')} value={f.confirm} onChange={set('confirm')} />
           </Field>
         </div>
         <div className="flex justify-end">
-          <Button type="submit" variant="primary" loading={change.isPending} loadingText="Updating…">
-            <KeyRound size={15} /> Update password
+          <Button type="submit" variant="primary" loading={change.isPending} loadingText={t('account.updating')}>
+            <KeyRound size={15} /> {t('account.updatePw')}
           </Button>
         </div>
       </form>
@@ -137,16 +141,17 @@ function PasswordCard() {
 /** Lists every permission, marking the ones the user's roles grant. */
 function AccessCard() {
   const { user } = useAuth()
+  const t = useT()
   const catalog = useQuery(permissionsQuery)
   if (!user) return null
-  const groups = groupPermissions(catalog.data ?? [])
+  const groups = groupPermissions((catalog.data ?? []).map(localizePermission))
 
   return (
     <Card className="self-start">
       <CardHeader
-        title="Your access"
-        subtitle={user.is_admin ? 'Administrators have every permission.' : 'Granted by your roles. Ask an administrator to change them.'}
-        action={<span className="pill active"><ShieldCheck />{user.permissions.length} granted</span>}
+        title={t('account.access')}
+        subtitle={user.is_admin ? t('account.accessAdmin') : t('account.accessRoles')}
+        action={<span className="pill active"><ShieldCheck />{t('account.granted', { count: user.permissions.length })}</span>}
       />
       <div className="card-body">
         {!catalog.data ? (

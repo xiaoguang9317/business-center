@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/core/lib/cn'
 import { CODE_PLACEHOLDER } from '@/modules/licensing/lib/code'
+import { useT } from '@/modules/licensing/i18n'
 
 type Props = {
   productName: string
@@ -20,6 +21,7 @@ type Props = {
 /** The credit-card style license visual, with pointer tilt + glare. */
 export function LicenseCard({ productName, productCode, licenseKey, payload, customer, validThru, signer, float, revealId, className }: Props) {
   const ref = useRef<HTMLDivElement>(null)
+  const t = useT()
 
   useEffect(() => {
     const el = ref.current
@@ -55,18 +57,18 @@ export function LicenseCard({ productName, productCode, licenseKey, payload, cus
         <div className="chipset" />
       </div>
       <div>
-        <div className="lbl">License key</div>
+        <div className="lbl">{t('field.licenseKey')}</div>
         <div className="key">{licenseKey ?? <span className="dim">{CODE_PLACEHOLDER}</span>}</div>
-        <div className="payload">PAYLOAD · {payload}</div>
+        <div className="payload">{t('card.payload')} · {payload}</div>
       </div>
       <div className="bottom">
         <div className="meta">
           <div>
-            <span className="lbl">Licensed to</span>
+            <span className="lbl">{t('card.licensedTo')}</span>
             <b>{customer}</b>
           </div>
           <div>
-            <span className="lbl">Valid thru</span>
+            <span className="lbl">{t('card.validThru')}</span>
             <b>{validThru}</b>
           </div>
         </div>

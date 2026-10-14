@@ -13,6 +13,7 @@ import { productsQuery, useDeleteProduct } from '@/modules/licensing/api/product
 import { NewProductModal } from '@/modules/licensing/components/NewProductModal'
 import { P } from '@/modules/licensing/permissions'
 import { useCan } from '@/core/auth/useAuth'
+import { useT } from '@/modules/licensing/i18n'
 
 const LOGO_COLORS = [
   ['#7C6CFF', '#4E3FD8'],
@@ -36,19 +37,20 @@ export function ProductsPage() {
   const toast = useToast()
   const [creating, setCreating] = useSearchFlag('new')
   const can = useCan()
+  const t = useT()
   const manage = can(P.ProductsManage)
   const [deleting, setDeleting] = useState<Product | null>(null)
 
   return (
     <>
       <PageHeader
-        title="Products"
-        subtitle="Each license is issued for exactly one product."
-        actions={manage && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={15} /> New product</Button>}
+        title={t('nav.products')}
+        subtitle={t('products.subtitle')}
+        actions={manage && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={15} /> {t('common.newProduct')}</Button>}
       />
 
       {error && !products ? (
-        <Card><EmptyState icon={AlertTriangle} title="Could not load products" action={<Button onClick={() => refetch()}>Retry</Button>}>{error.message}</EmptyState></Card>
+        <Card><EmptyState icon={AlertTriangle} title={t('products.loadError')} action={<Button onClick={() => refetch()}>{t('common.retry')}</Button>}>{error.message}</EmptyState></Card>
       ) : !products ? (
         <div className="products">
           {Array.from({ length: 3 }, (_, i) => (
@@ -66,23 +68,23 @@ export function ProductsPage() {
                   <div className="code">{p.code}</div>
                 </div>
               </div>
-              <p className="desc">{p.description || <span className="muted">No description</span>}</p>
+              <p className="desc">{p.description || <span className="muted">{t('products.noDescription')}</span>}</p>
               <div className="nums">
-                <div><span>Licenses</span><b>{nf.format(p.license_count)}</b></div>
-                <div><span>Active</span><b>{nf.format(p.active_count)}</b></div>
-                <div><span>Created</span><b className="text-[13px] font-medium!">{fmtDate(p.created_at)}</b></div>
+                <div><span>{t('products.licenses')}</span><b>{nf.format(p.license_count)}</b></div>
+                <div><span>{t('products.active')}</span><b>{nf.format(p.active_count)}</b></div>
+                <div><span>{t('products.created')}</span><b className="text-[13px] font-medium!">{fmtDate(p.created_at)}</b></div>
               </div>
               <div className="foot">
-                {can(P.LicensesView) && <LinkButton size="sm" to={`/licensing/licenses?product=${p.id}`}><List size={15} /> Licenses</LinkButton>}
-                {can(P.LicensesCreate) && <LinkButton size="sm" to={`/licensing/licenses/new?product=${p.id}`}><Plus size={15} /> Issue</LinkButton>}
+                {can(P.LicensesView) && <LinkButton size="sm" to={`/licensing/licenses?product=${p.id}`}><List size={15} /> {t('products.licenses')}</LinkButton>}
+                {can(P.LicensesCreate) && <LinkButton size="sm" to={`/licensing/licenses/new?product=${p.id}`}><Plus size={15} /> {t('products.issue')}</LinkButton>}
                 <span className="flex-1" />
                 {manage && <Button
                   variant="ghost"
                   size="sm"
                   icon
                   disabled={p.license_count > 0}
-                  title={p.license_count ? 'Products with licenses cannot be deleted' : 'Delete product'}
-                  aria-label={`Delete ${p.name}`}
+                  title={p.license_count ? t('products.cannotDelete') : t('products.delete')}
+                  aria-label={t('products.deleteAria', { name: p.name })}
                   onClick={() => setDeleting(p)}
                 >
                   <Trash2 size={15} />
@@ -93,8 +95,8 @@ export function ProductsPage() {
           {manage && (
             <button type="button" className="card product add" onClick={() => setCreating(true)}>
               <span className="plus"><Plus /></span>
-              <b>Add a product</b>
-              <span className="muted text-[13px]">Name + short code</span>
+              <b>{t('cmd.addProduct')}</b>
+              <span className="muted text-[13px]">{t('products.addHint')}</span>
             </button>
           )}
         </div>
@@ -103,14 +105,14 @@ export function ProductsPage() {
       {creating && <NewProductModal onClose={() => setCreating(false)} />}
       {deleting && (
         <Modal
-          title="Delete product?"
-          description={<>“{deleting.name}” will be removed permanently.</>}
-          confirmLabel="Delete"
+          title={t('products.deleteTitle')}
+          description={t('products.deleteDesc', { name: deleting.name })}
+          confirmLabel={t('products.deleteConfirm')}
           danger
           onClose={() => setDeleting(null)}
           onConfirm={async () => {
             await del.mutateAsync(deleting.id)
-            toast('Product deleted')
+            toast(t('products.deleted'))
           }}
         />
       )}

@@ -103,19 +103,22 @@ svg.lucide { flex: none; }
 
 /* ============ Login ============ */
 .auth { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
-.auth-art { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 44px; background: #0A0A14; color: #EDEBFF; isolation: isolate; }
-.auth-art::before { content: ""; position: absolute; inset: -20%; z-index: -1; background: radial-gradient(600px 400px at 20% 20%, rgba(124, 108, 255, .45), transparent 60%), radial-gradient(500px 400px at 85% 80%, rgba(46, 210, 170, .25), transparent 60%); filter: blur(10px); animation: drift 18s ease-in-out infinite alternate; }
+.auth-art { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 44px; background: #0A0C14; color: #E9EEF6; isolation: isolate; }
+.auth-art::before { content: ""; position: absolute; inset: -20%; z-index: -1; background: radial-gradient(600px 400px at 20% 20%, rgba(74, 139, 230, .45), transparent 60%), radial-gradient(500px 400px at 85% 80%, rgba(169, 200, 245, .16), transparent 60%); filter: blur(10px); animation: drift 18s ease-in-out infinite alternate; }
 .auth-art::after { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 44px 44px; mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%); }
 @keyframes drift { to { transform: translate(4%, -3%) rotate(6deg); } }
 .auth-art .brand { color: #fff; }
 .auth-art h2 { font-size: 34px; line-height: 1.15; letter-spacing: -.025em; max-width: 460px; font-weight: 650; }
-.auth-art h2 span { background: linear-gradient(90deg, #B4AAFF, #6FF0CF); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.auth-art p.lead { margin-top: 14px; color: rgba(237, 235, 255, .65); max-width: 420px; font-size: 15px; }
-.auth-art .facts { display: flex; gap: 22px; flex-wrap: wrap; color: rgba(237, 235, 255, .6); font-size: 13px; }
+.auth-art h2 span { background: linear-gradient(180deg, #FFFFFF 0%, #C9D0DC 45%, #8D97A8 60%, #DCE3EE 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.auth-art p.lead { margin-top: 14px; color: rgba(233, 238, 246, .65); max-width: 420px; font-size: 15px; }
+.auth-art .facts { display: flex; gap: 22px; flex-wrap: wrap; color: rgba(233, 238, 246, .6); font-size: 13px; }
 .auth-art .facts span { display: inline-flex; align-items: center; gap: 8px; }
-.auth-art .facts svg { color: #8FF2D7; }
+.auth-art .facts svg { color: #9CC3FA; }
 .auth-card-wrap { margin: 40px 0; perspective: 1200px; }
-.auth-form-side { display: grid; place-items: center; padding: 32px 24px; }
+.auth-form-side { position: relative; display: grid; place-items: center; padding: 64px 24px 32px; }
+.auth-lang { position: absolute; top: 20px; right: 20px; }
+.auth-wordmark { display: block; width: min(440px, 100%); aspect-ratio: 980 / 620; object-fit: cover; margin: 0 0 18px -14px; mix-blend-mode: lighten; mask-image: radial-gradient(ellipse 50% 50% at 50% 52%, black 62%, transparent 100%); -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 52%, black 62%, transparent 100%); user-select: none; }
+.auth-pinyin { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: rgba(233, 238, 246, .5); margin-bottom: 10px; }
 .auth-form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 18px; }
 .auth-form h1 { font-size: 26px; letter-spacing: -.02em; }
 .auth-form .sub { color: var(--text-2); margin-top: 6px; }
@@ -153,9 +156,26 @@ svg.lucide { flex: none; }
 
 /* ============ Shell ============ */
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; letter-spacing: -.02em; color: var(--text); padding: 4px 8px 14px; }
-.brand-mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg, #7C6CFF, #3BC9A6); color: #fff; box-shadow: 0 6px 16px -6px rgba(124, 108, 255, .8); }
-.brand-mark svg { width: 18px; height: 18px; stroke-width: 2.2; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; color: #fff; background: linear-gradient(135deg, #7C6CFF, #3BC9A6); flex: none; }
+.brand-mark { width: 30px; height: 30px; flex: none; border-radius: 9px; overflow: hidden; background: #0B0D14; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 6px 16px -6px rgba(37, 99, 201, .8); }
+.brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.brand-name { font-size: 18px; letter-spacing: .04em; }
+.brand-sub { font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--muted); padding-left: 10px; border-left: 1px solid var(--border-strong); }
+.auth-art .brand-sub { color: rgba(233, 238, 246, .6); border-color: rgba(255, 255, 255, .2); }
+
+/* brushed-steel text, after the company mark */
+.metal-text { background: linear-gradient(180deg, #4E5869 0%, #161B26 55%, #3C4659 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme="dark"] .metal-text { background-image: linear-gradient(180deg, #FFFFFF 0%, #C9D0DC 45%, #8D97A8 58%, #E4E9F1 100%); }
+
+/* language toggle (EN / 中) */
+.menu-lang { padding: 6px 10px; }
+.menu-lang .lang-switch { width: 100%; justify-content: flex-end; }
+.lang-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); }
+.lang-switch svg { margin-right: 4px; }
+.lang-switch button { all: unset; cursor: pointer; min-width: 28px; text-align: center; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.lang-switch button:hover { color: var(--text); }
+.lang-switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.lang-switch button:focus-visible { box-shadow: var(--focus); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; color: #fff; background: linear-gradient(135deg, #4A8BE6, #3BC9A6); flex: none; }
 
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
 .page-head h1 { font-size: 24px; letter-spacing: -.025em; }

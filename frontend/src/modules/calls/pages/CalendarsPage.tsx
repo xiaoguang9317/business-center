@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, CalendarPlus, CheckCircle2, Copy, Link2, Mail, MailCheck, Pencil, RefreshCw, Send, Trash2, Unplug, UserPlus } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CalendarPlus, CheckCircle2, Link2, Mail, MailCheck, Pencil, Plug, RefreshCw, Trash2, Unplug, UserPlus } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
-import { useAuth } from '@/core/auth/useAuth'
+import { useAuth, useCan } from '@/core/auth/useAuth'
 import { useSearchFlag } from '@/core/hooks/useSearchFlag'
 import { PageHeader } from '@/core/layout/PageHeader'
 import { fmtDate, fmtDateTime, initials, relTime } from '@/core/lib/format'
-import { useCopy, useToast } from '@/core/toast/useToast'
-import { Button } from '@/ui/Button'
-import { Card, CardHeader, CodeBox, CopyButton, EmptyState, Skeleton } from '@/ui/display'
+import { useToast } from '@/core/toast/useToast'
+import { Button, LinkButton } from '@/ui/Button'
+import { Card, CardHeader, CopyButton, EmptyState, Skeleton } from '@/ui/display'
 import { CheckCard, Field } from '@/ui/inputs'
 import { Modal } from '@/ui/Overlay'
 import {
@@ -15,21 +15,25 @@ import {
   connectSelf,
   connectionsQuery,
   invitesQuery,
-  useCreateInvite,
   useDeleteConnection,
   useDeleteInvite,
   useUpdateConnection,
 } from '@/modules/calls/api'
+import { InviteDialog, SetupNotice } from '@/modules/calls/components/InviteDialog'
 import { GoogleMark, MicrosoftMark, ProviderMark } from '@/modules/calls/components/ProviderMark'
-import { providerName } from '@/modules/calls/lib/providers'
-import { PERSON_NAMES, PERSON_SLOTS, personColor } from '@/modules/calls/lib/people'
+import { mailProviderName, providerName, wantsKey } from '@/modules/calls/lib/providers'
+import { PERSON_SLOTS, personColor, personColorName } from '@/modules/calls/lib/people'
+import { P } from '@/modules/calls/permissions'
+import { useT } from '@/modules/calls/i18n'
 import type { Connection, Invite, Provider } from '@/modules/calls/types'
 
 export function CalendarsPage() {
+  const t = useT()
   const config = useQuery(configQuery)
   const people = useQuery(connectionsQuery)
   const invites = useQuery(invitesQuery)
   const toast = useToast()
+  const can = useCan()
   const { user } = useAuth()
   const [inviting, setInviting] = useSearchFlag('invite')
   const [reconnect, setReconnect] = useState<Connection | null>(null)
@@ -38,40 +42,43 @@ export function CalendarsPage() {
   const [connectingMine, setConnectingMine] = useState(false)
   const providers = config.data?.providers ?? { google: false, microsoft: false }
   const configured = providers.google || providers.microsoft
+  const calendars = people.data?.filter((c) => c.calendar)
 
   return (
     <>
       <PageHeader
-        title="Calendars"
-        subtitle="People whose Google or Outlook calendar is shared with Business Center (read-only), plus Gmail where they allowed it."
+        title={t('nav.calendars')}
+        subtitle={t('cal.subtitle')}
         actions={
-          configured && (
-            <>
-              <Button onClick={() => setConnectingMine(true)}><Link2 size={15} /> Connect my calendar</Button>
-              <Button variant="primary" onClick={() => setInviting(true)}><UserPlus size={15} /> Invite a person</Button>
-            </>
-          )
+          <>
+            {can(P.Settings) && <LinkButton variant="ghost" to="/calls/integrations"><Plug size={15} /> {t('nav.integrations')}</LinkButton>}
+            {configured && (
+              <>
+                <Button onClick={() => setConnectingMine(true)}><Link2 size={15} /> {t('common.connectMine')}</Button>
+                <Button variant="primary" onClick={() => setInviting(true)}><UserPlus size={15} /> {t('common.invitePerson')}</Button>
+              </>
+            )}
+          </>
         }
       />
 
-      {config.data && !providers.google && <GoogleSetup redirectURL={config.data.google_redirect_url || `${window.location.origin}/api/calls/oauth/callback`} />}
-      {config.data && !providers.microsoft && <MicrosoftSetup redirectURL={config.data.microsoft_redirect_url || `${window.location.origin}/api/calls/oauth/microsoft/callback`} compact={configured} />}
+      {config.data && !configured && <SetupNotice text={t('setup.noneCal')} />}
 
       {people.error && !people.data ? (
-        <Card><EmptyState icon={AlertTriangle} title="Could not load calendars">{people.error.message}</EmptyState></Card>
-      ) : !people.data ? (
+        <Card><EmptyState icon={AlertTriangle} title={t('cal.loadFailed')}>{people.error.message}</EmptyState></Card>
+      ) : !calendars ? (
         <div className="people-grid">{Array.from({ length: 3 }, (_, i) => <div key={i} className="card person-card"><Skeleton className="w-1/2" /><Skeleton /></div>)}</div>
-      ) : people.data.length === 0 ? (
+      ) : calendars.length === 0 ? (
         configured && (
           <Card>
-            <EmptyState icon={CalendarPlus} title="No calendars connected yet" action={<Button variant="primary" onClick={() => setInviting(true)}><UserPlus size={15} /> Invite a person</Button>}>
-              Send someone a link. They sign in with Google once and approve read-only access — their events then show on the schedule.
+            <EmptyState icon={CalendarPlus} title={t('cal.emptyTitle')} action={<Button variant="primary" onClick={() => setInviting(true)}><UserPlus size={15} /> {t('common.invitePerson')}</Button>}>
+              {t('cal.emptyBody')}
             </EmptyState>
           </Card>
         )
       ) : (
         <div className="people-grid">
-          {people.data.map((c) => (
+          {calendars.map((c) => (
             <article key={c.id} className="card person-card" style={{ '--c': personColor(c.color) } as CSSProperties}>
               <div className="head">
                 <span className="av">{initials(c.person_name)}</span>
@@ -79,22 +86,22 @@ export function CalendarsPage() {
                   <h3>{c.person_name}</h3>
                   <div className="mail">{c.email}</div>
                 </div>
-                <span className="prov-badge" title={`${providerName(c.provider)} calendar`}><ProviderMark provider={c.provider} size={15} /></span>
+                <span className="prov-badge" title={t('cal.providerCalendar', { provider: providerName(c.provider) })}><ProviderMark provider={c.provider} size={15} /></span>
               </div>
               {c.status === 'error' ? (
-                <div className="err"><b>Needs reconnecting.</b> {c.last_error}</div>
+                <div className="err"><b>{t('cal.needsReconnect')}</b> {c.last_error}</div>
               ) : (
                 <div className="state">
                   <CheckCircle2 size={14} className="text-good" />
-                  {c.last_synced_at ? <>Synced {relTime(c.last_synced_at)}</> : <>Connected {fmtDate(c.connected_at)}</>}
-                  {c.mail && <span className="role-chip ml-auto"><MailCheck />Gmail</span>}
+                  {c.last_synced_at ? t('cal.synced', { time: relTime(c.last_synced_at) }) : t('cal.connected', { date: fmtDate(c.connected_at) })}
+                  {c.mail && <span className="role-chip ml-auto"><MailCheck />{mailProviderName(c.provider)}</span>}
                 </div>
               )}
               <div className="foot">
-                <Button size="sm" onClick={() => setEditing(c)}><Pencil size={14} /> Edit</Button>
-                <Button size="sm" onClick={() => setReconnect(c)} title="Send a new connect link"><RefreshCw size={14} /> Reconnect</Button>
+                <Button size="sm" onClick={() => setEditing(c)}><Pencil size={14} /> {t('common.edit')}</Button>
+                <Button size="sm" onClick={() => setReconnect(c)} title={t('cal.reconnectTitle')}><RefreshCw size={14} /> {t('common.reconnect')}</Button>
                 <span className="flex-1" />
-                <Button size="sm" variant="ghost" icon aria-label={`Disconnect ${c.person_name}`} title="Disconnect" onClick={() => setRemoving(c)}><Unplug size={15} /></Button>
+                <Button size="sm" variant="ghost" icon aria-label={t('cal.disconnectAria', { name: c.person_name })} title={t('common.disconnect')} onClick={() => setRemoving(c)}><Unplug size={15} /></Button>
               </div>
             </article>
           ))}
@@ -103,10 +110,10 @@ export function CalendarsPage() {
 
       {!!invites.data?.length && (
         <Card className="mt-4">
-          <CardHeader title="Pending invites" subtitle="Links that haven’t been used yet. They expire after 7 days." />
+          <CardHeader title={t('cal.pending')} subtitle={t('cal.pendingSub')} />
           <div className="table-wrap">
             <table className="t">
-              <thead><tr><th>Person</th><th>Created</th><th>Expires</th><th className="text-right!">Link</th></tr></thead>
+              <thead><tr><th>{t('cal.th.person')}</th><th>{t('cal.th.created')}</th><th>{t('cal.th.expires')}</th><th className="text-right!">{t('cal.th.link')}</th></tr></thead>
               <tbody>
                 {invites.data.map((i) => <InviteRow key={i.id} invite={i} />)}
               </tbody>
@@ -125,26 +132,27 @@ export function CalendarsPage() {
 }
 
 function InviteRow({ invite }: { invite: Invite }) {
+  const t = useT()
   const del = useDeleteInvite()
   const toast = useToast()
   return (
     <tr className="cursor-default!">
       <td>
         <div>{invite.person_name}</div>
-        <div className="sub">{invite.email_hint ? `${invite.email_hint} · ` : ''}{invite.want_mail ? 'Calendar + Gmail' : 'Calendar'}</div>
+        <div className="sub">{invite.email_hint ? `${invite.email_hint} · ` : ''}{t(`cal.asks.${wantsKey({ calendar: invite.want_calendar, mail: invite.want_mail })}`)}</div>
       </td>
       <td className="sub">{fmtDateTime(invite.created_at)}{invite.created_by && ` · ${invite.created_by}`}</td>
       <td className="sub">{fmtDate(invite.expires_at)}</td>
       <td>
         <div className="row-actions">
-          {invite.url && <CopyButton text={invite.url} label="Invite link" variant="default">Copy link</CopyButton>}
+          {invite.url && <CopyButton text={invite.url} label={t('common.inviteLink')} variant="default">{t('common.copyLink')}</CopyButton>}
           <Button
             size="sm"
             variant="ghost"
             icon
-            aria-label="Revoke invite"
-            title="Revoke"
-            onClick={() => del.mutate(invite.id, { onSuccess: () => toast('Invite revoked'), onError: (e) => toast(e.message, 'err') })}
+            aria-label={t('cal.revokeAria')}
+            title={t('cal.revoke')}
+            onClick={() => del.mutate(invite.id, { onSuccess: () => toast(t('cal.revoked')), onError: (e) => toast(e.message, 'err') })}
           >
             <Trash2 size={15} />
           </Button>
@@ -154,84 +162,28 @@ function InviteRow({ invite }: { invite: Invite }) {
   )
 }
 
-/** Create a connect link; shows it with copy + email buttons once created. */
-function InviteDialog({ person, onClose }: { person?: Connection; onClose: () => void }) {
-  const create = useCreateInvite()
-  const copy = useCopy()
-  const [name, setName] = useState(person?.person_name ?? '')
-  const [email, setEmail] = useState(person?.email ?? '')
-  const [wantMail, setWantMail] = useState(person?.mail ?? false)
-  const [created, setCreated] = useState<Invite | null>(null)
-
-  if (created) {
-    const subject = encodeURIComponent('Please connect your calendar')
-    const body = encodeURIComponent(`Hi ${created.person_name},\n\nPlease connect your Google Calendar so we can schedule interviews around your availability (read-only access):\n\n${created.url}\n\nThe link expires on ${fmtDate(created.expires_at)}.`)
-    return (
-      <Modal
-        title={`Link for ${created.person_name}`}
-        description="Send this link to the person. They sign in with Google and approve read-only calendar access."
-        confirmLabel="Done"
-        onClose={onClose}
-        onConfirm={() => {}}
-      >
-        <CodeBox text={created.url} label="Invite link" wrap />
-        <div className="flex gap-2">
-          <Button onClick={() => copy(created.url, 'Invite link')}><Copy size={15} /> Copy link</Button>
-          {created.email_hint && <a className="btn" href={`mailto:${created.email_hint}?subject=${subject}&body=${body}`}><Mail size={15} /> Email it</a>}
-        </div>
-      </Modal>
-    )
-  }
-
-  return (
-    <Modal
-      title={person ? `Reconnect ${person.person_name}` : 'Invite a person'}
-      description={person ? 'Creates a new link. When they approve again, the existing calendar is updated.' : 'Creates a personal link to connect their Google Calendar.'}
-      confirmLabel="Create link"
-      onClose={onClose}
-      onConfirm={async () => {
-        const inv = await create.mutateAsync({ person_name: name, email, want_mail: wantMail })
-        setCreated(inv)
-        return false
-      }}
-    >
-      <Field label="Name" htmlFor="inv-name" hint="Shown on the schedule.">
-        <input id="inv-name" className="input" maxLength={120} placeholder="Ann Lee" value={name} onChange={(e) => setName(e.target.value)} />
-      </Field>
-      <Field label={<>Account email <span className="muted">(optional)</span></>} htmlFor="inv-email" hint="Pre-selects this account on the Google or Microsoft sign-in screen.">
-        <input id="inv-email" className="input" type="email" maxLength={200} placeholder="ann@gmail.com or ann@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-      </Field>
-      <CheckCard
-        checked={wantMail}
-        onChange={setWantMail}
-        title="Also request read-only Gmail access"
-        description="Google accounts only. They can untick it on Google’s screen; Microsoft accounts share the calendar only."
-      />
-    </Modal>
-  )
-}
-
 function EditPerson({ connection, onClose }: { connection: Connection; onClose: () => void }) {
+  const t = useT()
   const update = useUpdateConnection()
   const toast = useToast()
   const [name, setName] = useState(connection.person_name)
   const [color, setColor] = useState(connection.color)
   return (
     <Modal
-      title={`Edit ${connection.person_name}`}
+      title={t('edit.title', { name: connection.person_name })}
       description={connection.email}
-      confirmLabel="Save"
+      confirmLabel={t('common.save')}
       onClose={onClose}
       onConfirm={async () => {
         await update.mutateAsync({ id: connection.id, person_name: name, color })
-        toast('Saved')
+        toast(t('edit.saved'))
       }}
     >
-      <Field label="Name on the schedule" htmlFor="ep-name">
+      <Field label={t('edit.nameOnSchedule')} htmlFor="ep-name">
         <input id="ep-name" className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label="Color">
-        <div className="swatches" role="radiogroup" aria-label="Color">
+      <Field label={t('edit.color')}>
+        <div className="swatches" role="radiogroup" aria-label={t('edit.color')}>
           {Array.from({ length: PERSON_SLOTS }, (_, i) => (
             <button
               key={i}
@@ -240,8 +192,8 @@ function EditPerson({ connection, onClose }: { connection: Connection; onClose: 
               role="radio"
               aria-checked={color === i}
               aria-pressed={color === i}
-              aria-label={PERSON_NAMES[i]}
-              title={PERSON_NAMES[i]}
+              aria-label={personColorName(i)}
+              title={personColorName(i)}
               style={{ '--c': personColor(i) } as CSSProperties}
               onClick={() => setColor(i)}
             />
@@ -253,46 +205,21 @@ function EditPerson({ connection, onClose }: { connection: Connection; onClose: 
 }
 
 function RemovePerson({ connection, onClose }: { connection: Connection; onClose: () => void }) {
+  const t = useT()
   const del = useDeleteConnection()
   const toast = useToast()
   return (
     <Modal
-      title={`Disconnect ${connection.person_name}?`}
-      description="Their events disappear from the schedule and Business Center’s access is revoked at Google. Interviews they run are kept."
-      confirmLabel="Disconnect"
+      title={t('remove.title', { name: connection.person_name })}
+      description={connection.mail ? t('remove.descMail') : t('remove.desc')}
+      confirmLabel={t('common.disconnect')}
       danger
       onClose={onClose}
       onConfirm={async () => {
         await del.mutateAsync(connection.id)
-        toast(`${connection.person_name} disconnected`)
+        toast(t('remove.toast', { name: connection.person_name }))
       }}
     />
-  )
-}
-
-/** Shown until GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are configured. */
-function GoogleSetup({ redirectURL }: { redirectURL: string }) {
-  const env = `GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=your-client-secret
-APP_URL=http://localhost:5173`
-  return (
-    <Card className="mb-4">
-      <CardHeader title="Connect Google Calendar" subtitle="One-time setup by an administrator (about 5 minutes)" action={<Send size={18} className="text-muted" />} />
-      <div className="card-body grid gap-6 lg:grid-cols-2">
-        <ol className="setup-steps">
-          <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noreferrer">Google Cloud Console</a> and create (or pick) a project.</li>
-          <li><b>APIs &amp; Services → Library</b>: enable the <b>Google Calendar API</b>.</li>
-          <li><b>OAuth consent screen</b>: choose <b>External</b>, fill in the app name, and add the scope <code>calendar.readonly</code>. While the app is in testing, add each person’s Gmail under <b>Test users</b>.</li>
-          <li><b>Credentials → Create credentials → OAuth client ID</b>: type <b>Web application</b>. Under <b>Authorized redirect URIs</b>, add the address on the right.</li>
-          <li>Put the client ID and secret in <code>backend/.env</code> and restart the server.</li>
-        </ol>
-        <div className="flex flex-col gap-4">
-          <div><div className="section-title">Authorized redirect URI</div><CodeBox text={redirectURL} label="Redirect URI" wrap /></div>
-          <div><div className="section-title">backend/.env</div><CodeBox text={env} label=".env lines" /></div>
-          <p className="text-[12.5px] text-muted">Set <code>APP_URL</code> to the address you open Business Center at. The redirect URI is derived from it (or set <code>GOOGLE_REDIRECT_URL</code>).</p>
-        </div>
-      </div>
-    </Card>
   )
 }
 
@@ -303,17 +230,20 @@ function ConnectMineDialog({ providers, name, onClose, onError }: {
   onClose: () => void
   onError: (msg: string) => void
 }) {
+  const t = useT()
   const [provider, setProvider] = useState<Provider>(providers.google ? 'google' : 'microsoft')
-  const [wantMail, setWantMail] = useState(false)
+  const [calendar, setCalendar] = useState(true)
+  const [mail, setMail] = useState(false)
   return (
     <Modal
-      title="Connect my calendar"
-      description="You’ll be sent to sign in and approve read-only access, then brought back here."
-      confirmLabel="Continue"
+      title={t('common.connectMine')}
+      description={t('mine.desc')}
+      confirmLabel={t('common.continue')}
       onClose={onClose}
       onConfirm={async () => {
+        if (!calendar && !mail) throw new Error(t('invite.chooseOne'))
         try {
-          const { url } = await connectSelf(name, provider, provider === 'google' && wantMail)
+          const { url } = await connectSelf(name, provider, { calendar, mail })
           window.location.assign(url)
           return false
         } catch (e) {
@@ -323,43 +253,28 @@ function ConnectMineDialog({ providers, name, onClose, onError }: {
     >
       <div className="flex flex-col gap-2">
         {providers.google && (
-          <CheckCard checked={provider === 'google'} onChange={() => setProvider('google')} title={<span className="inline-flex items-center gap-2"><GoogleMark size={15} /> Google</span>} description="Gmail or Google Workspace calendar" />
+          <CheckCard checked={provider === 'google'} onChange={() => setProvider('google')} title={<span className="inline-flex items-center gap-2"><GoogleMark size={15} /> Google</span>} description={t('mine.googleDesc')} />
         )}
         {providers.microsoft && (
-          <CheckCard checked={provider === 'microsoft'} onChange={() => setProvider('microsoft')} title={<span className="inline-flex items-center gap-2"><MicrosoftMark size={15} /> Microsoft</span>} description="Outlook.com or Microsoft 365 calendar" />
+          <CheckCard checked={provider === 'microsoft'} onChange={() => setProvider('microsoft')} title={<span className="inline-flex items-center gap-2"><MicrosoftMark size={15} /> Microsoft</span>} description={t('mine.msDesc')} />
         )}
       </div>
-      {provider === 'google' && (
-        <CheckCard checked={wantMail} onChange={setWantMail} title="Also share my Gmail (read-only)" description="Lets people with mail access read your inbox in Business Center." />
-      )}
-    </Modal>
-  )
-}
-
-/** Shown until MICROSOFT_CLIENT_ID / MICROSOFT_CLIENT_SECRET are configured. */
-function MicrosoftSetup({ redirectURL, compact }: { redirectURL: string; compact: boolean }) {
-  const env = `MICROSOFT_CLIENT_ID=your-application-client-id
-MICROSOFT_CLIENT_SECRET=your-client-secret-value
-MICROSOFT_TENANT=common`
-  return (
-    <Card className="mb-4">
-      <CardHeader
-        title={<span className="inline-flex items-center gap-2"><MicrosoftMark /> {compact ? 'Add Outlook calendars' : 'Connect Outlook / Microsoft 365'}</span>}
-        subtitle="One-time setup by an administrator (about 5 minutes)"
-      />
-      <div className="card-body grid gap-6 lg:grid-cols-2">
-        <ol className="setup-steps">
-          <li>Open <a href="https://entra.microsoft.com/" target="_blank" rel="noreferrer">Microsoft Entra admin center</a> → <b>App registrations → New registration</b>.</li>
-          <li>Supported account types: <b>Accounts in any organizational directory and personal Microsoft accounts</b> (matches <code>MICROSOFT_TENANT=common</code>).</li>
-          <li>Redirect URI: platform <b>Web</b>, with the address on the right.</li>
-          <li><b>API permissions → Microsoft Graph → Delegated</b>: add <code>Calendars.Read</code>, <code>User.Read</code>, <code>offline_access</code>.</li>
-          <li><b>Certificates &amp; secrets → New client secret</b>. Put the Application (client) ID and the secret <b>value</b> in <code>backend/.env</code>, then restart the server.</li>
-        </ol>
-        <div className="flex flex-col gap-4">
-          <div><div className="section-title">Redirect URI</div><CodeBox text={redirectURL} label="Redirect URI" wrap /></div>
-          <div><div className="section-title">backend/.env</div><CodeBox text={env} label=".env lines" /></div>
+      <Field label={t('mine.share')}>
+        <div className="flex flex-col gap-2">
+          <CheckCard
+            checked={calendar}
+            onChange={setCalendar}
+            title={<span className="inline-flex items-center gap-2"><CalendarDays size={15} /> {t('common.calendar')}</span>}
+            description={t('mine.calendarDesc')}
+          />
+          <CheckCard
+            checked={mail}
+            onChange={setMail}
+            title={<span className="inline-flex items-center gap-2"><Mail size={15} /> {t('invite.mailReadOnly')}</span>}
+            description={provider === 'google' ? t('mine.mailDescGoogle') : t('mine.mailDescMs')}
+          />
         </div>
-      </div>
-    </Card>
+      </Field>
+    </Modal>
   )
 }

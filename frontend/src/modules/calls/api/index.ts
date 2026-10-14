@@ -4,6 +4,8 @@ import type {
   CallsConfig,
   CallsStats,
   Connection,
+  ImapLogin,
+  IntegrationSettings,
   Interview,
   InterviewInput,
   Invite,
@@ -11,15 +13,23 @@ import type {
   MailMessage,
   MailPage,
   Provider,
+  ProviderSettingsInput,
   Schedule,
   ScheduleEvent,
   SyncError,
+  Wants,
 } from '@/modules/calls/types'
 
 export const configQuery = queryOptions({
   queryKey: ['calls', 'config'],
   queryFn: ({ signal }) => api<CallsConfig>('/api/calls/config', { signal }),
   staleTime: Infinity,
+})
+
+/** OAuth apps for Google and Microsoft (Integrations page, calls.settings). */
+export const settingsQuery = queryOptions({
+  queryKey: ['calls', 'settings'],
+  queryFn: ({ signal }) => api<IntegrationSettings>('/api/calls/settings', { signal }),
 })
 
 export const connectionsQuery = queryOptions({
@@ -103,7 +113,8 @@ export function useDeleteInterview() {
 export function useCreateInvite() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (body: { person_name: string; email: string; want_mail: boolean }) => api<Invite>('/api/calls/invites', { method: 'POST', body }),
+    mutationFn: ({ wants, ...rest }: { person_name: string; email: string; wants: Wants }) =>
+      api<Invite>('/api/calls/invites', { method: 'POST', body: { ...rest, want_calendar: wants.calendar, want_mail: wants.mail } }),
     onSuccess: invalidate,
   })
 }
@@ -133,14 +144,49 @@ export function useDeleteConnection() {
   })
 }
 
-/** Starts the provider's flow for the signed-in user's own calendar. */
-export const connectSelf = (personName: string, provider: Provider, wantMail: boolean) =>
-  api<{ url: string }>('/api/calls/connections/self', { method: 'POST', body: { person_name: personName, provider, want_mail: wantMail } })
+/** Starts the provider's flow for the signed-in user's own calendar and/or mailbox. */
+export const connectSelf = (personName: string, provider: Provider, wants: Wants) =>
+  api<{ url: string }>('/api/calls/connections/self', {
+    method: 'POST',
+    body: { person_name: personName, provider, want_calendar: wants.calendar, want_mail: wants.mail },
+  })
+
+/** A manager adds an IMAP mailbox; the server tests the login first. */
+export function useAddImap() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: ImapLogin & { person_name: string }) => api<Connection>('/api/calls/connections/imap', { method: 'POST', body }),
+    onSuccess: invalidate,
+  })
+}
+
+/** Public: the invited person signs in to their own mailbox. */
+export const connectImap = (token: string, body: ImapLogin) =>
+  api<{ status: 'connected'; name: string }>(`/api/calls/connect/${encodeURIComponent(token)}/imap`, { method: 'POST', body })
+
+/** Saves a provider's OAuth app (an empty client_secret keeps the current one). */
+export function useSaveSettings() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({ provider, ...body }: ProviderSettingsInput & { provider: Provider }) =>
+      api<IntegrationSettings>(`/api/calls/settings/${provider}`, { method: 'PUT', body }),
+    onSuccess: invalidate,
+  })
+}
+
+/** Removes the saved OAuth app; the provider falls back to .env (or off). */
+export function useDeleteSettings() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (provider: Provider) => api<IntegrationSettings>(`/api/calls/settings/${provider}`, { method: 'DELETE' }),
+    onSuccess: invalidate,
+  })
+}
 
 export const mailListQuery = (connectionId: string, q: string, page = '') =>
   queryOptions({
     queryKey: ['calls', 'mail', connectionId, q, page],
-    queryFn: ({ signal }) => api<MailPage>(`/api/calls/connections/${connectionId}/mail${qs({ q, page })}`, { signal }),
+    queryFn: ({ signal }) => api<MailPage>(`/api/calls/connections/${encodeURIComponent(connectionId)}/mail${qs({ q, page })}`, { signal }),
     staleTime: 60_000,
     retry: false,
   })
@@ -148,7 +194,7 @@ export const mailListQuery = (connectionId: string, q: string, page = '') =>
 export const mailMessageQuery = (connectionId: string, id: string) =>
   queryOptions({
     queryKey: ['calls', 'mail-message', connectionId, id],
-    queryFn: ({ signal }) => api<MailMessage>(`/api/calls/connections/${connectionId}/mail/${encodeURIComponent(id)}`, { signal }),
+    queryFn: ({ signal }) => api<MailMessage>(`/api/calls/connections/${encodeURIComponent(connectionId)}/mail/${encodeURIComponent(id)}`, { signal }),
     staleTime: 5 * 60_000,
     retry: false,
   })

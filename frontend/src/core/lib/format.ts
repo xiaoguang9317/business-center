@@ -1,13 +1,26 @@
-export const nf = new Intl.NumberFormat()
+import { intlLocale } from '@/core/i18n/locale'
+import { t } from '@/core/i18n/strings'
+
+const nfCache = new Map<string, Intl.NumberFormat>()
+
+/** Number formatter for the current language: `nf.format(1234)`. */
+export const nf = {
+  format(n: number | bigint) {
+    const tag = intlLocale()
+    let f = nfCache.get(tag)
+    if (!f) nfCache.set(tag, (f = new Intl.NumberFormat(tag)))
+    return f.format(n)
+  },
+}
 
 export function fmtDate(iso?: string | null) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return new Date(iso).toLocaleDateString(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 export function fmtDateTime(iso?: string | null) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString(intlLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -16,12 +29,13 @@ export function fmtDateTime(iso?: string | null) {
   })
 }
 
+/** "just now", "5m ago", "3h ago", "2d ago" (刚刚, 5 分钟前…); older dates are shown in full. */
 export function relTime(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000
-  if (s < 45) return 'just now'
-  if (s < 3600) return `${Math.round(s / 60)}m ago`
-  if (s < 86400) return `${Math.round(s / 3600)}h ago`
-  if (s < 86400 * 30) return `${Math.round(s / 86400)}d ago`
+  if (s < 45) return t('time.justNow')
+  if (s < 3600) return t('time.minutes', { n: Math.max(1, Math.round(s / 60)) })
+  if (s < 86400) return t('time.hours', { n: Math.round(s / 3600) })
+  if (s < 86400 * 30) return t('time.days', { n: Math.round(s / 86400) })
   return fmtDate(iso)
 }
 

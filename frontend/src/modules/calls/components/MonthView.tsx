@@ -5,6 +5,7 @@ import { personColor } from '@/modules/calls/lib/people'
 import { addDaysC, civilOf, fmtC, keyC, sameC, startOfWeekC, timeIn, type Civil } from '@/modules/calls/lib/tz'
 import { eventsByDay } from '@/modules/calls/lib/group'
 import type { ScheduleEvent } from '@/modules/calls/types'
+import { useT } from '@/modules/calls/i18n'
 
 const MAX_PER_CELL = 3
 
@@ -17,6 +18,7 @@ export function MonthView({ month, tz, events, onSelect, onDay, onSlot }: {
   onDay: (day: Civil) => void
   onSlot?: (at: Civil) => void
 }) {
+  const t = useT()
   const [today] = useState(() => civilOf(new Date(), tz))
   const start = startOfWeekC({ ...month, d: 1 })
   const cells = Array.from({ length: 42 }, (_, i) => addDaysC(start, i))
@@ -38,7 +40,7 @@ export function MonthView({ month, tz, events, onSelect, onDay, onSlot }: {
           const extra = list.length - MAX_PER_CELL
           return (
             <div key={keyC(d)} className={cn('mcell', d.m !== month.m && 'other', sameC(d, today) && 'today', onSlot && 'can-add')} onClick={clickCell(d)}>
-              <button type="button" className="mnum" onClick={() => onDay(d)} aria-label={`Open ${fmtC(d, { dateStyle: 'full' })}`}>
+              <button type="button" className="mnum" onClick={() => onDay(d)} aria-label={t('month.open', { date: fmtC(d, { dateStyle: 'full' }) })}>
                 {d.d === 1 ? fmtC(d, { month: 'short', day: 'numeric' }) : d.d}
               </button>
               {list.slice(0, extra > 0 ? MAX_PER_CELL - 1 : MAX_PER_CELL).map((ev) => (
@@ -56,7 +58,7 @@ export function MonthView({ month, tz, events, onSelect, onDay, onSlot }: {
                 </div>
               ))}
               {extra > 0 && (
-                <button type="button" className="mmore" onClick={() => onDay(d)}>+{extra + 1}<span className="w"> more</span></button>
+                <button type="button" className="mmore" onClick={() => onDay(d)}>+{extra + 1}<span className="w">{t('month.more')}</span></button>
               )}
             </div>
           )

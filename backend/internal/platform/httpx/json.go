@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -57,8 +58,17 @@ func StoreError(w http.ResponseWriter, err error, what string) {
 	}
 }
 
-// ClientIP is the connecting address (proxy headers are not trusted).
+// TrustProxy makes ClientIP honour X-Forwarded-For (set from TRUST_PROXY).
+var TrustProxy bool
+
+// ClientIP is the connecting address, or the first X-Forwarded-For hop when
+// TrustProxy is set.
 func ClientIP(r *http.Request) string {
+	if TrustProxy {
+		if fwd, _, _ := strings.Cut(r.Header.Get("X-Forwarded-For"), ","); strings.TrimSpace(fwd) != "" {
+			return strings.TrimSpace(fwd)
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr

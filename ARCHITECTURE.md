@@ -16,9 +16,10 @@ license_key/
 │       │   ├── config/            env / .env
 │       │   ├── database/          pool, migrations, error mapping, tx helpers
 │       │   ├── httpx/             JSON, errors, middleware, rate limit, Router
-│       │   └── security/          JWT, password hashing, Sealer (AES-GCM for stored secrets)
+│       │   ├── security/          JWT, password hashing, Sealer (AES-GCM for stored secrets)
+│       │   └── settings/          encrypted settings groups in the database (edited from the UI)
 │       └── modules/
-│           ├── calls/             Call Manager: Google Calendar OAuth, schedule, interviews
+│           ├── calls/             Call Manager: Google/Outlook calendars, Gmail/Outlook/IMAP mail, schedule, interviews
 │           ├── identity/          sign-in, registration, account, users, roles, route guard
 │           └── licensing/         products, licenses, verification, signing key
 │               └── keys/          Ed25519 + key format (pure, unit-tested)
@@ -51,6 +52,8 @@ license_key/
 3. **Permissions are code, roles are data.** Each module declares its permission keys; admins combine them into roles. The built-in `admin` role always has everything, including permissions added later.
 4. **The server is the security boundary.** Every private route declares its permissions in `Routes()`. The UI hides what you can't use, but never relies on that.
 5. **One registration point per side.** `internal/app/app.go` and `src/app/modules.ts`.
+6. **Admin-editable settings live in the database, not `.env`.** Use `platform/settings` (sealed JSON per key, e.g. `calls.google`) behind a permission, and let `.env` only provide a fallback. `.env` is for deployment facts (database URL, `APP_URL`, secret key files).
+7. **Every UI string ships in English and Chinese** (`defineMessages(en, zh)` in the module's `i18n.ts`).
 
 ## Request flow
 

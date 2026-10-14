@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { lockScreen } from '@/core/auth/lock'
 import { useAuth } from '@/core/auth/useAuth'
+import { LanguageSwitch } from '@/core/i18n/LanguageSwitch'
+import { roleLabel, useT } from '@/core/i18n/strings'
 import { initials } from '@/core/lib/format'
 import { useTheme } from '@/core/theme/useTheme'
 
 export function UserMenu() {
   const auth = useAuth()
   const { theme, toggle } = useTheme()
+  const t = useT()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -26,7 +29,7 @@ export function UserMenu() {
 
   if (auth.status !== 'authenticated') return null
   const u = auth.user
-  const roles = u.roles.map((r) => r.name).join(', ') || 'no role'
+  const roles = u.roles.map((r) => roleLabel(r.name)).join(t.locale === 'zh' ? '、' : ', ') || t('menu.noRole')
 
   return (
     <div className="menu-anchor" ref={ref}>
@@ -47,13 +50,14 @@ export function UserMenu() {
               <span>{roles}</span>
             </div>
           </div>
-          <Link to="/account" className="menu-item" role="menuitem"><UserRound size={16} /> Account settings</Link>
+          <Link to="/account" className="menu-item" role="menuitem"><UserRound size={16} /> {t('menu.account')}</Link>
           <button type="button" className="menu-item" role="menuitem" onClick={toggle}>
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {theme === 'dark' ? t('menu.light') : t('menu.dark')}
           </button>
-          <button type="button" className="menu-item" role="menuitem" onClick={lockScreen}><Lock size={16} /> Lock screen</button>
+          <div className="menu-lang"><LanguageSwitch /></div>
+          <button type="button" className="menu-item" role="menuitem" onClick={lockScreen}><Lock size={16} /> {t('menu.lock')}</button>
           <div className="menu-sep" />
-          <button type="button" className="menu-item danger" role="menuitem" onClick={() => auth.logout()}><LogOut size={16} /> Sign out</button>
+          <button type="button" className="menu-item danger" role="menuitem" onClick={() => auth.logout()}><LogOut size={16} /> {t('menu.signOut')}</button>
         </div>
       )}
     </div>

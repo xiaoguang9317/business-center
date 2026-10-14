@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useT } from '@/core/i18n/strings'
 import { cn } from '@/core/lib/cn'
 import { cleanCode, CODE_PLACEHOLDER, formatCode } from '@/modules/licensing/lib/code'
 
@@ -75,6 +76,7 @@ export function TagInput({ id, value, onChange, placeholder }: {
   onChange: (v: string[]) => void
   placeholder?: string
 }) {
+  const t = useT()
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -92,7 +94,7 @@ export function TagInput({ id, value, onChange, placeholder }: {
       {value.map((tag) => (
         <span key={tag} className="tag">
           {tag}
-          <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter((t) => t !== tag))}>
+          <button type="button" aria-label={t('tag.remove', { tag })} onClick={() => onChange(value.filter((v) => v !== tag))}>
             <X size={13} />
           </button>
         </span>

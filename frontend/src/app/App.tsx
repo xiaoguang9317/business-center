@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/core/theme/ThemeProvider'
 import { ToastProvider } from '@/core/toast/ToastProvider'
 import { MODULES } from '@/app/modules'
 import { router } from '@/app/router'
+import { useLocale } from '@/core/i18n/locale'
 import { ModulesContext } from '@/core/module'
 
 const queryClient = new QueryClient({
@@ -20,13 +21,15 @@ const queryClient = new QueryClient({
 })
 
 export function App() {
+  // re-mount the pages on a language switch so every text is re-read
+  const locale = useLocale()
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <AuthProvider>
             <ModulesContext.Provider value={MODULES}>
-              <RouterProvider router={router} />
+              <RouterProvider key={locale} router={router} />
             </ModulesContext.Provider>
           </AuthProvider>
         </ToastProvider>

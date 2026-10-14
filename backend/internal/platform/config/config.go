@@ -20,6 +20,10 @@ type Config struct {
 
 	AllowRegistration bool // self-service sign-up on the login page
 
+	// TrustProxy takes the client IP from X-Forwarded-For. Enable it only when
+	// the server is reachable solely through a proxy (e.g. Vercel rewrites).
+	TrustProxy bool
+
 	// AppURL is the address people open the UI at (used in emailed/copied links
 	// and OAuth redirects back to the UI).
 	AppURL string
@@ -68,6 +72,7 @@ func Load() Config {
 		SigningKeyFile: get("SIGNING_KEY_FILE", "data/ed25519.seed"),
 
 		AllowRegistration: get("ALLOW_REGISTRATION", "true") == "true",
+		TrustProxy:        get("TRUST_PROXY", "false") == "true",
 
 		AppURL:        strings.TrimRight(get("APP_URL", "http://localhost:8080"), "/"),
 		SecretKey:     os.Getenv("SECRET_KEY"),

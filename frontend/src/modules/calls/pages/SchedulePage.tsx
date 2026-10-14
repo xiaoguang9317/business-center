@@ -23,15 +23,11 @@ import { addDaysC, addMonthsC, civilOf, fmtC, keyC, parseC, startOfWeekC, tzAbbr
 import { useTzSettings } from '@/modules/calls/lib/tzSettings'
 import { P } from '@/modules/calls/permissions'
 import type { Interview, ScheduleEvent } from '@/modules/calls/types'
+import { useT } from '@/modules/calls/i18n'
+import { intlLocale } from '@/core/i18n/locale'
 
 type View = 'day' | 'week' | 'month' | 'year' | 'agenda'
-const VIEWS: { value: View; label: string }[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
-  { value: 'year', label: 'Year' },
-  { value: 'agenda', label: 'Agenda' },
-]
+const VIEWS: View[] = ['day', 'week', 'month', 'year', 'agenda']
 
 /** The civil days a view covers: [from, to). */
 function viewRange(view: View, anchor: Civil): [Civil, Civil] {
@@ -73,14 +69,16 @@ function rangeLabel(view: View, anchor: Civil, from: Civil, to: Civil) {
     case 'year':
       return String(anchor.y)
     default: {
+      // "Oct 5 – 11, 2026" / "2026年10月5日至11日"
       const last = addDaysC(to, -1)
-      const md = (c: Civil) => fmtC(c, { month: 'short', day: 'numeric' })
-      return `${md(from)} – ${from.m === last.m ? last.d : md(last)}, ${last.y}`
+      const utc = (c: Civil) => new Date(Date.UTC(c.y, c.m - 1, c.d, 12))
+      return new Intl.DateTimeFormat(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).formatRange(utc(from), utc(last))
     }
   }
 }
 
 export function SchedulePage() {
+  const t = useT()
   const can = useCan()
   const zones = useTzSettings()
   const tz = zones.primary
@@ -95,11 +93,11 @@ export function SchedulePage() {
 
   const today = civilOf(now, tz)
   const anchor = parseC(params.get('date')) ?? today
-  const view = VIEWS.some((v) => v.value === params.get('view')) ? (params.get('view') as View) : defaultView
+  const view = VIEWS.some((v) => v === params.get('view')) ? (params.get('view') as View) : defaultView
   const [from, to] = viewRange(view, anchor)
 
   const config = useQuery(configQuery)
-  const people = useQuery(connectionsQuery)
+  const people = useQuery({ ...connectionsQuery, select: (cs) => cs.filter((c) => c.calendar) })
   const hidden = (params.get('hide') ?? '').split(',').filter(Boolean)
   const shown = (people.data ?? []).filter((p) => !hidden.includes(p.id)).map((p) => p.id)
   const schedule = useQuery({
@@ -130,31 +128,31 @@ export function SchedulePage() {
   return (
     <>
       <PageHeader
-        title="Schedule"
-        subtitle="Everyone’s Google and Outlook calendars and your interviews, in one view."
-        actions={canManage && <Button variant="primary" onClick={() => setCreating(true)}><CalendarPlus size={15} /> New interview</Button>}
+        title={t('nav.schedule')}
+        subtitle={t('sched.subtitle')}
+        actions={canManage && <Button variant="primary" onClick={() => setCreating(true)}><CalendarPlus size={15} /> {t('common.newInterview')}</Button>}
       />
 
       <Card>
         <div className="sched-bar">
-          <Button size="sm" onClick={() => update({ date: null })}>Today</Button>
+          <Button size="sm" onClick={() => update({ date: null })}>{t('sched.today')}</Button>
           <div className="flex gap-1">
-            <Button size="sm" variant="ghost" icon aria-label="Previous" onClick={() => goto(step(view, anchor, -1))}><ChevronLeft size={16} /></Button>
-            <Button size="sm" variant="ghost" icon aria-label="Next" onClick={() => goto(step(view, anchor, 1))}><ChevronRight size={16} /></Button>
+            <Button size="sm" variant="ghost" icon aria-label={t('sched.prev')} onClick={() => goto(step(view, anchor, -1))}><ChevronLeft size={16} /></Button>
+            <Button size="sm" variant="ghost" icon aria-label={t('sched.next')} onClick={() => goto(step(view, anchor, 1))}><ChevronRight size={16} /></Button>
           </div>
           <span className="range">{rangeLabel(view, anchor, from, to)}</span>
           {schedule.isFetching && <span className="spinner h-4! w-4! text-muted" />}
           <span className="flex-1" />
-          <Button size="sm" onClick={() => setTzOpen(true)} title={`Time zones — primary: ${tz}`}>
+          <Button size="sm" onClick={() => setTzOpen(true)} title={t('sched.tzTitle', { tz })}>
             <Globe size={15} /> {tzAbbr(tz, now)}{zones.extra.length > 0 && <span className="text-muted">+{zones.extra.length}</span>}
           </Button>
-          <Segmented label="View" value={view} onChange={(v) => update({ view: v })} options={VIEWS} />
+          <Segmented label={t('sched.view')} value={view} onChange={(v) => update({ view: v })} options={VIEWS.map((v) => ({ value: v, label: t(`view.${v}`) }))} />
         </div>
 
         {zones.extra.length > 0 && <ZoneClocks zones={zones} />}
 
         {!!people.data?.length && (
-          <div className="sched-people" role="group" aria-label="Show calendars">
+          <div className="sched-people" role="group" aria-label={t('sched.showCalendars')}>
             {people.data.map((p) => (
               <button
                 key={p.id}
@@ -177,8 +175,8 @@ export function SchedulePage() {
           <div className="sync-warn">
             <AlertTriangle size={15} />
             <span>
-              Couldn’t load {errors.map((e) => e.person).join(', ')}’s calendar.{' '}
-              {can(P.Connections) && <Link to="/calls/calendars">Reconnect</Link>}
+              {t('sched.loadErr', { people: errors.map((e) => e.person).join(', ') })}{' '}
+              {can(P.Connections) && <Link to="/calls/calendars">{t('common.reconnect')}</Link>}
             </span>
           </div>
         )}
@@ -186,8 +184,8 @@ export function SchedulePage() {
           <div className="sync-warn text-text-2! bg-surface-2!">
             <Info size={15} />
             <span>
-              No calendar provider is set up yet — only interviews are shown.{' '}
-              {can(P.Connections) && <Link to="/calls/calendars">Set it up</Link>}
+              {t('sched.noProvider')}{' '}
+              {can(P.Settings) ? <Link to="/calls/integrations">{t('sched.setUp')}</Link> : can(P.Connections) && <Link to="/calls/calendars">{t('sched.setUp')}</Link>}
             </span>
           </div>
         )}

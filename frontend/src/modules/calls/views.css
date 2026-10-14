@@ -125,6 +125,10 @@
   .mail-side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); }
   .mail-boxes { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 12px 0; }
   .mail-boxes .person-chip[aria-pressed="false"] { opacity: .6; }
+  .mail-boxbar { display: flex; align-items: center; gap: 8px; margin: 10px 12px 0; padding: 4px 4px 4px 10px; border-radius: 9px; background: var(--surface-2); font-size: 12.5px; min-height: 34px; }
+  .mail-boxbar > svg { flex: none; }
+  .mail-search { padding: 10px 12px 12px; }
+  .mail-search p { margin: 6px 2px 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
   .mail-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--border); }
   .mail-item { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
   .mail-item:hover { background: var(--surface-2); }

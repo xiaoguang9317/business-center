@@ -1,14 +1,17 @@
 import { Link } from 'react-router'
-import { APP_NAME, BrandIcon } from '@/app/config'
+import { APP_NAME, brand } from '@/app/config'
+import { BrandIcon } from '@/app/BrandIcon'
 import { cn } from '@/core/lib/cn'
 
 export function Brand({ className, asLink = true }: { className?: string; asLink?: boolean }) {
+  const t = brand.useT()
   const inner = (
     <>
       <span className="brand-mark">
         <BrandIcon />
       </span>
-      {APP_NAME}
+      <span className="brand-name">{APP_NAME}</span>
+      <span className="brand-sub">{t('product')}</span>
     </>
   )
   return asLink ? (

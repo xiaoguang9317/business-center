@@ -67,10 +67,15 @@ func TestMicrosoftDefaultsToCommonTenant(t *testing.T) {
 	if !strings.Contains(m.oauth.Endpoint.AuthURL, "/common/oauth2/v2.0/authorize") {
 		t.Fatalf("auth url = %s", m.oauth.Endpoint.AuthURL)
 	}
-	u, _ := url.Parse(m.AuthCodeURL("s", "omar@contoso.com", true))
-	scope := u.Query().Get("scope")
-	if !strings.Contains(scope, "Calendars.Read") || !strings.Contains(scope, "offline_access") || strings.Contains(scope, "Mail.") {
-		t.Fatalf("scope = %q (calendar only, with offline access)", scope)
+	scope := func(want wants) string {
+		u, _ := url.Parse(m.AuthCodeURL("s", "omar@contoso.com", want))
+		return u.Query().Get("scope")
+	}
+	if s := scope(wants{Calendar: true}); !strings.Contains(s, "Calendars.Read") || !strings.Contains(s, "offline_access") || strings.Contains(s, "Mail.") {
+		t.Fatalf("scope = %q (calendar only, with offline access)", s)
+	}
+	if s := scope(wants{Mail: true}); !strings.Contains(s, "Mail.Read") || strings.Contains(s, "Calendars.") || !strings.Contains(s, "offline_access") {
+		t.Fatalf("scope = %q (mail only, with offline access)", s)
 	}
 }
 

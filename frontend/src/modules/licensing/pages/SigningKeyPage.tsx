@@ -4,14 +4,9 @@ import { PageHeader } from '@/core/layout/PageHeader'
 import { Button } from '@/ui/Button'
 import { Card, CardHeader, CodeBox, EmptyState, Skeleton } from '@/ui/display'
 import { publicKeyQuery } from '@/modules/licensing/api/keys'
+import { useT } from '@/modules/licensing/i18n'
 
-const STEPS = [
-  ['Claims', 'License id, product code, payload, customer, features, issue & expiry time and key id, serialized as JSON.'],
-  ['Ed25519 signature', 'The server signs the claims bytes with its private key → 64-byte signature.'],
-  ['Fingerprint', 'SHA-256(signature), first 10 bytes (80 bits).'],
-  ['License key', 'Encoded in Crockford base32 (no I, L, O, U) → 16 characters, grouped by 4.'],
-  ['Verification', "The server finds the license by key, checks the payload, verifies the signature with the public key, and confirms the key is that signature's fingerprint — then checks revocation and expiry."],
-]
+const STEPS = [1, 2, 3, 4, 5] as const
 
 function goSnippet(publicKey: string) {
   return `pub, _ := base64.StdEncoding.DecodeString("${publicKey}")
@@ -37,57 +32,57 @@ json.Unmarshal(msg, &c)
 
 export function SigningKeyPage() {
   const { data: k, error, refetch } = useQuery(publicKeyQuery)
+  const t = useT()
   const curl = `curl -X POST ${window.location.origin}/api/verify \\
   -H "Content-Type: application/json" \\
   -d '{"payload":"ABCD-1234-EFGH-5678","license_key":"XXXX-XXXX-XXXX-XXXX","product":"YOUR-CODE"}'`
 
   return (
     <>
-      <PageHeader title="Signing key" subtitle="The Ed25519 public key that verifies every license this server issues." />
+      <PageHeader title={t('nav.signingKey')} subtitle={t('sk.subtitle')} />
       {error && !k ? (
-        <Card><EmptyState icon={AlertTriangle} title="Could not load the public key" action={<Button onClick={() => refetch()}>Retry</Button>}>{error.message}</EmptyState></Card>
+        <Card><EmptyState icon={AlertTriangle} title={t('sk.loadError')} action={<Button onClick={() => refetch()}>{t('common.retry')}</Button>}>{error.message}</EmptyState></Card>
       ) : (
         <div className="keys">
           <Card>
             <CardHeader
-              title="Public key"
-              subtitle="Safe to embed in your application"
+              title={t('sk.publicKey')}
+              subtitle={t('sk.safe')}
               action={k && <span className="pill active"><Check />kid {k.kid}</span>}
             />
             <div className="card-body flex flex-col gap-4">
               {k ? (
                 <>
-                  <div><div className="section-title">Base64 (32 bytes)</div><CodeBox text={k.public_key} label="Public key" wrap /></div>
-                  <div><div className="section-title">Hex</div><CodeBox text={k.hex} label="Hex key" wrap /></div>
-                  <div><div className="section-title">PEM (SPKI)</div><CodeBox text={k.pem.trim()} label="PEM key" /></div>
+                  <div><div className="section-title">{t('sk.base64')}</div><CodeBox text={k.public_key} label={t('sk.publicKey')} wrap /></div>
+                  <div><div className="section-title">{t('sk.hex')}</div><CodeBox text={k.hex} label={t('sk.hexLabel')} wrap /></div>
+                  <div><div className="section-title">PEM (SPKI)</div><CodeBox text={k.pem.trim()} label={t('sk.pemLabel')} /></div>
                 </>
               ) : (
                 <><Skeleton className="h-10!" /><Skeleton className="h-10!" /><Skeleton className="h-20!" /></>
               )}
               <p className="text-[12.5px] text-muted">
-                The private key never leaves the server. It&apos;s loaded from <span className="mono">SIGNING_KEY</span> or{' '}
-                <span className="mono">SIGNING_KEY_FILE</span> — back it up.
+                {t.rich('sk.private', { c: (c) => <span className="mono">{c}</span> })}
               </p>
             </div>
           </Card>
 
           <Card>
-            <CardHeader title="How a key is made" subtitle="From claims to XXXX-XXXX-XXXX-XXXX" />
+            <CardHeader title={t('sk.howTitle')} subtitle={t('sk.howSubtitle')} />
             <div className="card-body flow">
-              {STEPS.map(([title, text], i) => (
-                <div key={title} className="step">
-                  <span className="num">{i + 1}</span>
-                  <div><b>{title}</b><p>{text}</p></div>
+              {STEPS.map((n) => (
+                <div key={n} className="step">
+                  <span className="num">{n}</span>
+                  <div><b>{t(`sk.step${n}.title`)}</b><p>{t(`sk.step${n}.text`)}</p></div>
                 </div>
               ))}
             </div>
           </Card>
 
           <Card className="col-span-full">
-            <CardHeader title="Integrate" subtitle="Online check via the API, or offline with the activation token" />
+            <CardHeader title={t('sk.integrate')} subtitle={t('sk.integrateSubtitle')} />
             <div className="card-body keys pt-4!">
-              <div><div className="section-title">Online — public verify endpoint</div><CodeBox text={curl} label="curl command" /></div>
-              <div><div className="section-title">Offline — Go</div><CodeBox text={goSnippet(k?.public_key ?? '<public key>')} label="Go snippet" /></div>
+              <div><div className="section-title">{t('sk.online')}</div><CodeBox text={curl} label={t('sk.curlLabel')} /></div>
+              <div><div className="section-title">{t('sk.offline')}</div><CodeBox text={goSnippet(k?.public_key ?? '<public key>')} label={t('sk.goLabel')} /></div>
             </div>
           </Card>
         </div>

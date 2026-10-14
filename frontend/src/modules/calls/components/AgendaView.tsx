@@ -5,14 +5,16 @@ import { eventsByDay } from '@/modules/calls/lib/group'
 import { personColor } from '@/modules/calls/lib/people'
 import { addDaysC, civilOf, fmtC, keyC, sameC, timeIn, type Civil } from '@/modules/calls/lib/tz'
 import type { ScheduleEvent } from '@/modules/calls/types'
+import { useT } from '@/modules/calls/i18n'
 import { InterviewStatusPill } from './bits'
 
 /** Day-by-day list in the primary zone; the default on small screens. */
 export function AgendaView({ days, tz, events, onSelect }: { days: Civil[]; tz: string; events: ScheduleEvent[]; onSelect: (ev: ScheduleEvent) => void }) {
+  const t = useT()
   const [today] = useState(() => civilOf(new Date(), tz))
   const byDay = eventsByDay(events, tz, days[0], addDaysC(days[days.length - 1], 1))
   const groups = days.map((d) => ({ day: d, items: byDay.get(keyC(d)) ?? [] })).filter((g) => g.items.length)
-  if (!groups.length) return <div className="agenda-empty">Nothing scheduled in this range.</div>
+  if (!groups.length) return <div className="agenda-empty">{t('agenda.empty')}</div>
 
   return (
     <div className="agenda">
@@ -25,7 +27,7 @@ export function AgendaView({ days, tz, events, onSelect }: { days: Civil[]; tz: 
           <div className="agenda-items">
             {items.map((ev) => (
               <div key={ev.id} className={cn('agenda-item', ev.kind)} style={{ '--c': personColor(ev.color) } as CSSProperties} onClick={() => onSelect(ev)}>
-                <div className="t">{ev.all_day ? 'All day' : `${timeIn(new Date(ev.start), tz)} – ${timeIn(new Date(ev.end), tz)}`}</div>
+                <div className="t">{ev.all_day ? t('common.allDay') : `${timeIn(new Date(ev.start), tz)} – ${timeIn(new Date(ev.end), tz)}`}</div>
                 <div className="w">
                   <b>{ev.kind === 'interview' && <Phone size={13} />}{ev.title}</b>
                   <span>{[ev.person, ev.location].filter(Boolean).join(' · ') || '—'}</span>

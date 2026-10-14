@@ -10,17 +10,19 @@ import { Card, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
 import { interviewsQuery, type InterviewFilters } from '@/modules/calls/api'
 import { InterviewStatusPill, PersonName } from '@/modules/calls/components/bits'
-import { STATUS_LABELS } from '@/modules/calls/lib/status'
+import { STATUSES, statusLabel } from '@/modules/calls/lib/status'
+import { useT } from '@/modules/calls/i18n'
 import { InterviewForm } from '@/modules/calls/components/InterviewForm'
 import { fromNow } from '@/modules/calls/lib/dates'
 import { fmtIn, timeIn, tzAbbr } from '@/modules/calls/lib/tz'
 import { useTzSettings } from '@/modules/calls/lib/tzSettings'
 import { P } from '@/modules/calls/permissions'
-import type { Interview, InterviewStatus } from '@/modules/calls/types'
+import type { Interview } from '@/modules/calls/types'
 
 type When = 'upcoming' | 'past' | 'all'
 
 export function InterviewsPage() {
+  const t = useT()
   const can = useCan()
   const [params, setParams] = useSearchParams()
   const [creating, setCreating] = useSearchFlag('new')
@@ -52,9 +54,9 @@ export function InterviewsPage() {
   return (
     <>
       <PageHeader
-        title="Interviews"
-        subtitle="Interviews you’ve scheduled, with who runs them and how they went."
-        actions={can(P.Manage) && <Button variant="primary" onClick={() => setCreating(true)}><CalendarPlus size={15} /> New interview</Button>}
+        title={t('nav.interviews')}
+        subtitle={t('iv.subtitle')}
+        actions={can(P.Manage) && <Button variant="primary" onClick={() => setCreating(true)}><CalendarPlus size={15} /> {t('common.newInterview')}</Button>}
       />
       <Card>
         <div className="toolbar">
@@ -64,37 +66,37 @@ export function InterviewsPage() {
               id="search"
               className="input"
               type="search"
-              placeholder="Search candidate, interviewer or title…   ( / )"
+              placeholder={t('iv.searchPh')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && set('q', search.trim())}
               onBlur={() => set('q', search.trim())}
             />
           </div>
-          <Segmented label="When" value={when} onChange={(v) => set('when', v === 'upcoming' ? '' : v)} options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'past', label: 'Past' }, { value: 'all', label: 'All' }]} />
-          <select className="select" aria-label="Status" value={status} onChange={(e) => set('status', e.target.value)}>
-            <option value="">Any status</option>
-            {(Object.keys(STATUS_LABELS) as InterviewStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+          <Segmented label={t('iv.when')} value={when} onChange={(v) => set('when', v === 'upcoming' ? '' : v)} options={[{ value: 'upcoming', label: t('iv.upcoming') }, { value: 'past', label: t('iv.past') }, { value: 'all', label: t('common.all') }]} />
+          <select className="select" aria-label={t('common.status')} value={status} onChange={(e) => set('status', e.target.value)}>
+            <option value="">{t('iv.anyStatus')}</option>
+            {STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
           </select>
         </div>
 
         {list.error && !list.data ? (
-          <EmptyState icon={AlertTriangle} title="Could not load interviews" action={<Button onClick={() => list.refetch()}>Retry</Button>}>{list.error.message}</EmptyState>
+          <EmptyState icon={AlertTriangle} title={t('iv.loadFailed')} action={<Button onClick={() => list.refetch()}>{t('common.retry')}</Button>}>{list.error.message}</EmptyState>
         ) : !rows ? (
           <div className="p-4">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="my-3.5" />)}</div>
         ) : !rows.length ? (
           <EmptyState
             icon={PhoneCall}
-            title={when === 'upcoming' ? 'No upcoming interviews' : 'No interviews found'}
-            action={can(P.Manage) && <Button variant="primary" onClick={() => setCreating(true)}><CalendarPlus size={15} /> Schedule one</Button>}
+            title={when === 'upcoming' ? t('iv.noUpcoming') : t('iv.noneFound')}
+            action={can(P.Manage) && <Button variant="primary" onClick={() => setCreating(true)}><CalendarPlus size={15} /> {t('iv.scheduleOne')}</Button>}
           >
-            {when === 'upcoming' ? 'Interviews you schedule appear here and on the team schedule.' : 'Try a different filter.'}
+            {when === 'upcoming' ? t('iv.emptyUpcoming') : t('iv.tryFilter')}
           </EmptyState>
         ) : (
           <div className="table-wrap">
             <table className="t">
               <thead>
-                <tr><th>When <span className="font-normal normal-case tracking-normal">({tzAbbr(tz, now)})</span></th><th>Candidate</th><th>Interviewer</th><th>Location</th><th>Status</th></tr>
+                <tr><th>{t('iv.when')} <span className="font-normal normal-case tracking-normal">({tzAbbr(tz, now)})</span></th><th>{t('common.candidate')}</th><th>{t('common.interviewer')}</th><th>{t('common.location')}</th><th>{t('common.status')}</th></tr>
               </thead>
               <tbody>
                 {rows.map((iv) => {

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, setUnauthorizedHandler, tokenStore } from '@/core/api/client'
+import { t } from '@/core/i18n/strings'
 import { clearLock } from './lock'
 import type { PermissionKey } from '@/core/auth/permissions'
 import type { LoginResponse, User } from '@/core/auth/types'
@@ -33,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Any 401 on an authenticated call ends the session.
   useEffect(() => {
-    setUnauthorizedHandler(() => logout('Your session ended — please sign in again.'))
+    setUnauthorizedHandler(() => logout(t('session.ended')))
     return () => setUnauthorizedHandler(null)
   }, [logout])
 
