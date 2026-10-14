@@ -54,6 +54,18 @@ go build -o server.exe ./cmd/server
 
 You can also run everything with Docker: `docker compose up --build`.
 
+### Backend on Vercel
+
+Vercel runs the Go server from `backend/cmd/server` (Root Directory **`backend`**, framework preset **Go**). Its disk is read-only and not kept, so:
+
+1. **Database:** use a hosted PostgreSQL (e.g. Neon from the Vercel Marketplace) and set `DATABASE_URL` (with `sslmode=require`). Migrations run on start.
+2. **Keys as environment variables** — the server refuses to start on Vercel without them:
+   - `SECRET_KEY` = the contents of `backend/data/secret.key` (encrypts stored tokens, IMAP logins and integration settings)
+   - `SIGNING_KEY` = the contents of `backend/data/ed25519.seed` (signs licenses — keep the same one or issued keys stop verifying)
+   - `JWT_SECRET` = any long random string
+3. `APP_URL` = the address people open (the frontend project's URL), `TRUST_PROXY=true`, and `ADMIN_PASSWORD` if the database is new.
+4. The server listens on `$PORT` automatically. `backend/web/dist` only holds `.gitkeep` in git, so this deployment serves the API; the UI comes from the frontend project below.
+
 ### Frontend on Vercel, backend elsewhere
 
 Vercel serves the React app; the Go server and PostgreSQL run on a host that keeps a process running (Render, Railway, Fly.io, a VPS).

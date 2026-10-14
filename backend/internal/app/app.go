@@ -11,8 +11,11 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"businesscenter/internal/modules/calls"
@@ -41,6 +44,18 @@ func Run(ctx context.Context, cfg config.Config) error {
 		return err
 	}
 
+	if config.Serverless() {
+		var missing []string
+		for name, v := range map[string]string{"JWT_SECRET": cfg.JWTSecret, "SECRET_KEY": cfg.SecretKey, "SIGNING_KEY": cfg.SigningKey} {
+			if v == "" {
+				missing = append(missing, name)
+			}
+		}
+		if len(missing) > 0 {
+			slices.Sort(missing)
+			return fmt.Errorf("on Vercel the keys must come from environment variables (the disk is read-only and not kept); set %s — see README \"Backend on Vercel\"", strings.Join(missing, ", "))
+		}
+	}
 	if cfg.JWTSecret == "" {
 		b := make([]byte, 32)
 		rand.Read(b)

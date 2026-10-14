@@ -55,6 +55,22 @@ type GoogleConfig struct {
 	AuthURL, TokenURL, APIURL, UserInfoURL, RevokeURL string
 }
 
+// listenAddr is ADDR, else :$PORT (Vercel, Render, Fly…), else :8080.
+func listenAddr() string {
+	if a := os.Getenv("ADDR"); a != "" {
+		return a
+	}
+	if p := os.Getenv("PORT"); p != "" {
+		return ":" + p
+	}
+	return ":8080"
+}
+
+// Serverless reports whether we run on a platform with a read-only,
+// throw-away disk and several instances (Vercel), where keys can't be
+// generated and saved on first start.
+func Serverless() bool { return os.Getenv("VERCEL") != "" }
+
 func Load() Config {
 	loadDotEnv(".env")
 	ttl, err := time.ParseDuration(get("JWT_TTL", "12h"))
@@ -62,7 +78,7 @@ func Load() Config {
 		ttl = 12 * time.Hour
 	}
 	c := Config{
-		Addr:           get("ADDR", ":8080"),
+		Addr:           listenAddr(),
 		DatabaseURL:    get("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/license_key?sslmode=disable"),
 		JWTSecret:      os.Getenv("JWT_SECRET"),
 		JWTTTL:         ttl,
