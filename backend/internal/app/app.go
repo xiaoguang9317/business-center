@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -33,29 +34,45 @@ import (
 	"businesscenter/web"
 )
 
+// StartupError is a failure before the server could start. Public is safe
+// to show to visitors (it never contains secrets); Err has the details.
+type StartupError struct {
+	Public string
+	Err    error
+}
+
+func (e *StartupError) Error() string {
+	if e.Err != nil {
+		return e.Public + " (" + e.Err.Error() + ")"
+	}
+	return e.Public
+}
+
+func (e *StartupError) Unwrap() error { return e.Err }
+
 // Run starts the server and blocks until ctx is cancelled.
 func Run(ctx context.Context, cfg config.Config) error {
-	db, err := database.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return err
-	}
-	defer db.Close()
-	if err := database.Migrate(ctx, db, migrations.FS); err != nil {
-		return err
-	}
-
 	if config.Serverless() {
 		var missing []string
-		for name, v := range map[string]string{"JWT_SECRET": cfg.JWTSecret, "SECRET_KEY": cfg.SecretKey, "SIGNING_KEY": cfg.SigningKey} {
+		for name, v := range map[string]string{"JWT_SECRET": cfg.JWTSecret, "SECRET_KEY": cfg.SecretKey, "SIGNING_KEY": cfg.SigningKey, "DATABASE_URL": os.Getenv("DATABASE_URL")} {
 			if v == "" {
 				missing = append(missing, name)
 			}
 		}
 		if len(missing) > 0 {
 			slices.Sort(missing)
-			return fmt.Errorf("on Vercel the keys must come from environment variables (the disk is read-only and not kept); set %s — see README \"Backend on Vercel\"", strings.Join(missing, ", "))
+			return &StartupError{Public: fmt.Sprintf("Missing environment variables: %s. On Vercel the keys must come from environment variables (the disk is read-only and not kept) — add them in Project → Settings → Environment Variables, then redeploy.", strings.Join(missing, ", "))}
 		}
 	}
+	db, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return &StartupError{Public: "Can't connect to the database — check DATABASE_URL (host, password, and ?sslmode=require for Neon).", Err: err}
+	}
+	defer db.Close()
+	if err := database.Migrate(ctx, db, migrations.FS); err != nil {
+		return &StartupError{Public: "Updating the database failed — see the server logs.", Err: err}
+	}
+
 	if cfg.JWTSecret == "" {
 		b := make([]byte, 32)
 		rand.Read(b)
