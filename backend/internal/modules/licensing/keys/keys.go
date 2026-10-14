@@ -22,6 +22,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"businesscenter/internal/platform/security"
 )
 
 // Crockford base32: no I, L, O, U, so codes are easy to read aloud and type.
@@ -60,9 +62,9 @@ func LoadOrCreateSigner(seedB64, path string) (*Signer, bool, error) {
 	var seed []byte
 	switch {
 	case seedB64 != "":
-		b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(seedB64))
+		b, err := security.DecodeKey("SIGNING_KEY", seedB64, ed25519.SeedSize)
 		if err != nil {
-			return nil, false, fmt.Errorf("SIGNING_KEY: %w", err)
+			return nil, false, err
 		}
 		seed = b
 	default:
