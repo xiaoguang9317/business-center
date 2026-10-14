@@ -1,6 +1,5 @@
 // Package app is the composition root: it builds the platform services,
 // constructs every module and serves them over HTTP.
-
 // To add a module: create internal/modules/<name> with a Module type
 // (Name + Routes) and a Permissions list, then add it to the catalog and
 // the modules slice below.
