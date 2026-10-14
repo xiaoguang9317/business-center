@@ -30,9 +30,13 @@ func main() {
 	slog.Error("fatal", "err", err)
 	// On Vercel a crash only shows "FUNCTION_INVOCATION_FAILED"; explain the
 	// problem in the browser instead (the public message holds no secrets).
-	var se *app.StartupError
-	if config.Serverless() && errors.As(err, &se) {
-		serveStartupError(ctx, cfg.Addr, se.Public)
+	if config.Serverless() {
+		msg := "Startup failed: " + err.Error()
+		var se *app.StartupError
+		if errors.As(err, &se) {
+			msg = se.Public // database errors: details stay in the logs
+		}
+		serveStartupError(ctx, cfg.Addr, msg)
 		return
 	}
 	os.Exit(1)
