@@ -194,7 +194,8 @@ function StarCanvas() {
  * The cursor in the night sky, kept quiet: a soft moonlight aura behind the
  * pointer and a thin ring that trails it. Over anything clickable the ring
  * opens up in the accent color; over a text field it steps aside; a press
- * tightens it and a click leaves one faint ripple. Mouse/pen only, not with
+ * tightens it and a click leaves one faint ripple. Now and then, as it
+ * moves, the pointer sheds one tiny twinkling star; at rest the ring breathes. Mouse/pen only, not with
  * reduced motion; the loop sleeps once everything has caught up.
  * (The pointer images themselves are CSS: --cursor-default / --cursor-pointer.)
  */
@@ -210,6 +211,7 @@ function CursorAura() {
     const auraAt = { x: -200, y: -200 }
     let mode: 'idle' | 'link' | 'text' = 'idle'
     let down = false, raf = 0
+    let travelled = 0, lastStar = 0, px = -1, py = -1, restTimer = 0
 
     const modeOf = (el: Element | null): typeof mode => {
       if (!(el instanceof Element)) return 'idle'
@@ -244,6 +246,26 @@ function CursorAura() {
         ringAt.x = auraAt.x = to.x
         ringAt.y = auraAt.y = to.y
       }
+      // one tiny star every ~90px of travel, never more than one per 140ms
+      if (px >= 0) travelled += Math.hypot(to.x - px, to.y - py)
+      px = to.x
+      py = to.y
+      const now = performance.now()
+      if (travelled > 90 && now - lastStar > 140) {
+        travelled = 0
+        lastStar = now
+        const star = document.createElement('i')
+        star.className = 'ns-twinkle'
+        star.style.left = `${to.x + (Math.random() - 0.5) * 18}px`
+        star.style.top = `${to.y + (Math.random() - 0.5) * 18}px`
+        star.style.setProperty('--tw-rot', `${Math.round(Math.random() * 90)}deg`)
+        a.parentElement?.appendChild(star)
+        star.addEventListener('animationend', () => star.remove(), { once: true })
+      }
+      // the ring breathes once the pointer has rested a moment
+      r.dataset.rest = 'false'
+      clearTimeout(restTimer)
+      restTimer = window.setTimeout(() => { r.dataset.rest = 'true' }, 900)
       const m = modeOf(e.target as Element)
       if (m !== mode || r.style.opacity === '0') { mode = m; paint() }
       wake()
@@ -259,7 +281,7 @@ function CursorAura() {
       ripple.addEventListener('animationend', () => ripple.remove(), { once: true })
     }
     const onUp = () => { down = false; paint() }
-    const onLeave = () => { to.in = false; paint() }
+    const onLeave = () => { to.in = false; px = py = -1; paint() }
 
     window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('pointerdown', onDown, { passive: true })
@@ -268,6 +290,7 @@ function CursorAura() {
     paint()
     return () => {
       cancelAnimationFrame(raf)
+      clearTimeout(restTimer)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointerup', onUp)
