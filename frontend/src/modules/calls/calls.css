@@ -123,8 +123,7 @@
   .imap-server { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 1.2fr); gap: 10px; }
   .addbox-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   /* the add-mailbox dialog is wider and scrolls inside when the IMAP form is long */
-  .modal:has(.addbox-kinds) { width: min(580px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
-  .modal:has(.addbox-kinds) .modal-body { min-height: 0; overflow-y: auto; }
+  .modal:has(.addbox-kinds) { width: min(580px, 100%); }
 
   /* ---------- public connect pages ---------- */
   .connect-page { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 64px 16px 24px; background: var(--bg-grad), var(--bg); }
