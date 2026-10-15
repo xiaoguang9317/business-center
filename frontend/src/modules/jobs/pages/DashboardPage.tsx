@@ -138,7 +138,7 @@ export function DashboardPage() {
             title={t('funnel.title')}
             subtitle={t('funnel.subtitle', { n: days })}
             action={
-              s && s.series.length > 1 && (
+              s && (
                 <select className="select jfunnel-profile" aria-label={t('filter.profile')} value={pipeProfile} onChange={(e) => setPipeProfile(e.target.value)}>
                   <option value="">{t('filter.allProfiles')}</option>
                   {s.series.map((x) => <option key={x.profile_id} value={x.profile_id}>{x.full_name}</option>)}
