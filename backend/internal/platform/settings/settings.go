@@ -64,3 +64,24 @@ func (s *Store) Delete(ctx context.Context, key string) error {
 	_, err := s.db.Exec(ctx, `DELETE FROM app_settings WHERE key = $1`, key)
 	return err
 }
+
+// Versions returns when each of the given groups was last saved (missing
+// groups are absent). Cheap enough to poll, so several server instances
+// notice each other's changes.
+func (s *Store) Versions(ctx context.Context, keys ...string) (map[string]time.Time, error) {
+	rows, err := s.db.Query(ctx, `SELECT key, updated_at FROM app_settings WHERE key = ANY($1)`, keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]time.Time{}
+	for rows.Next() {
+		var k string
+		var t time.Time
+		if err := rows.Scan(&k, &t); err != nil {
+			return nil, err
+		}
+		out[k] = t
+	}
+	return out, rows.Err()
+}

@@ -41,6 +41,59 @@ func settingsKey(id string) string {
 	return settingsGoogle
 }
 
+// settingsCheckEvery is how often an instance looks for settings saved by another one.
+const settingsCheckEvery = 15 * time.Second
+
+// fresh makes sure the providers match the saved settings before h runs.
+func (m *Module) fresh(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		m.refreshIfChanged(r.Context())
+		h(w, r)
+	}
+}
+
+// refreshIfChanged reloads the providers when the saved settings changed
+// since this instance last loaded them (checked at most every 15 s).
+func (m *Module) refreshIfChanged(ctx context.Context) {
+	if m.settings == nil {
+		return
+	}
+	m.freshMu.Lock()
+	defer m.freshMu.Unlock()
+	if time.Since(m.checkedAt) < settingsCheckEvery {
+		return
+	}
+	v, err := m.settings.Versions(ctx, settingsGoogle, settingsMicrosoft)
+	if err != nil {
+		slog.Warn("check integration settings", "err", err)
+		return
+	}
+	m.checkedAt = time.Now()
+	m.mu.RLock()
+	same := sameVersions(v, m.versions)
+	m.mu.RUnlock()
+	if same {
+		return
+	}
+	if err := m.reload(ctx); err != nil {
+		slog.Error("reload integrations", "err", err)
+		return
+	}
+	slog.Info("integration settings reloaded (changed elsewhere)")
+}
+
+func sameVersions(a, b map[string]time.Time) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, t := range a {
+		if u, ok := b[k]; !ok || !u.Equal(t) {
+			return false
+		}
+	}
+	return true
+}
+
 // reload builds the providers from the saved settings (or .env) and drops
 // cached tokens, which belong to the previous client.
 func (m *Module) reload(ctx context.Context) error {
@@ -73,9 +126,13 @@ func (m *Module) reload(ctx context.Context) error {
 		}
 	}
 
+	var versions map[string]time.Time
+	if m.settings != nil {
+		versions, _ = m.settings.Versions(ctx, settingsGoogle, settingsMicrosoft)
+	}
 	g, ms := newGoogle(gcfg), newMicrosoft(mcfg)
 	m.mu.Lock()
-	m.google, m.microsoft, m.sources, m.tokens = g, ms, sources, newTokens()
+	m.google, m.microsoft, m.sources, m.tokens, m.versions = g, ms, sources, newTokens(), versions
 	m.mu.Unlock()
 	return nil
 }

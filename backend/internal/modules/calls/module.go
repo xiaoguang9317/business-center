@@ -66,6 +66,13 @@ type Module struct {
 	microsoft *microsoft
 	sources   map[string]oauthSource
 	tokens    *tokens
+
+	versions map[string]time.Time // saved-settings timestamps this config was built from
+
+	// on Vercel several instances run at once: each re-checks the saved
+	// settings now and then so a change made on one reaches all of them
+	freshMu   sync.Mutex
+	checkedAt time.Time
 }
 
 func New(ctx context.Context, db *database.DB, opt Options) (*Module, error) {
@@ -143,36 +150,36 @@ func (m *Module) anyProvider() bool {
 
 func (m *Module) Routes(r *httpx.Router) {
 	// public: the connect page, the OAuth round trips and IMAP sign-in from an invite
-	r.Public("GET /api/calls/connect/{token}", m.inviteInfo)
-	r.Public("POST /api/calls/connect/{token}/imap", m.inviteIMAP)
-	r.Public("GET /api/calls/oauth/start", m.oauthStart)
-	r.Public("GET /api/calls/oauth/callback", m.oauthCallback("google"))
-	r.Public("GET /api/calls/oauth/microsoft/callback", m.oauthCallback("microsoft"))
+	r.Public("GET /api/calls/connect/{token}", m.fresh(m.inviteInfo))
+	r.Public("POST /api/calls/connect/{token}/imap", m.fresh(m.inviteIMAP))
+	r.Public("GET /api/calls/oauth/start", m.fresh(m.oauthStart))
+	r.Public("GET /api/calls/oauth/callback", m.fresh(m.oauthCallback("google")))
+	r.Public("GET /api/calls/oauth/microsoft/callback", m.fresh(m.oauthCallback("microsoft")))
 
-	r.Private("GET /api/calls/config", m.config, PermView, PermConnections, PermMail, PermSettings)
-	r.Private("GET /api/calls/stats", m.stats, PermView)
-	r.Private("GET /api/calls/schedule", m.schedule, PermView)
-	r.Private("GET /api/calls/conflicts", m.conflicts, PermView)
+	r.Private("GET /api/calls/config", m.fresh(m.config), PermView, PermConnections, PermMail, PermSettings)
+	r.Private("GET /api/calls/stats", m.fresh(m.stats), PermView)
+	r.Private("GET /api/calls/schedule", m.fresh(m.schedule), PermView)
+	r.Private("GET /api/calls/conflicts", m.fresh(m.conflicts), PermView)
 
-	r.Private("GET /api/calls/settings", m.getSettings, PermSettings)
-	r.Private("PUT /api/calls/settings/{provider}", m.saveSettings, PermSettings)
-	r.Private("DELETE /api/calls/settings/{provider}", m.deleteSettings, PermSettings)
+	r.Private("GET /api/calls/settings", m.fresh(m.getSettings), PermSettings)
+	r.Private("PUT /api/calls/settings/{provider}", m.fresh(m.saveSettings), PermSettings)
+	r.Private("DELETE /api/calls/settings/{provider}", m.fresh(m.deleteSettings), PermSettings)
 
-	r.Private("GET /api/calls/connections", m.listConnections, PermView, PermManage, PermConnections, PermMail)
-	r.Private("POST /api/calls/connections/self", m.connectSelf, PermConnections)
-	r.Private("POST /api/calls/connections/imap", m.addIMAP, PermConnections)
-	r.Private("PATCH /api/calls/connections/{id}", m.updateConnection, PermConnections)
-	r.Private("DELETE /api/calls/connections/{id}", m.deleteConnection, PermConnections)
-	r.Private("GET /api/calls/invites", m.listInvites, PermConnections)
-	r.Private("POST /api/calls/invites", m.createInvite, PermConnections)
-	r.Private("DELETE /api/calls/invites/{id}", m.deleteInvite, PermConnections)
+	r.Private("GET /api/calls/connections", m.fresh(m.listConnections), PermView, PermManage, PermConnections, PermMail)
+	r.Private("POST /api/calls/connections/self", m.fresh(m.connectSelf), PermConnections)
+	r.Private("POST /api/calls/connections/imap", m.fresh(m.addIMAP), PermConnections)
+	r.Private("PATCH /api/calls/connections/{id}", m.fresh(m.updateConnection), PermConnections)
+	r.Private("DELETE /api/calls/connections/{id}", m.fresh(m.deleteConnection), PermConnections)
+	r.Private("GET /api/calls/invites", m.fresh(m.listInvites), PermConnections)
+	r.Private("POST /api/calls/invites", m.fresh(m.createInvite), PermConnections)
+	r.Private("DELETE /api/calls/invites/{id}", m.fresh(m.deleteInvite), PermConnections)
 
-	r.Private("GET /api/calls/connections/{id}/mail", m.listMail, PermMail)
-	r.Private("GET /api/calls/connections/{id}/mail/{msg}", m.getMail, PermMail)
+	r.Private("GET /api/calls/connections/{id}/mail", m.fresh(m.listMail), PermMail)
+	r.Private("GET /api/calls/connections/{id}/mail/{msg}", m.fresh(m.getMail), PermMail)
 
-	r.Private("GET /api/calls/interviews", m.listInterviews, PermView)
-	r.Private("POST /api/calls/interviews", m.createInterview, PermManage)
-	r.Private("GET /api/calls/interviews/{id}", m.getInterview, PermView)
-	r.Private("PATCH /api/calls/interviews/{id}", m.updateInterview, PermManage)
-	r.Private("DELETE /api/calls/interviews/{id}", m.deleteInterview, PermManage)
+	r.Private("GET /api/calls/interviews", m.fresh(m.listInterviews), PermView)
+	r.Private("POST /api/calls/interviews", m.fresh(m.createInterview), PermManage)
+	r.Private("GET /api/calls/interviews/{id}", m.fresh(m.getInterview), PermView)
+	r.Private("PATCH /api/calls/interviews/{id}", m.fresh(m.updateInterview), PermManage)
+	r.Private("DELETE /api/calls/interviews/{id}", m.fresh(m.deleteInterview), PermManage)
 }
