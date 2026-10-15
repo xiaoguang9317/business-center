@@ -69,6 +69,56 @@ export function CodeInput({ value, onValueChange, invalid, xl, className, ref: o
   )
 }
 
+type OtpInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  value: string
+  onValueChange: (v: string) => void
+  /** submit the surrounding form as soon as all six digits are in (default true) */
+  autoSubmit?: boolean
+  ref?: Ref<HTMLInputElement>
+}
+
+/** 6-digit authenticator code: digits only (pasted spaces are dropped); submits its form once complete. */
+export function OtpInput({ value, onValueChange, autoSubmit = true, className, ...rest }: OtpInputProps) {
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      pattern="[0-9]*"
+      placeholder="000000"
+      spellCheck={false}
+      {...rest}
+      className={cn('input otp', className)}
+      value={value}
+      onChange={(e) => {
+        const next = e.target.value.replace(/\D/g, '').slice(0, 6)
+        onValueChange(next)
+        if (autoSubmit && next.length === 6 && next !== value) {
+          const form = e.target.form
+          // after React has re-rendered with the new value, so the submit handler sees it
+          setTimeout(() => form?.requestSubmit())
+        }
+      }}
+    />
+  )
+}
+
+/** Recovery code (e.g. k7m2-9xq4-hp3d) or any other free-form one-time code. */
+export function RecoveryCodeInput({ className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
+  return (
+    <input
+      type="text"
+      placeholder="xxxx-xxxx-xxxx"
+      autoComplete="off"
+      autoCapitalize="none"
+      spellCheck={false}
+      maxLength={40}
+      {...rest}
+      className={cn('input mono', className)}
+    />
+  )
+}
+
 /** Chip input: Enter or comma adds, Backspace on empty removes the last. */
 export function TagInput({ id, value, onChange, placeholder }: {
   id?: string

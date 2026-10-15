@@ -4,7 +4,7 @@ import { api, setUnauthorizedHandler, tokenStore } from '@/core/api/client'
 import { t } from '@/core/i18n/strings'
 import { clearLock } from './lock'
 import type { PermissionKey } from '@/core/auth/permissions'
-import type { LoginResponse, User } from '@/core/auth/types'
+import type { LoginResponse, LoginResult, TwoFactorChallenge, User } from '@/core/auth/types'
 import { AuthContext, type AuthState, type RegisterInput } from '@/core/auth/useAuth'
 
 // How often the signed-in user (roles, permissions, active flag) is refreshed,
@@ -13,7 +13,7 @@ const REFRESH_MS = 60_000
 
 /** Fills in fields an older or different server may omit, so the UI never crashes on them. */
 function normalize(u: User): User {
-  return { ...u, roles: u.roles ?? [], permissions: u.permissions ?? [], is_admin: !!u.is_admin, active: u.active ?? true }
+  return { ...u, roles: u.roles ?? [], permissions: u.permissions ?? [], is_admin: !!u.is_admin, active: u.active ?? true, two_factor: !!u.two_factor }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -69,9 +69,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = useCallback(
-    async (username: string, password: string) => {
-      setSession(await api<LoginResponse>('/api/auth/login', { method: 'POST', body: { username, password } }))
+    async (username: string, password: string): Promise<LoginResult> => {
+      const res = await api<LoginResponse | TwoFactorChallenge>('/api/auth/login', { method: 'POST', body: { username, password } })
+      if ('two_factor_required' in res) return { status: 'two-factor', ticket: res.ticket }
+      setSession(res)
       clearLock() // a successful sign-in (also from the lock screen) unlocks
+      return { status: 'signed-in' }
+    },
+    [setSession],
+  )
+
+  const loginWith2FA = useCallback(
+    async (ticket: string, code: string) => {
+      setSession(await api<LoginResponse>('/api/auth/login/2fa', { method: 'POST', body: { ticket, code } }))
+      clearLock()
     },
     [setSession],
   )
@@ -91,8 +102,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const can = useCallback((...want: PermissionKey[]) => !!perms && want.some((p) => perms.includes(p)), [perms])
 
   const value = useMemo(
-    () => ({ ...state, login, register, logout, setSession, setUser, can }),
-    [state, login, register, logout, setSession, setUser, can],
+    () => ({ ...state, login, loginWith2FA, register, logout, setSession, setUser, can }),
+    [state, login, loginWith2FA, register, logout, setSession, setUser, can],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

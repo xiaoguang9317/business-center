@@ -4,6 +4,7 @@
 package identity
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -31,6 +32,10 @@ var Permissions = []authz.Permission{
 type Options struct {
 	// AllowRegistration enables self-service sign-up (new accounts get the "user" role).
 	AllowRegistration bool
+	// Sealer encrypts two-factor secrets at rest.
+	Sealer *security.Sealer
+	// Issuer is the name authenticator apps show next to the code.
+	Issuer string
 }
 
 type Module struct {
@@ -39,6 +44,8 @@ type Module struct {
 	catalog           *authz.Catalog
 	allowRegistration bool
 	loginLimit        *httpx.Limiter
+	sealer            *security.Sealer
+	issuer            string
 }
 
 func New(db *database.DB, tokens *security.TokenManager, catalog *authz.Catalog, opt Options) *Module {
@@ -48,6 +55,8 @@ func New(db *database.DB, tokens *security.TokenManager, catalog *authz.Catalog,
 		catalog:           catalog,
 		allowRegistration: opt.AllowRegistration,
 		loginLimit:        httpx.NewLimiter(10, time.Minute),
+		sealer:            opt.Sealer,
+		issuer:            cmp.Or(opt.Issuer, "Business Center"),
 	}
 }
 
@@ -57,12 +66,18 @@ func (m *Module) Routes(r *httpx.Router) {
 	// public
 	r.Public("GET /api/auth/config", m.authConfig)
 	r.Public("POST /api/auth/login", m.login)
+	r.Public("POST /api/auth/login/2fa", m.loginSecondStep)
 	r.Public("POST /api/auth/register", m.register)
 
 	// own account — any signed-in user
 	r.Private("GET /api/auth/me", m.getMe)
 	r.Private("PATCH /api/auth/profile", m.updateProfile)
 	r.Private("POST /api/auth/password", m.changePassword)
+	r.Private("GET /api/auth/2fa", m.twoFactorStatus)
+	r.Private("POST /api/auth/2fa/setup", m.twoFactorSetup)
+	r.Private("POST /api/auth/2fa/enable", m.twoFactorEnable)
+	r.Private("POST /api/auth/2fa/disable", m.twoFactorDisable)
+	r.Private("POST /api/auth/2fa/recovery-codes", m.twoFactorRecoveryCodes)
 	r.Private("GET /api/permissions", m.listPermissions)
 
 	// administration
@@ -70,6 +85,7 @@ func (m *Module) Routes(r *httpx.Router) {
 	r.Private("POST /api/users", m.createUser, PermUsersManage)
 	r.Private("PATCH /api/users/{id}", m.updateUser, PermUsersManage)
 	r.Private("POST /api/users/{id}/password", m.resetPassword, PermUsersManage)
+	r.Private("DELETE /api/users/{id}/2fa", m.resetTwoFactor, PermUsersManage)
 	r.Private("DELETE /api/users/{id}", m.deleteUser, PermUsersManage)
 	r.Private("GET /api/roles", m.listRoles, PermRolesManage, PermUsersManage)
 	r.Private("POST /api/roles", m.createRole, PermRolesManage)

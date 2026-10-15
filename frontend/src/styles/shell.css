@@ -241,6 +241,11 @@
   .lock-switch { all: unset; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; color: rgba(233, 238, 246, .65); cursor: pointer; }
   .lock-switch:hover { color: #fff; background: rgba(255, 255, 255, .08); }
   .lock-switch:focus-visible { box-shadow: var(--focus); }
+  .lock-input .input.otp { font-size: 19px; letter-spacing: .3em; padding-left: calc(12px + .3em); }
+  .lock-input .input.otp::placeholder { color: rgba(233, 238, 246, .3); opacity: 1; }
+  .lock-hint { font-size: 13px; text-align: center; color: rgba(233, 238, 246, .75); }
+  .lock-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; }
+  .lock-links .lock-switch { margin-top: 0; }
   .lock-foot { position: absolute; bottom: 20px; font-size: 12px; color: rgba(233, 238, 246, .45); text-align: center; padding: 0 16px; }
   .lock-top { position: absolute; top: 18px; left: 20px; right: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .lock-brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; color: #fff; }

@@ -46,18 +46,53 @@ func (m *TokenManager) Issue(userID, username string, tokenVersion int) (string,
 	return s, exp, err
 }
 
-// Parse validates a token and returns its claims.
+// audienceMFA marks the short-lived ticket between the password and the
+// two-factor code; it is not a session and Parse refuses it.
+const audienceMFA = "mfa"
+
+// Parse validates a session token and returns its claims.
 func (m *TokenManager) Parse(tok string) (*Claims, error) {
-	c := &Claims{}
-	_, err := jwt.ParseWithClaims(tok, c, func(*jwt.Token) (any, error) { return m.secret, nil },
-		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
-		jwt.WithIssuer(issuer),
-		jwt.WithExpirationRequired(),
-	)
+	c, err := m.parse(tok)
 	if err != nil {
 		return nil, err
 	}
+	for _, a := range c.Audience {
+		if a == audienceMFA {
+			return nil, errors.New("not a session token")
+		}
+	}
 	return c, nil
+}
+
+func (m *TokenManager) parse(tok string, opts ...jwt.ParserOption) (*Claims, error) {
+	c := &Claims{}
+	opts = append([]jwt.ParserOption{
+		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+		jwt.WithIssuer(issuer),
+		jwt.WithExpirationRequired(),
+	}, opts...)
+	if _, err := jwt.ParseWithClaims(tok, c, func(*jwt.Token) (any, error) { return m.secret, nil }, opts...); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// IssueMFATicket proves the password was right; it is exchanged for a
+// session together with a two-factor code within 5 minutes.
+func (m *TokenManager) IssueMFATicket(userID string, tokenVersion int) (string, error) {
+	now := time.Now()
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
+		TokenVersion: tokenVersion,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject: userID, Issuer: issuer, Audience: jwt.ClaimStrings{audienceMFA},
+			IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(5 * time.Minute)),
+		},
+	}).SignedString(m.secret)
+}
+
+// ParseMFATicket validates a ticket from IssueMFATicket.
+func (m *TokenManager) ParseMFATicket(tok string) (*Claims, error) {
+	return m.parse(tok, jwt.WithAudience(audienceMFA))
 }
 
 func HashPassword(pw string) (string, error) {

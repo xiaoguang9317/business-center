@@ -43,20 +43,26 @@ export function Drawer({ onClose, children, label }: { onClose: () => void; chil
   )
 }
 
+const noop = () => {}
+
 type ModalProps = {
   title: string
   description?: ReactNode
   children?: ReactNode
   confirmLabel?: string
+  /** text of the Cancel button; null hides it (e.g. a final "Done" step) */
+  cancelLabel?: string | null
   danger?: boolean
+  /** false: Esc and clicks outside don't close it (e.g. codes shown only once) */
+  dismissible?: boolean
   onClose: () => void
   /** May throw: the error message is shown and the dialog stays open. Return false to stay open. */
   onConfirm: () => Promise<unknown> | unknown
 }
 
 /** Centered dialog with Cancel / Confirm. The body is a <form>, so Enter submits. */
-export function Modal({ title, description, children, confirmLabel, danger, onClose, onConfirm }: ModalProps) {
-  useOverlay(onClose)
+export function Modal({ title, description, children, confirmLabel, cancelLabel, danger, dismissible = true, onClose, onConfirm }: ModalProps) {
+  useOverlay(dismissible ? onClose : noop)
   const t = useT()
   const titleId = useId()
   const [busy, setBusy] = useState(false)
@@ -84,7 +90,7 @@ export function Modal({ title, description, children, confirmLabel, danger, onCl
 
   return createPortal(
     <>
-      <div className="overlay" onClick={onClose} />
+      <div className="overlay" onClick={dismissible ? onClose : undefined} />
       <div className="modal-wrap">
         <form ref={formRef} className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit} noValidate>
           <div className="modal-head">
@@ -94,7 +100,7 @@ export function Modal({ title, description, children, confirmLabel, danger, onCl
           {children ? <div className="modal-body">{children}</div> : <div className="h-2" />}
           {error && <div className="px-[22px] text-[13px] text-bad">{error}</div>}
           <div className="modal-foot">
-            <Button onClick={onClose}>{t('common.cancel')}</Button>
+            {cancelLabel !== null && <Button onClick={onClose}>{cancelLabel ?? t('common.cancel')}</Button>}
             <Button type="submit" variant={danger ? 'danger' : 'primary'} loading={busy}>
               {confirmLabel ?? t('common.confirm')}
             </Button>

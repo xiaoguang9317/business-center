@@ -68,6 +68,16 @@ func (m *Module) login(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 403, "this account has been disabled — contact an administrator")
 		return
 	}
+	if u.TwoFactor {
+		// password OK; the session comes from /login/2fa with a code
+		ticket, err := m.tokens.IssueMFATicket(u.ID, u.TokenVersion)
+		if err != nil {
+			httpx.Error(w, 500, "could not issue token")
+			return
+		}
+		httpx.JSON(w, 200, map[string]any{"two_factor_required": true, "ticket": ticket})
+		return
+	}
 	m.session(w, 200, u)
 }
 

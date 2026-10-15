@@ -8,6 +8,7 @@ import { Field } from '@/ui/inputs'
 import { groupPermissions, permissionsQuery } from '@/modules/identity/api/admin'
 import { PasswordInput } from '@/modules/identity/components/PasswordInput'
 import { RoleChips } from '@/modules/identity/components/RoleChips'
+import { TwoFactorCard } from '@/modules/identity/components/TwoFactorCard'
 import { cn } from '@/core/lib/cn'
 import { fmtDate, initials } from '@/core/lib/format'
 import { passwordProblem } from '@/core/lib/password'
@@ -29,6 +30,7 @@ export function AccountPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <ProfileCard key={user.updated_at} />
           <PasswordCard />
+          <TwoFactorCard />
         </div>
         <AccessCard />
       </div>

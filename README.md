@@ -85,6 +85,12 @@ Vercel serves the React app; the Go server and PostgreSQL run on a host that kee
 - **Custom roles:** admins create these under **Users & Access → Roles** by picking permissions. A user can hold several roles and gets all of their permissions combined.
 - **Registration:** the sign-in page has **Create an account**. New accounts get only the `user` role. Turn it off with `ALLOW_REGISTRATION=false`.
 - **Passwords:** everyone can change their own under **Account**, which signs out their other sessions. Admins can reset passwords, disable accounts and delete users.
+- **Two-factor authentication (2FA):** anyone can turn it on under **Account** with an authenticator app (Google Authenticator, Microsoft Authenticator, 腾讯身份验证器…).
+  - Setup: confirm the password, scan the QR code, enter a code. You get **10 one-time recovery codes** — store them safely.
+  - Sign-in and the lock screen then ask for the 6-digit code after the password; a recovery code works instead. Each code works once (no replay), and attempts are rate-limited.
+  - Turning it on signs out your other sessions. Turning it off needs the password and a code.
+  - Lost phone: an admin uses **Reset 2FA** on the user (Users page); they're signed out and can sign in with just their password.
+  - Secrets are stored encrypted with `SECRET_KEY`; recovery codes only as hashes.
 - **Safety rules:**
   - You can't disable or delete yourself.
   - The last active admin can't lose the admin role.
@@ -154,7 +160,8 @@ Public:
 
 | Method | Path | |
 |---|---|---|
-| POST | `/api/auth/login` | `{username, password}` → `{token, user}` |
+| POST | `/api/auth/login` | `{username, password}` → `{token, user}`, or `{two_factor_required, ticket}` when 2FA is on |
+| POST | `/api/auth/login/2fa` | `{ticket, code}` → `{token, user}` (authenticator or recovery code) |
 | POST | `/api/auth/register` | `{username, name?, password}` (when enabled) |
 | GET | `/api/auth/config` | `{registration}` |
 | POST | `/api/verify` | `{payload, license_key, product?}` |
@@ -165,14 +172,14 @@ Signed in (`Authorization: Bearer <jwt>`). Each route needs one of the listed pe
 
 | Route | Permission |
 |---|---|
-| `GET /api/auth/me`, `PATCH /api/auth/profile`, `POST /api/auth/password`, `GET /api/permissions` | any signed-in user |
+| `GET /api/auth/me`, `PATCH /api/auth/profile`, `POST /api/auth/password`, `GET /api/permissions`, `GET /api/auth/2fa`, `POST /api/auth/2fa/{setup,enable,disable,recovery-codes}` | any signed-in user |
 | `GET /api/licensing/stats` | `dashboard.view` or `licenses.view` |
 | `GET /api/licenses`, `GET /api/licenses/{id}` | `licenses.view` |
 | `POST /api/licenses`, `GET /api/payload/random` | `licenses.create` |
 | `POST /api/licenses/{id}/revoke`, `/restore` | `licenses.revoke` |
 | `GET /api/products` | `products.view` (also `licenses.*`, `verify.use`) |
 | `POST /api/products`, `DELETE /api/products/{id}` | `products.manage` |
-| `GET/POST /api/users`, `PATCH/DELETE /api/users/{id}`, `POST /api/users/{id}/password` | `users.manage` |
+| `GET/POST /api/users`, `PATCH/DELETE /api/users/{id}`, `POST /api/users/{id}/password`, `DELETE /api/users/{id}/2fa` | `users.manage` |
 | `GET /api/roles` | `roles.manage` or `users.manage` |
 | `GET /api/calls/schedule?from&to&connections`, `GET /api/calls/interviews`, `GET /api/calls/conflicts`, `GET /api/calls/stats` | `calls.view` |
 | `POST /api/calls/interviews`, `PATCH/DELETE /api/calls/interviews/{id}` | `calls.manage` |

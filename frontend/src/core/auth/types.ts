@@ -11,6 +11,8 @@ export type User = {
   /** effective permissions (admins get every permission) */
   permissions: string[]
   is_admin: boolean
+  /** authenticator-app codes are required at sign-in */
+  two_factor: boolean
   created_at: string
   updated_at: string
 }
@@ -20,3 +22,13 @@ export type LoginResponse = {
   expires_at: string
   user: User
 }
+
+/** What /api/auth/login returns when the password is right but a second factor is needed. */
+export type TwoFactorChallenge = {
+  two_factor_required: true
+  /** short-lived (5 min) proof of the password step; not a session token */
+  ticket: string
+}
+
+/** Outcome of the password step: signed in, or a code is needed next. */
+export type LoginResult = { status: 'signed-in' } | { status: 'two-factor'; ticket: string }

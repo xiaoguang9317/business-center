@@ -50,6 +50,15 @@ export function useResetPassword() {
   })
 }
 
+/** Turns another user's 2FA off (lost phone) and signs them out everywhere. */
+export function useResetTwoFactor() {
+  const invalidate = useInvalidateAdmin()
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/api/users/${id}/2fa`, { method: 'DELETE' }),
+    onSuccess: invalidate,
+  })
+}
+
 export function useDeleteUser() {
   const invalidate = useInvalidateAdmin()
   return useMutation({

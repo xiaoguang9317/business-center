@@ -36,10 +36,13 @@ type User struct {
 	Roles        []RoleRef `json:"roles"`
 	Permissions  []string  `json:"permissions"`
 	IsAdmin      bool      `json:"is_admin"`
+	TwoFactor    bool      `json:"two_factor"` // authenticator-app codes required at sign-in
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 	PasswordHash string    `json:"-"`
 	TokenVersion int       `json:"-"`
+	TOTPSecret   []byte    `json:"-"` // sealed
+	TOTPLastStep int64     `json:"-"`
 }
 
 // Principal is the user as seen by request handlers.
@@ -50,6 +53,7 @@ func (u *User) Principal() *authz.Principal {
 // userCols selects a user with its roles and effective permissions.
 const userCols = `
 	u.id, u.username, u.name, u.active, u.created_at, u.updated_at, u.password_hash, u.token_version,
+	u.totp_enabled, u.totp_secret, u.totp_last_step,
 	COALESCE((SELECT json_agg(json_build_object('id', r.id, 'name', r.name) ORDER BY r.is_system DESC, r.name)
 	          FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id), '[]'::json),
 	COALESCE((SELECT array_agg(DISTINCT p ORDER BY p)
@@ -61,6 +65,7 @@ const userCols = `
 func (s *Store) scanUser(row pgx.Row) (User, error) {
 	var u User
 	err := row.Scan(&u.ID, &u.Username, &u.Name, &u.Active, &u.CreatedAt, &u.UpdatedAt, &u.PasswordHash, &u.TokenVersion,
+		&u.TwoFactor, &u.TOTPSecret, &u.TOTPLastStep,
 		&u.Roles, &u.Permissions, &u.IsAdmin)
 	if err != nil {
 		return u, database.MapErr(err)
@@ -266,4 +271,70 @@ func (s *Store) UpdateRole(ctx context.Context, id, name, description string, pe
 
 func (s *Store) DeleteRole(ctx context.Context, id string) error {
 	return database.ExecOne(ctx, s.db, `DELETE FROM roles WHERE id = $1 AND NOT is_system`, id)
+}
+
+// ---- two-factor authentication ----
+
+// SetTOTPSecret stores a new, not yet confirmed secret (2FA stays off until EnableTOTP).
+func (s *Store) SetTOTPSecret(ctx context.Context, id string, sealed []byte) error {
+	return database.ExecOne(ctx, s.db, `UPDATE users SET totp_secret = $2, totp_enabled = false, totp_last_step = 0 WHERE id = $1`, id, sealed)
+}
+
+// EnableTOTP turns 2FA on, replaces the recovery codes and signs out other
+// sessions (bumps token_version). It returns the new token version.
+func (s *Store) EnableTOTP(ctx context.Context, id string, step int64, codeHashes [][]byte) (int, error) {
+	var tv int
+	err := database.InTx(ctx, s.db, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `UPDATE users SET totp_enabled = true, totp_last_step = $2, token_version = token_version + 1, updated_at = now()
+			WHERE id = $1 AND totp_secret IS NOT NULL RETURNING token_version`, id, step).Scan(&tv); err != nil {
+			return database.MapErr(err)
+		}
+		return replaceCodes(ctx, tx, id, codeHashes)
+	})
+	return tv, err
+}
+
+// DisableTOTP turns 2FA off and forgets the secret and recovery codes. When
+// signOut is set (an admin reset), every session of the user ends too.
+func (s *Store) DisableTOTP(ctx context.Context, id string, signOut bool) error {
+	return database.InTx(ctx, s.db, func(tx pgx.Tx) error {
+		if err := database.ExecOne(ctx, tx, `UPDATE users SET totp_enabled = false, totp_secret = NULL, totp_last_step = 0,
+			token_version = token_version + CASE WHEN $2 THEN 1 ELSE 0 END, updated_at = now() WHERE id = $1`, id, signOut); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM user_recovery_codes WHERE user_id = $1`, id)
+		return err
+	})
+}
+
+// UseTOTPStep records an accepted code; it fails if that step (or a later
+// one) was already used, so a code can't be replayed even concurrently.
+func (s *Store) UseTOTPStep(ctx context.Context, id string, step int64) bool {
+	tag, err := s.db.Exec(ctx, `UPDATE users SET totp_last_step = $2 WHERE id = $1 AND totp_last_step < $2`, id, step)
+	return err == nil && tag.RowsAffected() == 1
+}
+
+func (s *Store) ReplaceRecoveryCodes(ctx context.Context, id string, codeHashes [][]byte) error {
+	return database.InTx(ctx, s.db, func(tx pgx.Tx) error { return replaceCodes(ctx, tx, id, codeHashes) })
+}
+
+func replaceCodes(ctx context.Context, tx pgx.Tx, id string, codeHashes [][]byte) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM user_recovery_codes WHERE user_id = $1`, id); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO user_recovery_codes (user_id, code_hash) SELECT $1, unnest($2::bytea[])`, id, codeHashes)
+	return err
+}
+
+// UseRecoveryCode spends an unused recovery code; false if there is none.
+func (s *Store) UseRecoveryCode(ctx context.Context, id string, hash []byte) bool {
+	tag, err := s.db.Exec(ctx, `UPDATE user_recovery_codes SET used_at = now()
+		WHERE id = (SELECT id FROM user_recovery_codes WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL LIMIT 1)`, id, hash)
+	return err == nil && tag.RowsAffected() == 1
+}
+
+func (s *Store) RecoveryCodesLeft(ctx context.Context, id string) (int, error) {
+	var n int
+	err := s.db.QueryRow(ctx, `SELECT count(*) FROM user_recovery_codes WHERE user_id = $1 AND used_at IS NULL`, id).Scan(&n)
+	return n, err
 }

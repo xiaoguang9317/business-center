@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { PermissionKey } from '@/core/auth/permissions'
-import type { LoginResponse, User } from '@/core/auth/types'
+import type { LoginResponse, LoginResult, User } from '@/core/auth/types'
 
 export type AuthState =
   | { status: 'loading'; user: null }
@@ -10,7 +10,10 @@ export type AuthState =
 export type RegisterInput = { username: string; name: string; password: string }
 
 export type AuthContextValue = AuthState & {
-  login: (username: string, password: string) => Promise<void>
+  /** Password step. Resolves `two-factor` with a ticket when the user must also enter a code. */
+  login: (username: string, password: string) => Promise<LoginResult>
+  /** Second step: a 6-digit authenticator code or a recovery code, with the ticket from login(). */
+  loginWith2FA: (ticket: string, code: string) => Promise<void>
   register: (input: RegisterInput) => Promise<void>
   logout: (notice?: string) => void
   /** store a fresh session (e.g. after a password change) */

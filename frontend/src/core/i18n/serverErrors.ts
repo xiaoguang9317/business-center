@@ -44,6 +44,17 @@ const EXACT: Record<string, string> = {
   "built-in roles can't be renamed": '内置角色不能重命名',
   "built-in roles can't be deleted": '内置角色不能删除',
 
+  // identity / two-factor authentication
+  'sign-in expired — enter your password again': '登录已过期，请重新输入密码',
+  "that code isn't right — check the time on your phone or use a recovery code": '验证码不正确，请检查手机时间或使用恢复码',
+  "that code isn't right — check the time on your phone and try the newest code": '验证码不正确，请检查手机时间并输入最新的验证码',
+  'two-factor authentication is already on': '两步验证已开启',
+  'two-factor authentication is off': '两步验证未开启',
+  'start the setup first': '请先开始设置',
+  'start the setup again': '请重新开始设置',
+  'could not start setup': '无法开始设置',
+  'use Account settings to turn off your own two-factor authentication': '请在“账户设置”中关闭您自己的两步验证',
+
   // licensing
   "code must be 2-32 characters: A-Z, 0-9, '-' or '_'": '代码须为 2–32 个字符：A-Z、0-9、“-”或“_”',
   'name is required (max 120 characters)': '名称为必填项（最多 120 个字符）',
@@ -123,6 +134,7 @@ const NOUNS: Record<string, string> = {
   role: '角色',
   roles: '角色',
   'default role': '默认角色',
+  'recovery codes': '恢复码',
   product: '产品',
   products: '产品',
   license: '许可证',

@@ -6,9 +6,12 @@ const TOKEN_KEY = 'bc.token'
 
 export class ApiError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
+  /** the server's original (English) message, for telling errors apart; the message itself may be translated */
+  readonly serverMessage?: string
+  constructor(status: number, message: string, serverMessage?: string) {
     super(message)
     this.status = status
+    this.serverMessage = serverMessage
   }
 }
 
@@ -50,14 +53,18 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Opt
     throw new ApiError(0, t('net.unreachable'))
   }
 
-  if (res.status === 401 && token && !path.endsWith('/auth/login')) {
+  // a 401 from the sign-in steps means wrong credentials/code (e.g. on the lock screen), not an ended session
+  if (res.status === 401 && token && !path.startsWith('/api/auth/login')) {
     onUnauthorized?.()
     throw new ApiError(401, t('session.expired'))
   }
   if (res.status === 204) return undefined as T
 
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(res.status, data.error ? localizeServerError(String(data.error)) : t('net.failed', { status: res.status }))
+  if (!res.ok) {
+    const msg = data.error ? String(data.error) : undefined
+    throw new ApiError(res.status, msg ? localizeServerError(msg) : t('net.failed', { status: res.status }), msg)
+  }
   return data as T
 }
 

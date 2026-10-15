@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Dices, KeyRound, Pencil, Search, Trash2, UserPlus, Users } from 'lucide-react'
+import { AlertTriangle, Dices, KeyRound, Pencil, Search, ShieldCheck, ShieldOff, Trash2, UserPlus, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchFlag } from '@/core/hooks/useSearchFlag'
 import { PageHeader } from '@/core/layout/PageHeader'
@@ -13,12 +13,12 @@ import { generatePassword, passwordProblem } from '@/core/lib/password'
 import { useAuth } from '@/core/auth/useAuth'
 import { useToast } from '@/core/toast/useToast'
 import type { Role, User } from '@/modules/identity/types'
-import { rolesQuery, useCreateUser, useDeleteUser, useResetPassword, useUpdateUser, usersQuery } from '@/modules/identity/api/admin'
+import { rolesQuery, useCreateUser, useDeleteUser, useResetPassword, useResetTwoFactor, useUpdateUser, usersQuery } from '@/modules/identity/api/admin'
 import { RoleChips } from '@/modules/identity/components/RoleChips'
 import { useT } from '@/modules/identity/i18n'
 import { roleDescription, roleLabel } from '@/core/i18n/strings'
 
-type Dialog = { kind: 'edit'; user: User } | { kind: 'password'; user: User } | { kind: 'delete'; user: User }
+type Dialog = { kind: 'edit' | 'password' | 'reset2fa' | 'delete'; user: User }
 
 export function UsersPage() {
   const { user: me } = useAuth()
@@ -84,7 +84,11 @@ export function UsersPage() {
                         <div className="user-cell">
                           <div className="avatar">{initials(u.username)}</div>
                           <div>
-                            <div className="flex items-center gap-2 font-medium">{u.username} {self && <span className="badge-you">{t('users.you')}</span>}</div>
+                            <div className="flex flex-wrap items-center gap-2 font-medium">
+                              {u.username}
+                              {self && <span className="badge-you">{t('users.you')}</span>}
+                              {u.two_factor && <span className="badge-2fa" title={t('users.2faTitle')}><ShieldCheck />{t('users.2fa')}</span>}
+                            </div>
                             <div className="sub">{u.name || '—'}</div>
                           </div>
                         </div>
@@ -104,6 +108,11 @@ export function UsersPage() {
                       <td className="sub">{fmtDate(u.created_at)}</td>
                       <td>
                         <div className="row-actions">
+                          {u.two_factor && !self && (
+                            <Button variant="ghost" size="sm" icon title={t('users.reset2fa')} aria-label={t('users.reset2faAria', { user: u.username })} onClick={() => setDialog({ kind: 'reset2fa', user: u })}>
+                              <ShieldOff size={15} />
+                            </Button>
+                          )}
                           <Button variant="ghost" size="sm" icon title={t('users.editTitle')} aria-label={t('users.editAria', { user: u.username })} onClick={() => setDialog({ kind: 'edit', user: u })}>
                             <Pencil size={15} />
                           </Button>
@@ -127,6 +136,7 @@ export function UsersPage() {
       {creating && <UserDialog onClose={() => setCreating(false)} />}
       {dialog?.kind === 'edit' && <UserDialog user={dialog.user} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'password' && <ResetPasswordDialog user={dialog.user} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'reset2fa' && <ResetTwoFactorDialog user={dialog.user} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'delete' && <DeleteUserDialog user={dialog.user} onClose={() => setDialog(null)} />}
     </>
   )
@@ -236,6 +246,25 @@ function ResetPasswordDialog({ user, onClose }: { user: User; onClose: () => voi
         </div>
       </Field>
     </Modal>
+  )
+}
+
+function ResetTwoFactorDialog({ user, onClose }: { user: User; onClose: () => void }) {
+  const reset = useResetTwoFactor()
+  const toast = useToast()
+  const t = useT()
+  return (
+    <Modal
+      title={t('users.r2fa.title', { user: user.username })}
+      description={t('users.r2fa.desc')}
+      confirmLabel={t('users.r2fa.confirm')}
+      danger
+      onClose={onClose}
+      onConfirm={async () => {
+        await reset.mutateAsync(user.id)
+        toast(t('users.r2fa.done', { user: user.username }))
+      }}
+    />
   )
 }
 

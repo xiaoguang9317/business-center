@@ -89,7 +89,14 @@ func Run(ctx context.Context, cfg config.Config) error {
 	)
 
 	// ---- modules ----
-	identityMod := identity.New(db, tokens, catalog, identity.Options{AllowRegistration: cfg.AllowRegistration})
+	sealer, created, err := security.LoadOrCreateSealer(cfg.SecretKey, cfg.SecretKeyFile)
+	if err != nil {
+		return err
+	}
+	if created {
+		slog.Warn("generated a new secret key for stored credentials — back it up", "file", cfg.SecretKeyFile)
+	}
+	identityMod := identity.New(db, tokens, catalog, identity.Options{AllowRegistration: cfg.AllowRegistration, Sealer: sealer, Issuer: "天下 Business Center"})
 	if err := identityMod.SeedAdmin(ctx, cfg.AdminUsername, cfg.AdminPassword); err != nil {
 		return err
 	}
@@ -107,13 +114,6 @@ func Run(ctx context.Context, cfg config.Config) error {
 	}
 	slog.Info("signing key loaded", "kid", signer.KeyID)
 
-	sealer, created, err := security.LoadOrCreateSealer(cfg.SecretKey, cfg.SecretKeyFile)
-	if err != nil {
-		return err
-	}
-	if created {
-		slog.Warn("generated a new secret key for stored credentials — back it up", "file", cfg.SecretKeyFile)
-	}
 	g, ms := cfg.Google, cfg.Microsoft
 	callsMod, err := calls.New(ctx, db, calls.Options{
 		AppURL:   cfg.AppURL,
