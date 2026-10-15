@@ -1,3 +1,4 @@
+import { localizeServerError } from '@/core/i18n/serverErrors'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CalendarDays, CalendarPlus, CheckCircle2, Link2, Mail, MailCheck, Pencil, Plug, RefreshCw, Trash2, Unplug, UserPlus } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
@@ -89,7 +90,7 @@ export function CalendarsPage() {
                 <span className="prov-badge" title={t('cal.providerCalendar', { provider: providerName(c.provider) })}><ProviderMark provider={c.provider} size={15} /></span>
               </div>
               {c.status === 'error' ? (
-                <div className="err"><b>{t('cal.needsReconnect')}</b> {c.last_error}</div>
+                <div className="err"><b>{t('cal.needsReconnect')}</b> {localizeServerError(c.last_error)}</div>
               ) : (
                 <div className="state">
                   <CheckCircle2 size={14} className="text-good" />

@@ -92,6 +92,11 @@ func (s *Store) DeleteConnection(ctx context.Context, id string) error {
 	return database.ExecOne(ctx, s.db, `DELETE FROM calendar_connections WHERE id = $1`, id)
 }
 
+// MarkProviderStale flags every connection of a provider, e.g. after its OAuth client changed.
+func (s *Store) MarkProviderStale(ctx context.Context, provider, reason string) {
+	s.db.Exec(ctx, `UPDATE calendar_connections SET status = 'error', last_error = $2 WHERE provider = $1`, provider, reason)
+}
+
 // MarkSync records the outcome of the latest calendar fetch.
 func (s *Store) MarkSync(ctx context.Context, id string, syncErr error) {
 	if syncErr == nil {

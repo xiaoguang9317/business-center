@@ -79,6 +79,7 @@ const EXACT: Record<string, string> = {
   'invalid page': '无效的页码',
   'choose calendar, mail or both': '请选择日历、邮件或两者',
   'calendar access was revoked or expired — ask the person to reconnect': '日历访问权限已被撤销或已过期，请让对方重新连接',
+  'connected through a previous Google or Microsoft app (the client ID was changed or deleted) — reconnect': '该连接使用的是之前的 Google 或 Microsoft 应用（客户端 ID 已更改或删除），请重新连接',
   "stored credentials can't be decrypted (was the secret key changed?) — reconnect this calendar": '无法解密已保存的凭据（密钥是否已更改？），请重新连接此日历',
   'start and end must be RFC 3339 timestamps less than a day apart': '开始和结束时间必须是相差不超过一天的 RFC 3339 时间戳',
   'unknown interviewer calendar': '未知的面试官日历',

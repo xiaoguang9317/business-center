@@ -1,3 +1,4 @@
+import { localizeServerError } from '@/core/i18n/serverErrors'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, CalendarPlus, ChevronLeft, ChevronRight, Globe, Info } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
@@ -159,7 +160,7 @@ export function SchedulePage() {
                 type="button"
                 className={cn('person-chip', p.status === 'error' && 'error')}
                 aria-pressed={!hidden.includes(p.id)}
-                title={p.status === 'error' ? p.last_error : p.email}
+                title={p.status === 'error' ? localizeServerError(p.last_error) : p.email}
                 onClick={() => togglePerson(p.id)}
                 style={{ '--c': personColor(p.color) } as CSSProperties}
               >

@@ -105,7 +105,7 @@ func (m *Module) fetchCalendars(ctx context.Context, conns []Connection, from, t
 				list, err = p.Events(cctx, client, from, to)
 				if err != nil && isAuthError(err) {
 					m.tok().forget(c.ID)
-					err = errProviderAuth
+					err = grantError(err)
 				}
 			}
 			m.store.MarkSync(context.WithoutCancel(ctx), c.ID, err)

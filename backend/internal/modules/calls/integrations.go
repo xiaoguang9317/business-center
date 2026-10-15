@@ -175,6 +175,7 @@ func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 		in.Tenant = ""
 	}
 	user := authz.FromContext(r.Context())
+	previous := p.OAuth().ClientID
 	if err := m.settings.Save(r.Context(), settingsKey(id), in, &user.ID); err != nil {
 		httpx.StoreError(w, err, "settings")
 		return
@@ -183,6 +184,10 @@ func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 		slog.Error("reload integrations", "err", err)
 		httpx.Error(w, 500, "settings were saved but couldn't be applied")
 		return
+	}
+	if previous != "" && previous != in.ClientID {
+		// grants belong to the client that issued them
+		m.store.MarkProviderStale(r.Context(), id, errClientChanged.Error())
 	}
 	slog.Info("integration settings saved", "provider", id, "by", user.Username)
 	httpx.JSON(w, 200, m.settingsView())

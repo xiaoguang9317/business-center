@@ -52,6 +52,22 @@ type providerEvent struct {
 // errProviderAuth means the stored grant no longer works (revoked, expired).
 var errProviderAuth = errors.New("calendar access was revoked or expired — ask the person to reconnect")
 
+// errClientChanged means the grant was issued to a different (or deleted)
+// OAuth client than the one configured now.
+var errClientChanged = errors.New("connected through a previous Google or Microsoft app (the client ID was changed or deleted) — reconnect")
+
+// grantError explains why a stored grant stopped working.
+func grantError(err error) error {
+	var re *oauth2.RetrieveError
+	if errors.As(err, &re) {
+		switch re.ErrorCode {
+		case "invalid_client", "unauthorized_client", "deleted_client":
+			return errClientChanged
+		}
+	}
+	return errProviderAuth
+}
+
 // tokens caches one access-token source per connection, so loading the
 // schedule doesn't refresh every token every time. When a provider rotates
 // the refresh token (Microsoft does), onRotate persists the new one.

@@ -75,7 +75,7 @@ func (m *Module) mailError(w http.ResponseWriter, c Connection, err error) {
 		httpx.Error(w, 400, "invalid page")
 	case c.Provider != "imap" && isAuthError(err):
 		m.tok().forget(c.ID)
-		httpx.Error(w, 502, errProviderAuth.Error())
+		httpx.Error(w, 502, grantError(err).Error())
 	case isStatus(err, http.StatusForbidden):
 		httpx.Error(w, 502, providerLabel(c.Provider)+" refused mail access for "+c.PersonName+" — ask them to reconnect with mail access")
 	default:

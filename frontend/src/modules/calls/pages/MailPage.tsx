@@ -1,3 +1,4 @@
+import { localizeServerError } from '@/core/i18n/serverErrors'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, Inbox, Mail, MailPlus, Paperclip, Search, Send, Trash2 } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
@@ -112,7 +113,7 @@ export function MailPage() {
                 aria-pressed={b.id === box?.id}
                 style={{ '--c': personColor(b.color) } as CSSProperties}
                 onClick={() => selectBox(b.id)}
-                title={b.status === 'error' ? b.last_error : [b.email, b.provider === 'imap' ? b.server : mailProviderName(b.provider)].filter(Boolean).join(' · ')}
+                title={b.status === 'error' ? localizeServerError(b.last_error) : [b.email, b.provider === 'imap' ? b.server : mailProviderName(b.provider)].filter(Boolean).join(' · ')}
               >
                 <span className="pdot" /> {b.person_name} <ProviderMark provider={b.provider} size={13} />
               </button>
