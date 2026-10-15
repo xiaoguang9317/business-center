@@ -187,7 +187,10 @@ func (m *Module) getSettings(w http.ResponseWriter, _ *http.Request) {
 	httpx.JSON(w, 200, m.settingsView())
 }
 
-var tenantPattern = regexp.MustCompile(`^[A-Za-z0-9.-]{1,100}$`)
+var (
+	tenantPattern = regexp.MustCompile(`^[A-Za-z0-9.-]{1,100}$`)
+	guidPattern   = regexp.MustCompile(`^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$`)
+)
 
 // saveSettings stores a provider's OAuth app. An empty client_secret keeps
 // the secret currently in use, so the form never has to show it.
@@ -221,6 +224,12 @@ func (m *Module) saveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if id == "microsoft" {
+		// the Application (client) ID is a GUID; a secret *value* (e.g. "Tlw8Q~…")
+		// pasted here makes Microsoft answer "unauthorized_client"
+		if !guidPattern.MatchString(in.ClientID) {
+			httpx.Error(w, 400, "client ID must be the Application (client) ID from the app's Overview page (a GUID like 1b2c3d4e-…), not the client secret")
+			return
+		}
 		if in.Tenant == "" {
 			in.Tenant = "common"
 		}
