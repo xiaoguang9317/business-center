@@ -74,6 +74,8 @@ function ProviderCard({ provider, s }: { provider: Provider; s: ProviderSettings
     e.preventDefault()
     setError(null)
     if (!clientId.trim()) return setError(t('integ.err.clientId'))
+    // a secret value ("Tlw8Q~…") pasted as the ID makes Microsoft answer unauthorized_client
+    if (ms && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId.trim())) return setError(t('integ.err.msClientId'))
     if (!secret.trim() && !s.secret_hint) return setError(t('integ.err.secret'))
     save.mutate(
       { provider, client_id: clientId.trim(), client_secret: secret.trim(), ...(ms ? { tenant: tenant.trim() || 'common' } : {}) },
