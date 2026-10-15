@@ -636,37 +636,53 @@ func (m *Module) filteredProfiles(w http.ResponseWriter, r *http.Request) ([]Pro
 	return out, ids, true
 }
 
-type hourlyProfile struct {
-	ProfileID string    `json:"profile_id"`
-	FullName  string    `json:"full_name"`
-	Color     int       `json:"color"`
-	Sum       []int     `json:"sum"` // per hour 0–23
-	Avg       []float64 `json:"avg"`
-	Total     int       `json:"total"`
+// regionZones is the time zone the hourly chart uses for a region.
+var regionZones = map[string]string{
+	"US":    "America/New_York",  // Eastern (EST/EDT)
+	"EU":    "Europe/Athens",     // EET/EEST
+	"LATAM": "America/Sao_Paulo", // Brasília time
+	"ASIA":  "Asia/Shanghai",     // Beijing time
 }
 
-// hourly counts applications per hour of the day (0–23) over a custom date
-// range: the sum, and the average per day (sum ÷ days in the range).
+type hourlyLine struct {
+	Sum   []int     `json:"sum"` // per hour 0–23
+	Avg   []float64 `json:"avg"` // sum ÷ days
+	Total int       `json:"total"`
+}
+
+func newLine() *hourlyLine { return &hourlyLine{Sum: make([]int, 24), Avg: make([]float64, 24)} }
+
+// hourly counts applications per hour of the day (0–23) over a date range,
+// as three lines: applied (every application), interviewed (reached an
+// interview, technical or final round, or an offer) and rejected — each
+// placed at the hour it was applied. Sum and average per day.
 //
-//	?from=YYYY-MM-DD&to=YYYY-MM-DD (inclusive; default the last 7 days)
-//	&tz=<IANA zone of the viewer>&zone=viewer|applied — "applied" buckets each
-//	application by the zone it was recorded in, "viewer" by tz.
-//	&region= &profile= as on the dashboard.
+//	?from=YYYY-MM-DD&to=YYYY-MM-DD (inclusive; default the last 30 days)
+//	&region=US|EU|ASIA|LATAM — also picks the time zone (US Eastern, EET,
+//	Brasília, Beijing); without a region, &tz=<IANA> (the viewer's zone).
 func (m *Module) hourly(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	viewer := time.UTC
-	if tz := q.Get("tz"); tz != "" {
-		loc, err := time.LoadLocation(tz)
+	region := strings.ToUpper(q.Get("region"))
+	if region != "" && !validRegion(region) {
+		httpx.Error(w, 400, "unknown region")
+		return
+	}
+	zoneName := q.Get("tz")
+	if region != "" {
+		zoneName = regionZones[region]
+	}
+	loc := time.UTC
+	if zoneName != "" {
+		l, err := time.LoadLocation(zoneName)
 		if err != nil {
 			httpx.Error(w, 400, "unknown time zone")
 			return
 		}
-		viewer = loc
+		loc = l
 	}
-	byApplied := q.Get("zone") == "applied"
-	now := time.Now().In(viewer)
+	now := time.Now().In(loc)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-	from, to := today.AddDate(0, 0, -6), today
+	from, to := today.AddDate(0, 0, -29), today
 	for key, dst := range map[string]*time.Time{"from": &from, "to": &to} {
 		if s := q.Get(key); s != "" {
 			d, err := time.Parse("2006-01-02", s)
@@ -686,57 +702,53 @@ func (m *Module) hourly(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 400, "the date range is limited to a year")
 		return
 	}
-	ps, ids, ok := m.filteredProfiles(w, r)
-	if !ok {
-		return
+	var ids []string
+	if region != "" {
+		ps, err := m.store.Profiles(r.Context())
+		if err != nil {
+			httpx.StoreError(w, err, "profiles")
+			return
+		}
+		ids = []string{}
+		for _, p := range ps {
+			if p.Location == region {
+				ids = append(ids, p.ID)
+			}
+		}
 	}
-	// every zone on Earth is within ±14 h: fetch a little wider, then keep
-	// the applications whose local date falls in the range
+	// every zone is within ±14 h of UTC: fetch a little wider, then keep the
+	// applications whose local date falls in the range
 	rows, err := m.store.AppliedTimes(r.Context(), from.Add(-15*time.Hour), to.AddDate(0, 0, 1).Add(15*time.Hour), ids)
 	if err != nil {
 		httpx.StoreError(w, err, "stats")
 		return
 	}
-	idx := map[string]int{}
-	out := make([]hourlyProfile, len(ps))
-	for i, p := range ps {
-		out[i] = hourlyProfile{ProfileID: p.ID, FullName: p.FullName, Color: p.Color, Sum: make([]int, 24), Avg: make([]float64, 24)}
-		idx[p.ID] = i
-	}
-	sum := make([]int, 24)
-	total := 0
+	lines := map[string]*hourlyLine{"applied": newLine(), "interviewed": newLine(), "rejected": newLine()}
 	for _, a := range rows {
-		i, ok := idx[a.ProfileID]
-		if !ok {
-			continue
-		}
-		loc := viewer
-		if byApplied {
-			loc = zoneOf(a.TZ)
-		}
 		lt := a.At.In(loc)
 		day := time.Date(lt.Year(), lt.Month(), lt.Day(), 0, 0, 0, 0, time.UTC)
 		if day.Before(from) || day.After(to) {
 			continue
 		}
 		h := lt.Hour()
-		out[i].Sum[h]++
-		out[i].Total++
-		sum[h]++
-		total++
+		add := func(l *hourlyLine) { l.Sum[h]++; l.Total++ }
+		add(lines["applied"])
+		switch stage(a.Stage) {
+		case stageInterview, stageTech, stageFinal, stageOffer:
+			add(lines["interviewed"])
+		case stageRejected:
+			add(lines["rejected"])
+		}
 	}
-	avg := make([]float64, 24)
 	round := func(v float64) float64 { return float64(int(v*100+0.5)) / 100 }
-	for h := 0; h < 24; h++ {
-		avg[h] = round(float64(sum[h]) / float64(days))
-		for i := range out {
-			out[i].Avg[h] = round(float64(out[i].Sum[h]) / float64(days))
+	for _, l := range lines {
+		for h := 0; h < 24; h++ {
+			l.Avg[h] = round(float64(l.Sum[h]) / float64(days))
 		}
 	}
 	httpx.JSON(w, 200, map[string]any{
 		"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"), "days": days,
-		"zone": map[bool]string{true: "applied", false: "viewer"}[byApplied], "tz": viewer.String(),
-		"sum": sum, "avg": avg, "total": total, "avg_per_day": round(float64(total) / float64(days)),
-		"profiles": out,
+		"region": region, "tz": loc.String(), "tz_abbr": now.Format("MST"), "utc_offset": now.Format("-07:00"),
+		"lines": lines, "avg_per_day": round(float64(lines["applied"].Total) / float64(days)),
 	})
 }

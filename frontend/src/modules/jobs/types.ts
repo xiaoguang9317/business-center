@@ -123,13 +123,10 @@ export type Stats = {
   sources: SourceCount[]
 }
 
-/** Which clock the hourly chart buckets by: the viewer's zone or the zone each application was recorded in. */
-export type HourZone = 'viewer' | 'applied'
+/** The three lines of the hourly chart; each is placed at the hour the application was made. */
+export type HourlyLineKey = 'applied' | 'interviewed' | 'rejected'
 
-export type HourlyProfile = {
-  profile_id: string
-  full_name: string
-  color: number
+export type HourlyLine = {
   /** applications per local hour 0–23 over the whole range */
   sum: number[]
   /** sum ÷ days */
@@ -141,11 +138,14 @@ export type HourlyStats = {
   from: string
   to: string
   days: number
-  zone: HourZone
+  /** "" = all regions (hours in the viewer's zone) */
+  region: Region | ''
+  /** IANA zone the hours are in */
   tz: string
-  sum: number[]
-  avg: number[]
-  total: number
+  /** "EDT", "CST"; Go prints a numeric "-03" where the zone has no letters */
+  tz_abbr: string
+  /** "-04:00" */
+  utc_offset: string
   avg_per_day: number
-  profiles: HourlyProfile[]
+  lines: Record<HourlyLineKey, HourlyLine>
 }

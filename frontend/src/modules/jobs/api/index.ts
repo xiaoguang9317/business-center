@@ -4,7 +4,6 @@ import type {
   Application,
   ApplicationInput,
   HourlyStats,
-  HourZone,
   ApplicationPage,
   Mailbox,
   NewExtensionKey,
@@ -30,15 +29,19 @@ export const statsQuery = (days: number, f: StatsFilter = {}) =>
 /** The viewer's IANA time zone ("Europe/Berlin"); "UTC" when the browser doesn't say. */
 export const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
-export type HourlyParams = StatsFilter & { from: string; to: string; zone: HourZone }
+export type HourlyParams = { from: string; to: string; region?: Region | '' }
 
-/** Applications per hour of the day (sum and daily average) over an inclusive date range. */
+/**
+ * Applied / interviewed / rejected per hour of the day (sum and daily average)
+ * over an inclusive date range. A region picks its own zone on the server
+ * (US Eastern, EET, Brasília, Beijing); without one the viewer's zone is used.
+ */
 export const hourlyQuery = (p: HourlyParams) =>
   queryOptions({
-    queryKey: ['jobs', 'hourly', p.from, p.to, p.zone, p.region ?? '', p.profile ?? ''],
+    queryKey: ['jobs', 'hourly', p.from, p.to, p.region ?? ''],
     queryFn: ({ signal }) =>
       api<HourlyStats>(
-        `/api/jobs/stats/hourly${qs({ from: p.from, to: p.to, tz: viewerTimeZone(), zone: p.zone, region: p.region, profile: p.profile })}`,
+        `/api/jobs/stats/hourly${qs({ from: p.from, to: p.to, region: p.region, tz: p.region ? undefined : viewerTimeZone() })}`,
         { signal },
       ),
     placeholderData: keepPreviousData,

@@ -7,6 +7,7 @@ import { nf } from '@/core/lib/format'
 import { personColor } from '@/core/lib/palette'
 import { EmptyState } from '@/ui/display'
 import { useT } from '@/modules/jobs/i18n'
+import { smoothPath } from '@/modules/jobs/lib/chart'
 import type { Series } from '@/modules/jobs/types'
 
 const H = 260
@@ -185,7 +186,8 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
         )}
       </div>
 
-      <table className="sr-only">
+      <div className="sr-only">
+        <table>
         <caption>{t('chart.caption')}</caption>
         <thead>
           <tr>
@@ -202,38 +204,7 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   )
-}
-
-/**
- * A smooth line through the points (monotone cubic, like d3.curveMonotoneX):
- * curves between days but never overshoots — no dips below zero, no fake peaks.
- */
-function smoothPath(pts: readonly (readonly [number, number])[]): string {
-  const n = pts.length
-  if (n === 0) return ''
-  const f = (v: number) => v.toFixed(1)
-  if (n < 3) return pts.map(([px, py], i) => `${i ? 'L' : 'M'}${f(px)},${f(py)}`).join(' ')
-  // secant slopes, then tangents that keep each segment monotone
-  const dx: number[] = [], m: number[] = []
-  for (let i = 0; i < n - 1; i++) {
-    dx[i] = pts[i + 1][0] - pts[i][0]
-    m[i] = dx[i] ? (pts[i + 1][1] - pts[i][1]) / dx[i] : 0
-  }
-  const tan: number[] = [m[0]]
-  for (let i = 1; i < n - 1; i++) {
-    if (m[i - 1] * m[i] <= 0) tan[i] = 0
-    else {
-      const w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1]
-      tan[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i])
-    }
-  }
-  tan[n - 1] = m[n - 2]
-  let d = `M${f(pts[0][0])},${f(pts[0][1])}`
-  for (let i = 0; i < n - 1; i++) {
-    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], h = dx[i] / 3
-    d += ` C${f(x0 + h)},${f(y0 + tan[i] * h)} ${f(x1 - h)},${f(y1 - tan[i + 1] * h)} ${f(x1)},${f(y1)}`
-  }
-  return d
 }

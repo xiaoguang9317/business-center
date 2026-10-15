@@ -1,25 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Clock } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { AlertTriangle, Clock, Globe } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
 import { isoDateFromToday, nf, toISODate } from '@/core/lib/format'
-import { personColor } from '@/core/lib/palette'
 import { Button } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
 import { hourlyQuery, viewerTimeZone } from '@/modules/jobs/api'
+import { smoothPath } from '@/modules/jobs/lib/chart'
 import { REGIONS, isRegion, regionLabel } from '@/modules/jobs/lib/regions'
 import { useT } from '@/modules/jobs/i18n'
-import type { HourlyStats, HourZone } from '@/modules/jobs/types'
+import type { HourlyLineKey, HourlyStats, Region } from '@/modules/jobs/types'
 
-const PRESETS = ['7', '30', '90'] as const
-type Preset = (typeof PRESETS)[number]
-type RangeChoice = Preset | 'custom'
 type Measure = 'sum' | 'avg'
 
+/** Drawing (and legend) order: rejected on top, so it stays visible where lines meet at zero. */
+const HOURLY_LINES: readonly HourlyLineKey[] = ['applied', 'interviewed', 'rejected']
+type T = ReturnType<typeof useT>
+
 const ISO = /^\d{4}-\d{2}-\d{2}$/
+const DEFAULT_DAYS = 30
 const MAX_SPAN = 365 // from … to inclusive = 366 days at most
 
 const addDays = (iso: string, n: number) => {
@@ -41,21 +43,38 @@ const dec = (v: number) => {
   return f.format(v)
 }
 
+const lineColor = (k: HourlyLineKey) => ({ '--c': `var(--hr-${k})` }) as CSSProperties
+
+/** The zone's name for a region (or the viewer's), known before the response arrives. */
+const zoneName = (t: T, region: Region | '') => (region ? t(`hourly.tz.${region}`) : t('hourly.tz.viewer'))
+
 /**
- * "Applications by hour" card: its own date range (presets or custom, kept in
- * ?hfrom=&hto=), Sum / Average and My time / Applied time toggles, summary
- * numbers and a 24-bar chart (stacked by profile when several are shown).
- * It has its own region filter (?hregion=); every profile in that region counts.
+ * How the hours' zone reads, from the response: a short label (tooltip, subtitle)
+ * and the badge, e.g. "US Eastern · EDT (UTC−04:00)" or, for all regions,
+ * "Your time zone · America/Chicago (UTC−05:00)".
+ */
+function zoneInfo(t: T, d: HourlyStats) {
+  const name = zoneName(t, d.region)
+  const offset = d.utc_offset.replace(/^-/, '−')
+  if (!d.region) return { short: d.tz, badge: t('hourly.badge', { name, abbr: d.tz, offset }) }
+  // Go prints a numeric abbreviation ("-03") where tzdata has no letters (São Paulo)
+  const abbr = /^[A-Za-z]+$/.test(d.tz_abbr) ? d.tz_abbr : d.region === 'LATAM' ? 'BRT' : `UTC${offset}`
+  return { short: t('hourly.zoneShort', { name, abbr }), badge: t('hourly.badge', { name, abbr, offset }) }
+}
+
+/**
+ * "Applications by hour" card: its own date range (?hfrom=&hto=, default the
+ * last 30 days) and region (?hregion=, which also picks the time zone on the
+ * server), a Sum / Average toggle, summary numbers and three smooth lines —
+ * applied, interviewed and rejected — over the 24 hours of the day.
  */
 export function HourlyCard() {
   const t = useT()
   const [params, setParams] = useSearchParams()
   const [measure, setMeasure] = useState<Measure>('sum')
-  const [zone, setZone] = useState<HourZone>('viewer')
-  const [customOpen, setCustomOpen] = useState(false)
 
   const today = isoDateFromToday(0)
-  const presetFrom = (p: Preset) => isoDateFromToday(-(Number(p) - 1))
+  const defFrom = addDays(today, -(DEFAULT_DAYS - 1))
   const qRegion = params.get('hregion') ?? ''
   const region = isRegion(qRegion) ? qRegion : ''
   const setRegion = (v: string) =>
@@ -65,17 +84,17 @@ export function HourlyCard() {
       else n.delete('hregion')
       return n
     }, { replace: true })
+
   const qTo = params.get('hto') ?? ''
   const qFrom = params.get('hfrom') ?? ''
-  const to = ISO.test(qTo) ? qTo : today
-  const from = ISO.test(qFrom) ? qFrom : presetFrom('7')
-  const preset = PRESETS.find((p) => to === today && from === presetFrom(p))
-  const choice: RangeChoice = customOpen || !preset ? 'custom' : preset
+  const valid = ISO.test(qFrom) && ISO.test(qTo) && qFrom <= qTo && qTo <= today && qFrom >= addDays(qTo, -MAX_SPAN)
+  const from = valid ? qFrom : defFrom
+  const to = valid ? qTo : today
 
   const setRange = (f: string, tt: string) =>
     setParams((p) => {
       const n = new URLSearchParams(p)
-      if (tt === today && f === presetFrom('7')) {
+      if (tt === today && f === defFrom) {
         n.delete('hfrom')
         n.delete('hto')
       } else {
@@ -85,81 +104,63 @@ export function HourlyCard() {
       return n
     }, { replace: true })
 
-  const pickRange = (v: RangeChoice) => {
-    if (v === 'custom') return setCustomOpen(true)
-    setCustomOpen(false)
-    setRange(presetFrom(v), today)
-  }
-
-  const tz = viewerTimeZone()
-  const q = useQuery(hourlyQuery({ from, to, zone, region, profile: '' }))
+  const q = useQuery(hourlyQuery({ from, to, region }))
   const d = q.data
-
-  const subtitle =
-    zone === 'viewer'
-      ? t('hourly.subtitleViewer', { tz, from: fmtDay(from), to: fmtDay(to) })
-      : t('hourly.subtitleApplied', { from: fmtDay(from), to: fmtDay(to) })
+  // while another region loads, the previous response still shows (dimmed): name the zone from the selection
+  const fresh = d && !q.isPlaceholderData ? zoneInfo(t, d) : null
+  const name = zoneName(t, region)
+  const short = fresh?.short ?? (region ? name : viewerTimeZone())
+  const range = { from: fmtDay(from), to: fmtDay(to) }
+  const subtitle = region ? t('hourly.subtitle', { zone: short, ...range }) : t('hourly.subtitleViewer', { zone: short, ...range })
 
   return (
     <Card className="mb-4">
       <CardHeader title={t('hourly.title')} subtitle={subtitle} />
       <div className="jhour-controls">
-        <Segmented
-          label={t('hourly.range')}
-          value={choice}
-          onChange={pickRange}
-          options={[...PRESETS.map((p) => ({ value: p as RangeChoice, label: t('dash.days', { n: p }) })), { value: 'custom', label: t('hourly.custom') }]}
-        />
-        {choice === 'custom' && (
-          <div className="jhour-dates">
-            <label>
-              <span>{t('hourly.from')}</span>
-              <input
-                type="date"
-                className="input"
-                value={from}
-                min={addDays(to, -MAX_SPAN)}
-                max={to}
-                onChange={(e) => {
-                  const v = e.target.value
-                  if (ISO.test(v) && v <= to && v >= addDays(to, -MAX_SPAN)) setRange(v, to)
-                }}
-              />
-            </label>
-            <span className="sep" aria-hidden="true">–</span>
-            <label>
-              <span>{t('hourly.to')}</span>
-              <input
-                type="date"
-                className="input"
-                value={to}
-                min={from}
-                max={today}
-                onChange={(e) => {
-                  const v = e.target.value
-                  if (!ISO.test(v) || v < from || v > today) return
-                  // keep the span within a year by pulling the start along
-                  setRange(v > addDays(from, MAX_SPAN) ? addDays(v, -MAX_SPAN) : from, v)
-                }}
-              />
-            </label>
-          </div>
-        )}
+        <div className="jhour-dates">
+          <label>
+            <span>{t('hourly.from')}</span>
+            <input
+              type="date"
+              className="input"
+              value={from}
+              min={addDays(to, -MAX_SPAN)}
+              max={to}
+              onChange={(e) => {
+                const v = e.target.value
+                if (ISO.test(v) && v <= to && v >= addDays(to, -MAX_SPAN)) setRange(v, to)
+              }}
+            />
+          </label>
+          <span className="sep" aria-hidden="true">–</span>
+          <label>
+            <span>{t('hourly.to')}</span>
+            <input
+              type="date"
+              className="input"
+              value={to}
+              min={from}
+              max={today}
+              onChange={(e) => {
+                const v = e.target.value
+                if (!ISO.test(v) || v < from || v > today) return
+                // keep the span within a year by pulling the start along
+                setRange(v > addDays(from, MAX_SPAN) ? addDays(v, -MAX_SPAN) : from, v)
+              }}
+            />
+          </label>
+        </div>
         <div className="jhour-toggles">
           <select className="select jhour-region" aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)}>
             <option value="">{t('filter.allRegions')}</option>
             {REGIONS.map((r) => <option key={r} value={r}>{regionLabel(r)}</option>)}
           </select>
+          <span className="jhour-tz" title={t('hourly.tzLabel')}>
+            <Globe size={14} aria-hidden="true" />
+            <span className="sr-only">{t('hourly.tzLabel')}: </span>
+            <span className="nm">{fresh?.badge ?? (region ? name : `${name} · ${viewerTimeZone()}`)}</span>
+          </span>
           <Segmented label={t('hourly.measure')} value={measure} onChange={setMeasure} options={[{ value: 'sum', label: t('hourly.sum') }, { value: 'avg', label: t('hourly.avg') }]} />
-          <Segmented
-              label={t('hourly.zone')}
-              value={zone}
-              onChange={setZone}
-              options={[
-                { value: 'viewer', label: <span title={t('hourly.zoneViewerTitle', { tz })}>{t('hourly.zoneViewer')}</span> },
-                { value: 'applied', label: <span title={t('hourly.zoneAppliedTitle')}>{t('hourly.zoneApplied')}</span> },
-              ]}
-            />
         </div>
       </div>
 
@@ -168,13 +169,14 @@ export function HourlyCard() {
           {q.error.message}
         </EmptyState>
       ) : !d ? (
-        <div className="px-5 pb-5"><Skeleton className="mb-4 h-10! w-2/3" /><Skeleton className="h-[240px]!" /></div>
+        <div className="px-5 pb-5"><Skeleton className="mb-4 h-10! w-2/3" /><Skeleton className="h-[260px]!" /></div>
       ) : (
         <>
           <Summary d={d} />
-          <div className="pt-2 pb-3">
-            <HourBars d={d} measure={measure} dim={q.isPlaceholderData} zoneLabel={zone === 'viewer' ? tz : t('hourly.zoneAppliedShort')} />
+          <div className="pt-2">
+            <HourLines d={d} measure={measure} dim={q.isPlaceholderData} zoneLabel={short} />
           </div>
+          <p className="jhour-note">{t('hourly.note')}</p>
         </>
       )}
     </Card>
@@ -183,28 +185,29 @@ export function HourlyCard() {
 
 function Summary({ d }: { d: HourlyStats }) {
   const t = useT()
+  const applied = d.lines.applied
   let busy = -1
-  d.sum.forEach((v, h) => {
-    if (v > 0 && (busy < 0 || v > d.sum[busy])) busy = h
+  applied.sum.forEach((v, h) => {
+    if (v > 0 && (busy < 0 || v > applied.sum[busy])) busy = h
   })
   return (
     <div className="jhour-sum">
-      <div><span>{t('hourly.total')}</span><b>{nf.format(d.total)}</b></div>
+      <div><span>{t('hourly.total')}</span><b>{nf.format(applied.total)}</b></div>
+      <div><span>{t('hourly.line.interviewed')}</span><b>{nf.format(d.lines.interviewed.total)}</b></div>
+      <div><span>{t('hourly.line.rejected')}</span><b>{nf.format(d.lines.rejected.total)}</b></div>
       <div><span>{t('hourly.days')}</span><b>{nf.format(d.days)}</b></div>
       <div><span>{t('hourly.perDay')}</span><b>{dec(d.avg_per_day)}</b></div>
       <div>
         <span>{t('hourly.busiest')}</span>
         <b>{busy < 0 ? '—' : hourRange(busy)}</b>
-        {busy >= 0 && <small>{t('hourly.busiestHint', { count: d.sum[busy], n: nf.format(d.sum[busy]) })}</small>}
+        {busy >= 0 && <small>{t('hourly.busiestHint', { count: applied.sum[busy], n: nf.format(applied.sum[busy]) })}</small>}
       </div>
     </div>
   )
 }
 
-const H = 250
-const PAD = { l: 40, r: 12, t: 22, b: 28 }
-const GAP = 2 // surface gap between stacked segments
-const RADIUS = 4
+const H = 260
+const PAD = { l: 40, r: 16, t: 18, b: 28 }
 
 /** Clean y-scale with about four steps; integers for sums, decimals allowed for averages. */
 function niceScale(max: number, integer: boolean) {
@@ -216,24 +219,25 @@ function niceScale(max: number, integer: boolean) {
   let step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag
   if (integer) step = Math.max(1, Math.round(step))
   const top = Math.ceil(max / step - 1e-9) * step
-  return { top: Number(top.toPrecision(6)), step }
+  return { top: Number(top.toPrecision(6)), step: Number(step.toPrecision(6)) }
 }
 
-/** A bar with a 4px rounded data end and a square foot. */
-function roundTop(x: number, y: number, w: number, h: number) {
-  const r = Math.min(RADIUS, h, w / 2)
-  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`
-}
+const HOURS = Array.from({ length: 24 }, (_, h) => h)
 
-type Layer = { id: string; name: string; color: string; sum: number[]; avg: number[] }
-
-function HourBars({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Measure; dim?: boolean; zoneLabel: string }) {
+/**
+ * Three 2px monotone lines over the hours 00–23. The legend toggles lines; a
+ * crosshair (pointer or arrow keys) snaps to an hour and the tooltip gives each
+ * visible line's sum and per-day average. A screen-reader table carries the data.
+ */
+function HourLines({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Measure; dim?: boolean; zoneLabel: string }) {
   const t = useT()
   const host = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(720)
   const [hover, setHover] = useState<number | null>(null)
-  const empty = d.total === 0
+  const [hidden, setHidden] = useState<Set<HourlyLineKey>>(() => new Set())
+  const empty = d.lines.applied.total === 0
 
+  // the plot mounts only once there is data
   useEffect(() => {
     const el = host.current
     if (!el) return
@@ -244,31 +248,27 @@ function HourBars({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Mea
 
   if (empty) return <EmptyState icon={Clock} title={t('hourly.empty')} className="py-12!">{t('hourly.emptyBody')}</EmptyState>
 
-  // stacked by profile (legend order) when several profiles contribute; otherwise one color
-  const active = d.profiles.filter((p) => p.total > 0)
-  const stacked = active.length > 1
-  const layers: Layer[] = stacked
-    ? active.map((p) => ({ id: p.profile_id, name: p.full_name, color: personColor(p.color), sum: p.sum, avg: p.avg }))
-    : [{ id: 'all', name: active[0]?.full_name ?? t('chart.total'), color: personColor(active[0]?.color), sum: d.sum, avg: d.avg }]
-  const val = (l: Layer, h: number) => (measure === 'sum' ? l.sum[h] : l.avg[h]) ?? 0
-  const totalAt = (h: number) => (measure === 'sum' ? d.sum[h] : d.avg[h]) ?? 0
+  const visible = HOURLY_LINES.filter((k) => !hidden.has(k))
+  const val = (k: HourlyLineKey, h: number) => d.lines[k][measure][h] ?? 0
+  const label = (k: HourlyLineKey) => t(`hourly.line.${k}`)
 
   const iw = width - PAD.l - PAD.r
   const ih = H - PAD.t - PAD.b
   const base = PAD.t + ih
-  const max = Math.max(0, ...Array.from({ length: 24 }, (_, h) => totalAt(h)))
+  const max = Math.max(0, ...visible.flatMap((k) => HOURS.map((h) => val(k, h))))
   const { top, step } = niceScale(max, measure === 'sum')
   const yTicks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => Number((i * step).toPrecision(6)))
-  const band = iw / 24
-  const bw = Math.max(4, Math.min(24, band - 4))
-  const bx = (h: number) => PAD.l + h * band + (band - bw) / 2
+  const dx = iw / 23
+  const x = (h: number) => PAD.l + h * dx
   const y = (v: number) => base - (v / top) * ih
-  const labelEvery = band >= 26 ? 1 : band >= 15 ? 2 : 3
+  const labelEvery = dx >= 28 ? 1 : dx >= 15 ? 2 : 3
   const fmtV = (v: number) => (measure === 'sum' ? nf.format(v) : dec(v))
 
-  let peak = 0
-  for (let h = 1; h < 24; h++) if (totalAt(h) > totalAt(peak)) peak = h
-
+  const hourAt = (e: PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const px = ((e.clientX - r.left) / r.width) * width
+    return Math.min(23, Math.max(0, Math.round((px - PAD.l) / dx)))
+  }
   const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
     const k = e.key
     if (k === 'ArrowLeft' || k === 'ArrowRight') {
@@ -280,24 +280,41 @@ function HourBars({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Mea
       setHover(k === 'Home' ? 0 : 23)
     } else if (k === 'Escape') setHover(null)
   }
+  const toggle = (k: HourlyLineKey) =>
+    setHidden((prev) => {
+      const next = new Set(prev)
+      if (next.has(k)) next.delete(k)
+      else next.add(k)
+      return next
+    })
 
-  const tipLeft = hover === null ? 0 : bx(hover) + bw / 2
+  // one selective direct label: the peak of the first visible line, when nothing is hovered
+  const lead = visible[0]
+  let peak = 0
+  if (lead) for (let h = 1; h < 24; h++) if (val(lead, h) > val(lead, peak)) peak = h
+
+  const tipLeft = hover === null ? 0 : x(hover)
   const flip = tipLeft > width / 2
-  const tipRows = hover === null || !stacked ? [] : [...layers].filter((l) => l.sum[hover] > 0).sort((a, b) => b.sum[hover] - a.sum[hover])
 
   return (
     <div className={cn('lchart-wrap', dim && 'is-dim')}>
-      {stacked && (
-        <ul className="jlegend jhour-legend" aria-label={t('hourly.legend')}>
-          {layers.map((l) => (
-            <li key={l.id} className="jchip static" style={{ '--c': l.color } as CSSProperties}>
-              <span className="key" aria-hidden="true" />
-              <span className="nm">{l.name}</span>
-              <b>{nf.format(l.sum.reduce((a, v) => a + v, 0))}</b>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="jlegend" role="group" aria-label={t('hourly.legend')}>
+        {HOURLY_LINES.map((k) => (
+          <button
+            key={k}
+            type="button"
+            className="jchip"
+            aria-pressed={!hidden.has(k)}
+            title={t('hourly.toggle', { name: label(k) })}
+            style={lineColor(k)}
+            onClick={() => toggle(k)}
+          >
+            <span className="key" aria-hidden="true" />
+            <span className="nm">{label(k)}</span>
+            <b>{nf.format(d.lines[k].total)}</b>
+          </button>
+        ))}
+      </div>
 
       <div ref={host} className="lchart hchart">
         <svg
@@ -305,9 +322,9 @@ function HourBars({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Mea
           width={width}
           height={H}
           role="img"
-          aria-label={t('hourly.aria', { from: fmtDay(d.from), to: fmtDay(d.to) })}
+          aria-label={t('hourly.aria', { zone: zoneLabel, from: fmtDay(d.from), to: fmtDay(d.to) })}
           tabIndex={0}
-          className={cn(hover !== null && 'hovering')}
+          onPointerMove={(e) => setHover(hourAt(e))}
           onPointerLeave={() => setHover(null)}
           onKeyDown={onKey}
           onBlur={() => setHover(null)}
@@ -318,90 +335,63 @@ function HourBars({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Mea
               <text className="axis" x={PAD.l - 8} y={y(v) + 4} textAnchor="end">{fmtV(v)}</text>
             </g>
           ))}
+          {HOURS.filter((h) => h % labelEvery === 0 || h === hover).map((h) => (
+            <text key={h} className={cn('axis', hover === h && 'on')} x={x(h)} y={H - 8} textAnchor={h === 0 ? 'start' : 'middle'}>
+              {hh(h)}
+            </text>
+          ))}
 
-          {Array.from({ length: 24 }, (_, h) => {
-            const x = bx(h)
-            let acc = 0
-            const segs = layers
-              .map((l) => ({ l, v: val(l, h) }))
-              .filter((s) => s.v > 0)
-            return (
-              <g key={h} className={cn('col', hover === h && 'on')} onPointerEnter={() => setHover(h)}>
-                <rect className="hit" x={PAD.l + h * band} y={PAD.t} width={band} height={ih} />
-                {segs.map((s, i) => {
-                  const y0 = y(acc)
-                  acc += s.v
-                  const y1 = y(acc)
-                  const last = i === segs.length - 1
-                  const hgt = Math.max(last ? y0 - y1 : y0 - y1 - GAP, 0)
-                  if (hgt <= 0.3) return null
-                  const style = { '--c': s.l.color } as CSSProperties
-                  return last
-                    ? <path key={s.l.id} className="seg" style={style} d={roundTop(x, y0 - hgt, bw, hgt)} />
-                    : <rect key={s.l.id} className="seg" style={style} x={x} y={y0 - hgt} width={bw} height={hgt} />
-                })}
-                {(h % labelEvery === 0) && (
-                  <text className={cn('axis', hover === h && 'on')} x={x + bw / 2} y={H - 8} textAnchor="middle">{hh(h)}</text>
-                )}
-              </g>
-            )
-          })}
+          {hover !== null && <line className="cross" x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={base} />}
 
-          {totalAt(peak) > 0 && hover === null && (
-            <text className="peak" x={bx(peak) + bw / 2} y={y(totalAt(peak)) - 6} textAnchor="middle">{fmtV(totalAt(peak))}</text>
+          {visible.map((k) => (
+            <path key={k} className="line" style={lineColor(k)} d={smoothPath(HOURS.map((h) => [x(h), y(val(k, h))] as const))} />
+          ))}
+          {hover !== null &&
+            visible.map((k) => <circle key={k} className="dot" style={lineColor(k)} cx={x(hover)} cy={y(val(k, hover))} r={4} />)}
+
+          {lead && hover === null && val(lead, peak) > 0 && (
+            <text className="peak" x={x(peak)} y={y(val(lead, peak)) - 8} textAnchor={peak === 0 ? 'start' : peak === 23 ? 'end' : 'middle'}>
+              {fmtV(val(lead, peak))}
+            </text>
           )}
         </svg>
 
-        {hover !== null && (
-          <div className="jtip" style={{ left: tipLeft, top: PAD.t, transform: flip ? 'translateX(calc(-100% - 16px))' : 'translateX(16px)' }} role="status">
+        {hover !== null && visible.length > 0 && (
+          <div className="jtip" style={{ left: tipLeft, top: PAD.t, transform: flip ? 'translateX(calc(-100% - 14px))' : 'translateX(14px)' }} role="status">
             <div className="d">{hourRange(hover)} · {zoneLabel}</div>
-            <div className="row">
-              <span />
-              <b>{nf.format(d.sum[hover] ?? 0)}</b>
-              <span className="nm">{t('hourly.sum')}</span>
-            </div>
-            <div className="row">
-              <span />
-              <b>{dec(d.avg[hover] ?? 0)}</b>
-              <span className="nm">{t('hourly.perDay')}</span>
-            </div>
-            {tipRows.length > 0 && (
-              <div className="brk">
-                {tipRows.map((l) => (
-                  <div key={l.id} className="row" style={{ '--c': l.color } as CSSProperties}>
-                    <span className="key" aria-hidden="true" />
-                    <b>{nf.format(l.sum[hover])}</b>
-                    <span className="nm">{l.name}</span>
-                    <span className="avg">{t('hourly.avgPerDay', { n: dec(l.avg[hover]) })}</span>
-                  </div>
-                ))}
+            {visible.map((k) => (
+              <div key={k} className="row wide" style={lineColor(k)}>
+                <span className="key" aria-hidden="true" />
+                <b>{nf.format(d.lines[k].sum[hover] ?? 0)}</b>
+                <span className="nm">{label(k)}</span>
+                <span className="avg">{t('hourly.avgPerDay', { n: dec(d.lines[k].avg[hover] ?? 0) })}</span>
               </div>
-            )}
+            ))}
           </div>
         )}
       </div>
 
-      <table className="sr-only">
+      <div className="sr-only">
+        <table>
         <caption>{t('hourly.caption')} ({zoneLabel})</caption>
         <thead>
           <tr>
             <th>{t('hourly.hour')}</th>
-            <th>{t('hourly.sum')}</th>
-            <th>{t('hourly.perDay')}</th>
-            {stacked && layers.map((l) => <th key={l.id}>{l.name}</th>)}
+            {HOURLY_LINES.map((k) => <th key={`${k}s`}>{t('hourly.sumCol', { name: label(k) })}</th>)}
+            {HOURLY_LINES.map((k) => <th key={`${k}a`}>{t('hourly.avgCol', { name: label(k) })}</th>)}
           </tr>
         </thead>
         <tbody>
-          {Array.from({ length: 24 }, (_, h) => (
+          {HOURS.map((h) => (
             <tr key={h}>
               <td>{hourRange(h)}</td>
-              <td>{d.sum[h] ?? 0}</td>
-              <td>{dec(d.avg[h] ?? 0)}</td>
-              {stacked && layers.map((l) => <td key={l.id}>{l.sum[h]}</td>)}
+              {HOURLY_LINES.map((k) => <td key={`${k}s`}>{d.lines[k].sum[h] ?? 0}</td>)}
+              {HOURLY_LINES.map((k) => <td key={`${k}a`}>{dec(d.lines[k].avg[h] ?? 0)}</td>)}
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }

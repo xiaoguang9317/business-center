@@ -85,7 +85,8 @@ export function IssuedChart({ data }: { data: Day[] }) {
           {t.rich('chart.tip', { b: (c) => <b>{c}</b> }, { day: dayLabel(h.day), count: h.count })}
         </div>
       )}
-      <table className="sr-only">
+      <div className="sr-only">
+        <table>
         <caption>{t('chart.caption')}</caption>
         <tbody>
           {data.map((d) => (
@@ -96,6 +97,7 @@ export function IssuedChart({ data }: { data: Day[] }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   )
 }

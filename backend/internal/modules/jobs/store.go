@@ -361,18 +361,19 @@ type AppliedTime struct {
 	ProfileID string
 	At        time.Time
 	TZ        string
+	Stage     string
 }
 
 // AppliedTimes lists applications made in [from, to) (instants), for the
 // hour-of-day chart. ids nil = every profile.
 func (s *Store) AppliedTimes(ctx context.Context, from, to time.Time, ids []string) ([]AppliedTime, error) {
-	rows, err := s.db.Query(ctx, `SELECT profile_id, occurred_at, applied_tz FROM job_applications
+	rows, err := s.db.Query(ctx, `SELECT profile_id, occurred_at, applied_tz, stage FROM job_applications
 		WHERE occurred_at >= $1 AND occurred_at < $2 AND ($3::uuid[] IS NULL OR profile_id = ANY($3))`, from, to, ids)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (AppliedTime, error) {
 		var a AppliedTime
-		return a, r.Scan(&a.ProfileID, &a.At, &a.TZ)
+		return a, r.Scan(&a.ProfileID, &a.At, &a.TZ, &a.Stage)
 	})
 }

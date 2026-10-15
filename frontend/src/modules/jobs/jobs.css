@@ -9,6 +9,11 @@
   --st-final: #1c5cab;
   --st-offer: #104281;
   --st-rejected: var(--bad);
+  /* hourly chart lines: applied → interviewed along the stage blues, rejected in red
+     (validated as a 3-slot categorical set on each surface) */
+  --hr-applied: #4f8fe0;
+  --hr-interviewed: #1c5cab;
+  --hr-rejected: var(--bad);
 }
 :root[data-theme="dark"] {
   --st-applied: #184f95;
@@ -16,6 +21,9 @@
   --st-tech: #3987e5;
   --st-final: #6da7ec;
   --st-offer: #9ec5f4;
+  --hr-applied: #2263ba;
+  --hr-interviewed: #5896e6;
+  --hr-rejected: #ec5862;
 }
 
 @layer components {
@@ -56,9 +64,10 @@
   .japplied { display: inline-flex; flex-direction: column; gap: 1px; white-space: nowrap; }
   .japplied .at { font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text); }
   .japplied .tz { font-size: 11.5px; color: var(--muted); }
-  .japplied.inline { align-items: flex-end; text-align: right; }
-  .japplied.inline .at { font-size: 11.5px; color: var(--text-2); }
-  .japplied.inline .tz { font-size: 11px; }
+  .japplied.compact { align-items: flex-end; text-align: right; min-width: 0; max-width: 100%; overflow: hidden; }
+  .japplied.compact > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .japplied.compact .at { font-size: 11.5px; color: var(--text-2); }
+  .japplied.compact .tz { font-size: 11px; }
   .jobs-profmeta { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 3px; }
   .jobs-profmeta .jregion { height: 18px; font-size: 11px; }
   .jobs-person { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; }
@@ -147,7 +156,7 @@
 
   /* ---------- applications by hour ---------- */
   .jhour-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; padding: 4px 20px 14px; }
-  .jhour-toggles { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+  .jhour-toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
   .jhour-dates { display: flex; align-items: flex-end; gap: 8px; }
   .jhour-dates label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--muted); }
   .jhour-dates .input { width: 150px; height: 36px; font-size: 13px; }
@@ -157,18 +166,13 @@
   .jhour-sum span { color: var(--muted); font-size: 12px; }
   .jhour-sum b { font-size: 20px; font-weight: 650; letter-spacing: -.02em; color: var(--text); }
   .jhour-sum small { font-size: 11.5px; color: var(--muted); }
-  .jhour-legend { list-style: none; margin: 0; }
-  .jchip.static { cursor: default; }
-  .jchip.static:hover { border-color: var(--border); }
-  .jhour-legend .key { width: 10px; height: 10px; border-radius: 3px; }
-  .hchart .hit { fill: transparent; }
-  .hchart .col.on .hit { fill: var(--surface-2); }
-  .hchart .seg { fill: var(--c); transition: opacity .15s; }
-  .hchart svg.hovering .col:not(.on) .seg { opacity: .45; }
+  .jhour-tz { display: inline-flex; align-items: center; gap: 6px; height: 34px; max-width: 100%; padding: 0 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font-size: 12.5px; white-space: nowrap; }
+  .jhour-tz svg { flex: none; color: var(--muted); }
+  .jhour-tz .nm { overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .jhour-note { margin: 0; padding: 4px 20px 16px; color: var(--muted); font-size: 12px; }
   .hchart .axis.on { fill: var(--text); font-weight: 600; }
   .hchart .peak { fill: var(--text-2); font-size: 11px; font-weight: 600; font-family: var(--font); font-variant-numeric: tabular-nums; }
-  .jtip .brk { border-top: 1px solid var(--border); margin-top: 3px; padding-top: 3px; }
-  .jtip .brk .row { grid-template-columns: 12px auto minmax(0, 1fr) auto; }
+  .jtip .row.wide { grid-template-columns: 12px auto minmax(0, 1fr) auto; }
   .jtip .avg { color: var(--muted); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
   /* ---------- donut ---------- */
@@ -196,7 +200,7 @@
   .jrecent .what .sub > .truncate { min-width: 0; flex: 0 1 auto; }
   .jrecent .what .jsrc { height: 19px; font-size: 11.5px; flex: 0 1 auto; min-width: 0; }
   .jrecent time { color: var(--muted); font-size: 12px; white-space: nowrap; min-width: 56px; text-align: right; }
-  .jrecent .japplied .tz { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+  .jrecent .japplied { flex: none; }
 
   /* ---------- profiles ---------- */
   .jprof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
@@ -255,7 +259,7 @@
     .jobs-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (max-width: 960px) {
-    .jobs-grid, .jobs-grid.even { grid-template-columns: 1fr; }
+    .jobs-grid, .jobs-grid.even { grid-template-columns: minmax(0, 1fr); }
     .jobs-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 560px) {
@@ -270,6 +274,7 @@
     .jhour-dates label { flex: 1; }
     .jhour-dates .input { width: 100%; }
     .jhour-sum { padding: 0 14px 6px; gap: 10px 22px; }
+    .jhour-note { padding: 4px 14px 14px; }
     .jrecent li { padding: 10px 14px; }
     .jrecent .pill { display: none; }
     .jbars { padding: 12px 14px 16px; }

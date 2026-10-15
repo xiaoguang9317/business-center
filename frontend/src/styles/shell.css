@@ -193,7 +193,7 @@
 
   /* ---------- responsive ---------- */
   @media (max-width: 1100px) {
-    .home-grid { grid-template-columns: 1fr; }
+    .home-grid { grid-template-columns: minmax(0, 1fr); }
     .top-search { min-width: 0; }
     .top-search span, .top-search kbd { display: none; }
   }

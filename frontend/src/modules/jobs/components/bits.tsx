@@ -70,7 +70,7 @@ export function AppliedTime({ application: a, inline }: { application: Pick<Appl
   const t = useT()
   const zone = appliedZoneLabel(a)
   return (
-    <time className={cn('japplied', inline && 'inline')} dateTime={a.occurred_at} title={t('apps.localTime', { time: fmtDateTime(a.occurred_at) })}>
+    <time className={cn('japplied', inline && 'compact')} dateTime={a.occurred_at} title={t('apps.localTime', { time: fmtDateTime(a.occurred_at) })}>
       <span className="at">{a.applied_at || fmtDateTime(a.occurred_at)}</span>
       {zone && <span className="tz">{zone}</span>}
     </time>
