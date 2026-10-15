@@ -51,11 +51,11 @@
   .mcell.other { background: var(--surface-2); }
   .mcell.other .mnum { color: var(--muted); }
   .mcell.can-add { cursor: cell; }
-  .mnum { all: unset; align-self: flex-start; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; display: grid; place-items: center; border-radius: 99px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .mnum { all: unset; align-self: flex-start; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; display: grid; place-items: center; border-radius: 99px; font-size: 12.5px; font-weight: 600; cursor: var(--cursor-pointer); font-variant-numeric: tabular-nums; }
   .mnum:hover { background: var(--surface-3); }
   .mnum:focus-visible { box-shadow: var(--focus); }
   .mcell.today .mnum { background: var(--accent); color: var(--accent-ink); }
-  .mchip { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 6px; border-radius: 5px; font-size: 11.5px; cursor: pointer; white-space: nowrap; color: var(--text); }
+  .mchip { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 6px; border-radius: 5px; font-size: 11.5px; cursor: var(--cursor-pointer); white-space: nowrap; color: var(--text); }
   .mchip:hover { background: var(--surface-3); }
   .mchip i { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--c); }
   .mchip .t { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
@@ -64,17 +64,17 @@
   .mchip.interview { background: color-mix(in srgb, var(--c) 22%, var(--surface)); font-weight: 600; }
   .mchip.interview svg { flex: none; }
   .mchip.cancelled .n { text-decoration: line-through; opacity: .6; }
-  .mmore { all: unset; cursor: pointer; font-size: 11.5px; font-weight: 600; color: var(--text-2); padding: 1px 6px; border-radius: 5px; }
+  .mmore { all: unset; cursor: var(--cursor-pointer); font-size: 11.5px; font-weight: 600; color: var(--text-2); padding: 1px 6px; border-radius: 5px; }
   .mmore:hover { background: var(--surface-3); color: var(--text); }
 
   /* ---------- year (sequential single hue: busier = darker) ---------- */
   .year-wrap { padding: 18px; }
   .year { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px 26px; }
-  .yname { all: unset; cursor: pointer; font-size: 14px; font-weight: 650; margin-bottom: 8px; display: inline-block; }
+  .yname { all: unset; cursor: var(--cursor-pointer); font-size: 14px; font-weight: 650; margin-bottom: 8px; display: inline-block; }
   .yname:hover { color: var(--accent); }
   .ygrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
   .yw { font-size: 10px; font-weight: 600; color: var(--muted); text-align: center; padding-bottom: 2px; }
-  .yday { all: unset; position: relative; box-sizing: border-box; aspect-ratio: 1; display: grid; place-items: center; border-radius: 6px; font-size: 11px; font-variant-numeric: tabular-nums; cursor: pointer; color: var(--text-2); }
+  .yday { all: unset; position: relative; box-sizing: border-box; aspect-ratio: 1; display: grid; place-items: center; border-radius: 6px; font-size: 11px; font-variant-numeric: tabular-nums; cursor: var(--cursor-pointer); color: var(--text-2); }
   .yday:hover { outline: 2px solid var(--border-strong); }
   .yday:focus-visible { box-shadow: var(--focus); }
   .yday.l0 { background: var(--surface-2); }
@@ -85,7 +85,7 @@
   .yday.today { outline: 2px solid var(--text); outline-offset: 1px; font-weight: 700; }
   .yday.has-iv::after { content: ""; position: absolute; bottom: 2px; width: 4px; height: 4px; border-radius: 50%; background: var(--person-1); }
   .year-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 18px; font-size: 12px; color: var(--muted); }
-  .year-legend i.yday { width: 14px; height: 14px; aspect-ratio: auto; cursor: default; display: inline-block; }
+  .year-legend i.yday { width: 14px; height: 14px; aspect-ratio: auto; cursor: var(--cursor-default); display: inline-block; }
   .year-legend i.yday:hover { outline: 0; }
 
   @media (max-width: 860px) {
@@ -130,7 +130,7 @@
   .mail-search { padding: 10px 12px 12px; }
   .mail-search p { margin: 6px 2px 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
   .mail-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--border); }
-  .mail-item { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .mail-item { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: var(--cursor-pointer); }
   .mail-item:hover { background: var(--surface-2); }
   .mail-item:focus-visible { box-shadow: inset var(--focus); }
   .mail-item.active { background: var(--accent-soft); }

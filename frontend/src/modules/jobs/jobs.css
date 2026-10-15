@@ -38,9 +38,9 @@
   .pill.stage-rejected { --st: var(--st-rejected); color: var(--bad); background: var(--bad-soft); }
 
   /* inline stage select, shaped like the pill */
-  .jstage { position: relative; padding: 0; gap: 0; cursor: pointer; }
+  .jstage { position: relative; padding: 0; gap: 0; cursor: var(--cursor-pointer); }
   .jstage::before { position: absolute; left: 9px; top: 50%; translate: 0 -50%; pointer-events: none; }
-  .jstage select { appearance: none; -webkit-appearance: none; height: 26px; padding: 0 26px 0 23px; border: 1px solid transparent; border-radius: 99px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .jstage select { appearance: none; -webkit-appearance: none; height: 26px; padding: 0 26px 0 23px; border: 1px solid transparent; border-radius: 99px; background: transparent; color: inherit; font: inherit; cursor: var(--cursor-pointer); }
   .jstage select:hover { border-color: color-mix(in oklab, var(--st) 50%, transparent); }
   .jstage select:focus-visible { outline: none; box-shadow: var(--focus); }
   .jstage select option { color: var(--text); background: var(--surface); font-weight: 500; }
@@ -126,7 +126,7 @@
 
   /* ---------- line chart ---------- */
   .jlegend { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 10px; }
-  .jchip { --c: var(--accent); display: inline-flex; align-items: center; gap: 7px; height: 28px; max-width: 100%; padding: 0 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: opacity .15s, border-color .15s; }
+  .jchip { --c: var(--accent); display: inline-flex; align-items: center; gap: 7px; height: 28px; max-width: 100%; padding: 0 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: 12.5px; font-weight: 500; cursor: var(--cursor-pointer); transition: opacity .15s, border-color .15s; }
   .jchip:hover { border-color: var(--border-strong); }
   .jchip .key { width: 14px; height: 3px; border-radius: 2px; background: var(--c); flex: none; }
   .jchip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -178,7 +178,7 @@
   /* ---------- donut ---------- */
   .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 24px; padding: 20px; }
   .donut svg { display: block; width: 176px; height: 176px; }
-  .donut .seg { fill: none; stroke: var(--c); transition: opacity .15s; cursor: default; }
+  .donut .seg { fill: none; stroke: var(--c); transition: opacity .15s; cursor: var(--cursor-default); }
   .donut.hovering .seg:not(.on) { opacity: .35; }
   .donut .c-v { fill: var(--text); font-size: 28px; font-weight: 650; letter-spacing: -.02em; font-family: var(--font); }
   .donut .c-l { fill: var(--muted); font-size: 12px; font-family: var(--font); }

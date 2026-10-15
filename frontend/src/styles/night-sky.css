@@ -3,6 +3,7 @@
  * (fixed, z-index -1, behind every page); this file draws its CSS layers and
  * makes the app's large surfaces translucent so the sky shows through.
  * Inputs, menus, modals and drawers keep their solid surfaces.
+ * Also the cursor: moonlit pointer images and CursorAura's aura and ring.
  */
 :root[data-theme="dark"] {
   --bg: #050814;
@@ -13,13 +14,35 @@
   --border-strong: rgba(150, 175, 230, .22);
   --side-bg: rgba(6, 9, 20, .72);
   --side-border: rgba(150, 175, 230, .1);
+  /* moonlit pointers: an arrow, and a blue one with a star for anything clickable */
+  --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23B9CDF5'/%3E%3C/linearGradient%3E%3Cfilter id='f' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='1.3'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M5 3v20l5.2-4.8 3.4 7.6 3.2-1.4-3.4-7.4H20z' fill='%238FB4FF' opacity='.6' filter='url%28%23f%29'/%3E%3Cpath d='M5 3v20l5.2-4.8 3.4 7.6 3.2-1.4-3.4-7.4H20z' fill='url%28%23g%29' stroke='%230B1430' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, default;
+  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23E3EEFF'/%3E%3Cstop offset='1' stop-color='%236EA8FF'/%3E%3C/linearGradient%3E%3Cfilter id='f' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='1.3'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M5 3v20l5.2-4.8 3.4 7.6 3.2-1.4-3.4-7.4H20z' fill='%238FB4FF' opacity='.6' filter='url%28%23f%29'/%3E%3Cpath d='M5 3v20l5.2-4.8 3.4 7.6 3.2-1.4-3.4-7.4H20z' fill='url%28%23g%29' stroke='%230B1430' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M25 3.5l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1z' fill='%23BFD6FF' opacity='.8' filter='url%28%23f%29'/%3E%3Cpath d='M25 3.5l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1z' fill='%23FFFFFF'/%3E%3C/svg%3E") 5 3, pointer;
+  --cursor-auto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23B9CDF5'/%3E%3C/linearGradient%3E%3Cfilter id='f' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='1.3'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M5 3v20l5.2-4.8 3.4 7.6 3.2-1.4-3.4-7.4H20z' fill='%238FB4FF' opacity='.6' filter='url%28%23f%29'/%3E%3Cpath d='M5 3v20l5.2-4.8 3.4 7.6 3.2-1.4-3.4-7.4H20z' fill='url%28%23g%29' stroke='%230B1430' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E") 5 3, auto;
 }
 
 @layer components {
   .night-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg-grad), var(--bg); animation: ns-in .8s ease both; }
   .ns-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
-  /* cursor stardust: a sibling of the sky, above everything */
-  .ns-cursor { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483000; pointer-events: none; }
+  /* cursor aura + smart ring (CursorAura): a sibling of the sky, above everything, never takes the pointer */
+  .ns-cursor { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; }
+  .ns-aura, .ns-ring, .ns-ripple { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: opacity .3s ease; will-change: transform; }
+  .ns-aura::before { content: ""; position: absolute; left: -110px; top: -110px; width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(160, 190, 255, .12) 0%, rgba(120, 150, 255, .05) 38%, transparent 68%); mix-blend-mode: screen; transition: transform .4s ease, opacity .4s ease; }
+  .ns-aura[data-mode="link"]::before { transform: scale(1.15); background: radial-gradient(circle, rgba(110, 168, 255, .17) 0%, rgba(110, 168, 255, .06) 38%, transparent 68%); }
+  .ns-ring::before { content: ""; position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid rgba(200, 215, 255, .42); box-shadow: 0 0 12px rgba(140, 175, 255, .22), inset 0 0 8px rgba(140, 175, 255, .1);
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), border-color .25s, background-color .25s, opacity .25s; }
+  .ns-ring[data-mode="link"]::before { transform: scale(1.45); border-color: rgba(110, 168, 255, .85); background-color: rgba(110, 168, 255, .07); }
+  .ns-ring[data-mode="text"]::before { transform: scale(.4); opacity: 0; }
+  .ns-ring[data-down="true"]::before { transform: scale(.72); }
+  .ns-ring[data-mode="link"][data-down="true"]::before { transform: scale(1.15); }
+  .ns-ripple::before { content: ""; position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(170, 200, 255, .5); animation: ns-ripple .6s ease-out forwards; }
+
+  /* the pointer images (light mode: these tokens are the plain keywords) */
+  body { cursor: var(--cursor-auto); }
+  :is(a[href], button:not(:disabled), select, summary, label[for], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], input[type="checkbox"], input[type="radio"]) { cursor: var(--cursor-pointer); }
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, [contenteditable="true"]) { cursor: text; }
+  :disabled { cursor: not-allowed; }
 
   /* Milky Way: a soft diagonal haze where the canvas also crowds its stars */
   .ns-milkyway { position: absolute; left: -20%; top: 40%; width: 140%; height: 46%; transform: rotate(-32deg); transform-origin: center;
@@ -70,6 +93,7 @@
 }
 
 @keyframes ns-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ns-ripple { from { transform: scale(1); opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
 @keyframes ns-aurora {
   0% { transform: translateX(-4%) skewX(-6deg); opacity: .4; }
   50% { opacity: .65; }
@@ -79,3 +103,6 @@
   from { box-shadow: inset -16px -10px 28px rgba(40, 45, 70, .55), inset 6px 4px 14px rgba(255, 255, 255, .5), 0 0 36px 6px rgba(225, 232, 255, .24), 0 0 110px 36px rgba(160, 185, 255, .12); }
   to { box-shadow: inset -16px -10px 28px rgba(40, 45, 70, .55), inset 6px 4px 14px rgba(255, 255, 255, .5), 0 0 48px 12px rgba(225, 232, 255, .34), 0 0 140px 48px rgba(160, 185, 255, .18); }
 }
+
+/* Tailwind's cursor-default utility, onto the moonlit arrow too */
+:root[data-theme="dark"] .cursor-default { cursor: var(--cursor-default); }

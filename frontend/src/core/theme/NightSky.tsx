@@ -24,7 +24,7 @@ export function NightSky() {
         </div>
         <div className="ns-horizon" />
       </div>
-      <CursorStardust />
+      <CursorAura />
     </>
   )
 }
@@ -190,181 +190,95 @@ function StarCanvas() {
   return <canvas ref={ref} className="ns-stars" />
 }
 
-type Dust = { x: number; y: number; vx: number; vy: number; r: number; life: number; age: number; sprite: number; star: boolean; spin: number }
-type Ring = { x: number; y: number; age: number }
-
 /*
- * The cursor in the night sky: a soft moonlight glow that eases after the
- * pointer, a trail of stardust that drifts down and fades, and a starburst on
- * click. Drawn on its own canvas above the page (it never takes the pointer),
- * only for a mouse/pen, and not with reduced motion. The loop sleeps when
- * nothing moves.
+ * The cursor in the night sky, kept quiet: a soft moonlight aura behind the
+ * pointer and a thin ring that trails it. Over anything clickable the ring
+ * opens up in the accent color; over a text field it steps aside; a press
+ * tightens it and a click leaves one faint ripple. Mouse/pen only, not with
+ * reduced motion; the loop sleeps once everything has caught up.
+ * (The pointer images themselves are CSS: --cursor-default / --cursor-pointer.)
  */
-function CursorStardust() {
-  const ref = useRef<HTMLCanvasElement>(null)
+function CursorAura() {
+  const aura = useRef<HTMLDivElement>(null)
+  const ring = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!window.matchMedia('(pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const canvas = ref.current!
-    const ctx = canvas.getContext('2d')!
-    const sprites = TINTS.map(sprite)
-    let w = 0, h = 0, raf = 0, last = 0
-    let dust: Dust[] = [], rings: Ring[] = []
-    const mouse = { x: -100, y: -100, in: false }
-    const glow = { x: -100, y: -100, a: 0 }
-    let px = -1, py = -1
+    const a = aura.current!, r = ring.current!
+    const to = { x: -200, y: -200, in: false }
+    const ringAt = { x: -200, y: -200 }
+    const auraAt = { x: -200, y: -200 }
+    let mode: 'idle' | 'link' | 'text' = 'idle'
+    let down = false, raf = 0
 
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      w = window.innerWidth
-      h = window.innerHeight
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const modeOf = (el: Element | null): typeof mode => {
+      if (!(el instanceof Element)) return 'idle'
+      const c = getComputedStyle(el).cursor
+      return c.includes('pointer') ? 'link' : c.includes('text') ? 'text' : 'idle'
     }
-
-    const add = (x: number, y: number, vx: number, vy: number, big = false) => {
-      const tint = Math.random()
-      dust.push({
-        x, y, vx, vy,
-        r: big ? 2.4 + Math.random() * 2.2 : 1.1 + Math.random() * 1.7,
-        life: 0.8 + Math.random() * 0.8,
-        age: 0,
-        sprite: tint < 0.55 ? 1 : tint < 0.85 ? 0 : 2,
-        star: big || Math.random() < 0.3,
-        spin: Math.random() * Math.PI,
-      })
-      if (dust.length > 400) dust.splice(0, dust.length - 400)
+    const paint = () => {
+      r.dataset.mode = mode
+      r.dataset.down = String(down)
+      a.dataset.mode = mode
+      r.style.opacity = a.style.opacity = to.in ? '' : '0'
     }
-
-    const wake = () => {
-      if (!raf) {
-        last = performance.now()
-        raf = requestAnimationFrame(frame)
-      }
+    const loop = () => {
+      ringAt.x += (to.x - ringAt.x) * 0.28
+      ringAt.y += (to.y - ringAt.y) * 0.28
+      auraAt.x += (to.x - auraAt.x) * 0.12
+      auraAt.y += (to.y - auraAt.y) * 0.12
+      r.style.transform = `translate3d(${ringAt.x}px, ${ringAt.y}px, 0)`
+      a.style.transform = `translate3d(${auraAt.x}px, ${auraAt.y}px, 0)`
+      const still = Math.abs(to.x - auraAt.x) < 0.3 && Math.abs(to.y - auraAt.y) < 0.3 && Math.abs(to.x - ringAt.x) < 0.3 && Math.abs(to.y - ringAt.y) < 0.3
+      raf = still ? 0 : requestAnimationFrame(loop)
     }
+    const wake = () => { if (!raf) raf = requestAnimationFrame(loop) }
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return
-      mouse.x = e.clientX
-      mouse.y = e.clientY
-      if (!mouse.in) {
-        mouse.in = true
-        glow.x = mouse.x
-        glow.y = mouse.y
+      to.x = e.clientX
+      to.y = e.clientY
+      if (!to.in) {
+        // appear where the pointer is, not glide in from the corner
+        to.in = true
+        ringAt.x = auraAt.x = to.x
+        ringAt.y = auraAt.y = to.y
       }
-      if (px >= 0) {
-        const dist = Math.hypot(mouse.x - px, mouse.y - py)
-        const n = Math.min(8, Math.ceil(dist / 4))
-        for (let i = 0; i < n; i++) {
-          const k = Math.random()
-          add(px + (mouse.x - px) * k + (Math.random() - 0.5) * 10, py + (mouse.y - py) * k + (Math.random() - 0.5) * 10,
-            (Math.random() - 0.5) * 30, 10 + Math.random() * 30)
-        }
-      }
-      px = mouse.x
-      py = mouse.y
+      const m = modeOf(e.target as Element)
+      if (m !== mode || r.style.opacity === '0') { mode = m; paint() }
       wake()
     }
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * Math.PI * 2 + Math.random() * 0.3
-        const sp = 70 + Math.random() * 150
-        add(e.clientX, e.clientY, Math.cos(a) * sp, Math.sin(a) * sp, i % 3 === 0)
-      }
-      rings.push({ x: e.clientX, y: e.clientY, age: 0 })
-      wake()
+      down = true
+      paint()
+      const ripple = document.createElement('div')
+      ripple.className = 'ns-ripple'
+      ripple.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`
+      a.parentElement?.appendChild(ripple)
+      ripple.addEventListener('animationend', () => ripple.remove(), { once: true })
     }
-    const onLeave = () => {
-      mouse.in = false
-      px = py = -1
-      wake()
-    }
+    const onUp = () => { down = false; paint() }
+    const onLeave = () => { to.in = false; paint() }
 
-    // a four-point sparkle for the bigger grains
-    const sparkle = (x: number, y: number, r: number, rot: number, rgb: string, a: number) => {
-      ctx.save()
-      ctx.translate(x, y)
-      ctx.rotate(rot)
-      ctx.fillStyle = `rgba(${rgb},${a})`
-      ctx.beginPath()
-      for (let i = 0; i < 4; i++) {
-        ctx.rotate(Math.PI / 2)
-        ctx.moveTo(0, 0)
-        ctx.quadraticCurveTo(r * 0.18, r * 0.18, 0, r * 2.6)
-        ctx.quadraticCurveTo(-r * 0.18, r * 0.18, 0, 0)
-      }
-      ctx.fill()
-      ctx.restore()
-    }
-
-    const frame = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.05)
-      last = now
-      ctx.clearRect(0, 0, w, h)
-      ctx.globalCompositeOperation = 'lighter'
-
-      // moonlight glow: eases after the pointer, fades in/out with it
-      glow.x += (mouse.x - glow.x) * Math.min(1, dt * 12)
-      glow.y += (mouse.y - glow.y) * Math.min(1, dt * 12)
-      glow.a += ((mouse.in ? 1 : 0) - glow.a) * Math.min(1, dt * 6)
-      if (glow.a > 0.01) {
-        const g = ctx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, 34)
-        g.addColorStop(0, `rgba(190,210,255,${0.3 * glow.a})`)
-        g.addColorStop(0.5, `rgba(140,170,255,${0.08 * glow.a})`)
-        g.addColorStop(1, 'rgba(140,170,255,0)')
-        ctx.fillStyle = g
-        ctx.fillRect(glow.x - 34, glow.y - 34, 68, 68)
-      }
-
-      for (const d of dust) {
-        d.age += dt
-        d.vx *= 1 - dt * 2.2
-        d.vy = d.vy * (1 - dt * 2.2) + 40 * dt // drag, then a gentle fall
-        d.x += d.vx * dt
-        d.y += d.vy * dt
-        d.spin += dt * 2
-        const k = d.age / d.life
-        const a = Math.min(1, (1 - k) * 1.3) * (0.75 + 0.25 * Math.sin(d.age * 22 + d.spin)) // fade + twinkle
-        if (d.star) sparkle(d.x, d.y, d.r * (1 - k * 0.5), d.spin, TINTS[d.sprite], a)
-        const s = d.r * 7
-        ctx.globalAlpha = a
-        ctx.drawImage(sprites[d.sprite], d.x - s / 2, d.y - s / 2, s, s)
-        ctx.globalAlpha = 1
-      }
-      dust = dust.filter((d) => d.age < d.life)
-
-      for (const r of rings) {
-        r.age += dt
-        const k = r.age / 0.55
-        ctx.strokeStyle = `rgba(190,210,255,${0.5 * (1 - k)})`
-        ctx.lineWidth = 1.5 * (1 - k) + 0.3
-        ctx.beginPath()
-        ctx.arc(r.x, r.y, 6 + k * 34, 0, Math.PI * 2)
-        ctx.stroke()
-      }
-      rings = rings.filter((r) => r.age < 0.55)
-      ctx.globalCompositeOperation = 'source-over'
-
-      // sleep once the dust has settled and the glow is still
-      const settled = Math.abs(mouse.x - glow.x) < 0.5 && Math.abs(mouse.y - glow.y) < 0.5 && Math.abs((mouse.in ? 1 : 0) - glow.a) < 0.01
-      raf = dust.length || rings.length || !settled ? requestAnimationFrame(frame) : 0
-    }
-
-    resize()
-    window.addEventListener('resize', resize)
     window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('pointerdown', onDown, { passive: true })
+    window.addEventListener('pointerup', onUp, { passive: true })
     document.documentElement.addEventListener('pointerleave', onLeave)
+    paint()
     return () => {
       cancelAnimationFrame(raf)
-      window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('pointerup', onUp)
       document.documentElement.removeEventListener('pointerleave', onLeave)
     }
   }, [])
 
-  return <canvas ref={ref} className="ns-cursor" aria-hidden="true" />
+  return (
+    <div className="ns-cursor" aria-hidden="true">
+      <div ref={aura} className="ns-aura" />
+      <div ref={ring} className="ns-ring" />
+    </div>
+  )
 }
