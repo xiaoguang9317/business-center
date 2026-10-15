@@ -282,6 +282,19 @@ type Stats struct {
 	Connections int         `json:"connections"`
 	Failing     int         `json:"failing_connections"`
 	Upcoming    []Interview `json:"upcoming"`
+	// calendar events from connected calendars (filled in by the handler)
+	MeetingsToday int             `json:"meetings_today"`
+	MeetingsWeek  int             `json:"meetings_week"`
+	Agenda        []ScheduleEvent `json:"agenda"` // next events and interviews, soonest first
+	PeopleToday   []PersonCount   `json:"people_today"`
+}
+
+// PersonCount is how many interviews a connected person has today.
+type PersonCount struct {
+	ConnectionID string `json:"connection_id"`
+	Person       string `json:"person"`
+	Color        int    `json:"color"`
+	Count        int    `json:"count"`
 }
 
 // Stats counts scheduled interviews; "today"/"week" use the caller's day boundaries.

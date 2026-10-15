@@ -224,7 +224,7 @@
   .idle-warn { position: fixed; z-index: 80; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; padding: 11px 16px; border-radius: 12px; background: var(--text); color: var(--bg); font-size: 13.5px; font-weight: 500; box-shadow: var(--shadow-lg); animation: toastIn .3s ease; max-width: calc(100vw - 32px); }
   #lock-root { position: relative; z-index: 1000; }
   .lock-screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; padding: 24px; color: #fff; isolation: isolate; overflow: hidden;
-    background: radial-gradient(900px 600px at 15% 10%, rgba(74, 139, 230, .45), transparent 60%), radial-gradient(800px 600px at 90% 90%, rgba(45, 212, 168, .3), transparent 60%), #0A0B12; animation: fade .3s ease; }
+    background: radial-gradient(900px 600px at 15% 10%, rgba(74, 139, 230, .45), transparent 60%), radial-gradient(800px 600px at 90% 90%, rgba(169, 200, 245, .16), transparent 60%), #0A0B12; animation: fade .3s ease; }
   .lock-screen::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%); }
   .lock-clock { text-align: center; }
   .lock-clock b { display: block; font-size: clamp(56px, 10vw, 88px); font-weight: 650; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -243,9 +243,6 @@
   .lock-switch:focus-visible { box-shadow: var(--focus); }
   .lock-input .input.otp { font-size: 19px; letter-spacing: .3em; padding-left: calc(12px + .3em); }
   .lock-input .input.otp::placeholder { color: rgba(233, 238, 246, .3); opacity: 1; }
-  .lock-hint { font-size: 13px; text-align: center; color: rgba(233, 238, 246, .75); }
-  .lock-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; }
-  .lock-links .lock-switch { margin-top: 0; }
   .lock-foot { position: absolute; bottom: 20px; font-size: 12px; color: rgba(233, 238, 246, .45); text-align: center; padding: 0 16px; }
   .lock-top { position: absolute; top: 18px; left: 20px; right: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .lock-brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; color: #fff; }

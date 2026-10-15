@@ -75,7 +75,7 @@ func TestMFATicketIsNotASession(t *testing.T) {
 	if err != nil || c.Subject != "u1" || c.TokenVersion != 3 {
 		t.Fatalf("ticket: %+v %v", c, err)
 	}
-	session, _, _ := m.Issue("u1", "ann", 3)
+	session, _ := m.Issue("u1", "ann", "s1", 3, time.Now().Add(time.Hour))
 	if _, err := m.ParseMFATicket(session); err == nil {
 		t.Fatal("a session token must not work as a 2FA ticket")
 	}

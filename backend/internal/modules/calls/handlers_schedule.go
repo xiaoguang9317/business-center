@@ -238,10 +238,57 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 	loc := time.FixedZone("viewer", -offset*60)
 	now := time.Now().In(loc)
 	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
-	st, err := m.store.Stats(r.Context(), dayStart, dayStart.AddDate(0, 0, 1), dayStart.AddDate(0, 0, 7))
+	dayEnd, weekEnd := dayStart.AddDate(0, 0, 1), dayStart.AddDate(0, 0, 7)
+	st, err := m.store.Stats(r.Context(), dayStart, dayEnd, weekEnd)
 	if err != nil {
 		httpx.StoreError(w, err, "stats")
 		return
 	}
+
+	// the dashboard counts meetings from people's calendars too, not only
+	// interviews created here (sync problems show up as failing connections)
+	agenda := []ScheduleEvent{}
+	for _, iv := range st.Upcoming {
+		agenda = append(agenda, interviewEvent(iv))
+	}
+	st.PeopleToday = []PersonCount{}
+	if conns, err := m.store.Connections(r.Context()); err == nil {
+		conns = slices.DeleteFunc(conns, func(c Connection) bool { return !c.Calendar })
+		perPerson := map[string]int{}
+		for _, c := range conns {
+			st.PeopleToday = append(st.PeopleToday, PersonCount{ConnectionID: c.ID, Person: c.PersonName, Color: c.Color})
+		}
+		for _, iv := range st.Upcoming {
+			if iv.ConnectionID != nil && !iv.StartsAt.Before(dayStart) && iv.StartsAt.Before(dayEnd) {
+				perPerson[*iv.ConnectionID]++
+			}
+		}
+		if len(conns) > 0 {
+			events, _ := m.fetchCalendars(r.Context(), conns, dayStart, weekEnd)
+			now := time.Now()
+			for _, e := range events {
+				// interviews live in people's calendars: every timed, busy event counts
+				if e.AllDay || !e.Busy {
+					continue
+				}
+				if !e.Start.Before(dayStart) && e.Start.Before(dayEnd) {
+					st.MeetingsToday++
+					if e.ConnectionID != nil {
+						perPerson[*e.ConnectionID]++
+					}
+				}
+				st.MeetingsWeek++
+				if e.End.After(now) {
+					agenda = append(agenda, e)
+				}
+			}
+		}
+		for i := range st.PeopleToday {
+			st.PeopleToday[i].Count = perPerson[st.PeopleToday[i].ConnectionID]
+		}
+		slices.SortStableFunc(st.PeopleToday, func(a, b PersonCount) int { return b.Count - a.Count })
+	}
+	slices.SortFunc(agenda, func(a, b ScheduleEvent) int { return a.Start.Compare(b.Start) })
+	st.Agenda = agenda[:min(len(agenda), 6)]
 	httpx.JSON(w, 200, st)
 }

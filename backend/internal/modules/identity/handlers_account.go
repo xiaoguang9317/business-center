@@ -28,16 +28,6 @@ func (m *Module) authConfig(w http.ResponseWriter, _ *http.Request) {
 	httpx.JSON(w, 200, map[string]any{"registration": m.allowRegistration})
 }
 
-// session issues a token for u and writes the standard login response.
-func (m *Module) session(w http.ResponseWriter, code int, u User) {
-	tok, exp, err := m.tokens.Issue(u.ID, u.Username, u.TokenVersion)
-	if err != nil {
-		httpx.Error(w, 500, "could not issue token")
-		return
-	}
-	httpx.JSON(w, code, map[string]any{"token": tok, "expires_at": exp, "user": u})
-}
-
 func (m *Module) login(w http.ResponseWriter, r *http.Request) {
 	if !m.loginLimit.Allow(httpx.ClientIP(r)) {
 		httpx.Error(w, 429, "too many login attempts, try again in a minute")
@@ -78,7 +68,7 @@ func (m *Module) login(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, 200, map[string]any{"two_factor_required": true, "ticket": ticket})
 		return
 	}
-	m.session(w, 200, u)
+	m.session(w, r, 200, u)
 }
 
 // register creates a self-service account with only the built-in "user" role.
@@ -133,7 +123,7 @@ func (m *Module) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("user registered", "username", u.Username)
-	m.session(w, 201, u)
+	m.session(w, r, 201, u)
 }
 
 // ---- own account (any signed-in user) ----
@@ -209,5 +199,5 @@ func (m *Module) changePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("password changed", "username", u.Username)
-	m.session(w, 200, u)
+	m.session(w, r, 200, u)
 }

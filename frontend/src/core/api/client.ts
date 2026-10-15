@@ -31,10 +31,12 @@ type Options = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   signal?: AbortSignal
+  /** don't end the session on a 401 — the caller handles it (e.g. the lock screen) */
+  ignoreUnauthorized?: boolean
 }
 
 /** JSON request against the Go API. Throws ApiError with the server's message (in the UI language when known). */
-export async function api<T>(path: string, { method = 'GET', body, signal }: Options = {}): Promise<T> {
+export async function api<T>(path: string, { method = 'GET', body, signal, ignoreUnauthorized }: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const token = tokenStore.get()
@@ -53,9 +55,9 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Opt
     throw new ApiError(0, t('net.unreachable'))
   }
 
-  // a 401 from the sign-in steps means wrong credentials/code (e.g. on the lock screen), not an ended session
+  // a 401 from the sign-in steps means wrong credentials/code, not an ended session
   if (res.status === 401 && token && !path.startsWith('/api/auth/login')) {
-    onUnauthorized?.()
+    if (!ignoreUnauthorized) onUnauthorized?.()
     throw new ApiError(401, t('session.expired'))
   }
   if (res.status === 204) return undefined as T

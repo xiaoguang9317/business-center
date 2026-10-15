@@ -91,6 +91,8 @@ Vercel serves the React app; the Go server and PostgreSQL run on a host that kee
   - Turning it on signs out your other sessions. Turning it off needs the password and a code.
   - Lost phone: an admin uses **Reset 2FA** on the user (Users page); they're signed out and can sign in with just their password.
   - Secrets are stored encrypted with `SECRET_KEY`; recovery codes only as hashes.
+- **Sessions:** every sign-in is a session (device, IP, last activity). See and sign out your own under **Account → Active sessions**; admins see everyone's under **Users & Access → Sessions** and can sign out one session or a user everywhere. Signing out takes effect immediately, and **Sign out** ends the session on the server too.
+- **Lock screen:** after 5 idle minutes the screen locks; unlocking needs only the password (the session is still valid, so no 2FA code).
 - **Safety rules:**
   - You can't disable or delete yourself.
   - The last active admin can't lose the admin role.
@@ -172,14 +174,14 @@ Signed in (`Authorization: Bearer <jwt>`). Each route needs one of the listed pe
 
 | Route | Permission |
 |---|---|
-| `GET /api/auth/me`, `PATCH /api/auth/profile`, `POST /api/auth/password`, `GET /api/permissions`, `GET /api/auth/2fa`, `POST /api/auth/2fa/{setup,enable,disable,recovery-codes}` | any signed-in user |
+| `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/unlock`, `GET/DELETE /api/auth/sessions[/{id}]`, `POST /api/auth/sessions/revoke-others`, `PATCH /api/auth/profile`, `POST /api/auth/password`, `GET /api/permissions`, `GET /api/auth/2fa`, `POST /api/auth/2fa/{setup,enable,disable,recovery-codes}` | any signed-in user |
 | `GET /api/licensing/stats` | `dashboard.view` or `licenses.view` |
 | `GET /api/licenses`, `GET /api/licenses/{id}` | `licenses.view` |
 | `POST /api/licenses`, `GET /api/payload/random` | `licenses.create` |
 | `POST /api/licenses/{id}/revoke`, `/restore` | `licenses.revoke` |
 | `GET /api/products` | `products.view` (also `licenses.*`, `verify.use`) |
 | `POST /api/products`, `DELETE /api/products/{id}` | `products.manage` |
-| `GET/POST /api/users`, `PATCH/DELETE /api/users/{id}`, `POST /api/users/{id}/password`, `DELETE /api/users/{id}/2fa` | `users.manage` |
+| `GET/POST /api/users`, `PATCH/DELETE /api/users/{id}`, `POST /api/users/{id}/password`, `DELETE /api/users/{id}/2fa`, `DELETE /api/users/{id}/sessions`, `GET /api/sessions`, `DELETE /api/sessions/{id}` | `users.manage` |
 | `GET /api/roles` | `roles.manage` or `users.manage` |
 | `GET /api/calls/schedule?from&to&connections`, `GET /api/calls/interviews`, `GET /api/calls/conflicts`, `GET /api/calls/stats` | `calls.view` |
 | `POST /api/calls/interviews`, `PATCH/DELETE /api/calls/interviews/{id}` | `calls.manage` |

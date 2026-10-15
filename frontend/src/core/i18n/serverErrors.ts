@@ -31,6 +31,7 @@ const EXACT: Record<string, string> = {
   'could not issue token': '无法签发登录令牌',
   'name must be at most 120 characters': '名称最多 120 个字符',
   'current password is incorrect': '当前密码不正确',
+  'wrong password': '密码错误',
   'new password must be different from the current one': '新密码不能与当前密码相同',
   'use Account → Change password for your own password': '请在“账户 → 修改密码”中修改您自己的密码',
   "you can't disable your own account": '您不能停用自己的账户',
@@ -148,6 +149,8 @@ const NOUNS: Record<string, string> = {
   invites: '邀请',
   mailbox: '邮箱',
   settings: '设置',
+  session: '会话',
+  sessions: '会话',
 }
 
 /** Names a thing: a known noun, "a role named X", "a product with code X". */

@@ -137,12 +137,14 @@ export const { t, useT } = defineMessages({
 
   // home widgets
   'home.kpiLabel': 'Interviews today',
+  'home.kpiNone': 'None today',
+  'home.kpiMore': '+{count} more',
   'home.kpiWeek': '<b>{count}</b> in the next 7 days',
   'home.kpiFailing': '<bad>{count}</bad> calendar needs reconnecting|<bad>{count}</bad> calendars need reconnecting',
   'home.upcoming': 'Upcoming interviews',
-  'home.upcomingSub': 'Call Manager · next 5',
+  'home.upcomingSub': 'From connected calendars and Business Center · next 7 days',
   'home.emptyTitle': 'Nothing scheduled',
-  'home.emptyBody': 'Interviews you schedule show up here.',
+  'home.emptyBody': 'Interviews from connected calendars and Business Center show up here.',
 
   // interview form
   'form.err.name': 'Enter the candidate’s name.',
@@ -590,12 +592,14 @@ export const { t, useT } = defineMessages({
   'drawer.noEmails': '{person} 的 {mailbox} 邮箱中没有与 {email} 的往来邮件。',
 
   'home.kpiLabel': '今日面试',
+  'home.kpiNone': '今日暂无',
+  'home.kpiMore': '另有 {count} 人',
   'home.kpiWeek': '未来 7 天 <b>{count}</b> 场',
   'home.kpiFailing': '<bad>{count}</bad> 个日历需要重新连接',
   'home.upcoming': '即将进行的面试',
-  'home.upcomingSub': '通话管理 · 最近 5 场',
+  'home.upcomingSub': '来自已连接的日历和 Business Center · 未来 7 天',
   'home.emptyTitle': '暂无安排',
-  'home.emptyBody': '你安排的面试会显示在这里。',
+  'home.emptyBody': '已连接日历和 Business Center 中的面试会显示在这里。',
 
   'form.err.name': '请输入候选人姓名。',
   'form.err.time': '请选择有效的日期和时间。',

@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Dices, KeyRound, Pencil, Search, ShieldCheck, ShieldOff, Trash2, UserPlus, Users } from 'lucide-react'
+import { AlertTriangle, Dices, KeyRound, MonitorSmartphone, Pencil, Search, ShieldCheck, ShieldOff, Trash2, UserPlus, Users, UserX } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchFlag } from '@/core/hooks/useSearchFlag'
 import { PageHeader } from '@/core/layout/PageHeader'
-import { Button } from '@/ui/Button'
+import { Button, LinkButton } from '@/ui/Button'
 import { Card, CopyButton, EmptyState, Skeleton } from '@/ui/display'
 import { CheckCard, Field, Switch } from '@/ui/inputs'
 import { Modal } from '@/ui/Overlay'
@@ -15,10 +15,11 @@ import { useToast } from '@/core/toast/useToast'
 import type { Role, User } from '@/modules/identity/types'
 import { rolesQuery, useCreateUser, useDeleteUser, useResetPassword, useResetTwoFactor, useUpdateUser, usersQuery } from '@/modules/identity/api/admin'
 import { RoleChips } from '@/modules/identity/components/RoleChips'
+import { SignOutEverywhereDialog } from '@/modules/identity/components/SessionBits'
 import { useT } from '@/modules/identity/i18n'
 import { roleDescription, roleLabel } from '@/core/i18n/strings'
 
-type Dialog = { kind: 'edit' | 'password' | 'reset2fa' | 'delete'; user: User }
+type Dialog = { kind: 'edit' | 'password' | 'reset2fa' | 'signout' | 'delete'; user: User }
 
 export function UsersPage() {
   const { user: me } = useAuth()
@@ -113,6 +114,12 @@ export function UsersPage() {
                               <ShieldOff size={15} />
                             </Button>
                           )}
+                          <LinkButton variant="ghost" size="sm" icon to={`/admin/sessions?user=${u.id}`} title={t('users.sessions')} aria-label={t('users.sessionsAria', { user: u.username })}>
+                            <MonitorSmartphone size={15} />
+                          </LinkButton>
+                          <Button variant="ghost" size="sm" icon title={t('sessions.signOutAll')} aria-label={t('sessions.signOutAllAria', { user: u.username })} onClick={() => setDialog({ kind: 'signout', user: u })}>
+                            <UserX size={15} />
+                          </Button>
                           <Button variant="ghost" size="sm" icon title={t('users.editTitle')} aria-label={t('users.editAria', { user: u.username })} onClick={() => setDialog({ kind: 'edit', user: u })}>
                             <Pencil size={15} />
                           </Button>
@@ -137,6 +144,7 @@ export function UsersPage() {
       {dialog?.kind === 'edit' && <UserDialog user={dialog.user} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'password' && <ResetPasswordDialog user={dialog.user} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'reset2fa' && <ResetTwoFactorDialog user={dialog.user} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'signout' && <SignOutEverywhereDialog user={dialog.user} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'delete' && <DeleteUserDialog user={dialog.user} onClose={() => setDialog(null)} />}
     </>
   )

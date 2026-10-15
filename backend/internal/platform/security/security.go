@@ -25,16 +25,21 @@ type Claims struct {
 	// TokenVersion must match the user's current token_version; bumping it
 	// (password change, disable) invalidates every older token.
 	TokenVersion int `json:"tv"`
+	// SessionID is the user_sessions row behind this token.
+	SessionID string `json:"sid,omitempty"`
 	jwt.RegisteredClaims
 }
 
-// Issue returns a signed token for the user and its expiry.
-func (m *TokenManager) Issue(userID, username string, tokenVersion int) (string, time.Time, error) {
+// TTL is how long a session token is valid.
+func (m *TokenManager) TTL() time.Duration { return m.ttl }
+
+// Issue returns a signed session token expiring at exp.
+func (m *TokenManager) Issue(userID, username, sessionID string, tokenVersion int, exp time.Time) (string, error) {
 	now := time.Now()
-	exp := now.Add(m.ttl)
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
 		Username:     username,
 		TokenVersion: tokenVersion,
+		SessionID:    sessionID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   userID,
 			Issuer:    issuer,
@@ -42,8 +47,7 @@ func (m *TokenManager) Issue(userID, username string, tokenVersion int) (string,
 			ExpiresAt: jwt.NewNumericDate(exp),
 		},
 	})
-	s, err := tok.SignedString(m.secret)
-	return s, exp, err
+	return tok.SignedString(m.secret)
 }
 
 // audienceMFA marks the short-lived ticket between the password and the

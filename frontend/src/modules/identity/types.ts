@@ -19,3 +19,18 @@ export type Permission = {
   label: string
   description: string
 }
+
+/** A sign-in session (one per signed-in browser or device). */
+export type Session = {
+  id: string
+  user_id: string
+  username: string
+  name: string
+  created_at: string
+  last_seen_at: string
+  expires_at: string
+  ip: string
+  user_agent: string
+  /** the session making the request (this browser) */
+  current: boolean
+}

@@ -1,16 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, KeyRound, Minus, ShieldCheck, UserRound } from 'lucide-react'
+import { AlertTriangle, Check, KeyRound, LogOut, Minus, ShieldCheck, UserRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { PageHeader } from '@/core/layout/PageHeader'
 import { Button } from '@/ui/Button'
-import { Card, CardHeader, Skeleton } from '@/ui/display'
+import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
+import { Modal } from '@/ui/Overlay'
 import { Field } from '@/ui/inputs'
 import { groupPermissions, permissionsQuery } from '@/modules/identity/api/admin'
 import { PasswordInput } from '@/modules/identity/components/PasswordInput'
 import { RoleChips } from '@/modules/identity/components/RoleChips'
+import { DeviceInfo, SignOutSessionDialog } from '@/modules/identity/components/SessionBits'
 import { TwoFactorCard } from '@/modules/identity/components/TwoFactorCard'
+import { mySessionsQuery, useRevokeOtherSessions } from '@/modules/identity/api/sessions'
+import type { Session } from '@/modules/identity/types'
 import { cn } from '@/core/lib/cn'
-import { fmtDate, initials } from '@/core/lib/format'
+import { fmtDate, fmtDateTime, initials, relTime } from '@/core/lib/format'
 import { passwordProblem } from '@/core/lib/password'
 import { useAuth } from '@/core/auth/useAuth'
 import { useToast } from '@/core/toast/useToast'
@@ -31,6 +35,7 @@ export function AccountPage() {
           <ProfileCard key={user.updated_at} />
           <PasswordCard />
           <TwoFactorCard />
+          <SessionsCard />
         </div>
         <AccessCard />
       </div>
@@ -137,6 +142,78 @@ function PasswordCard() {
         </div>
       </form>
     </Card>
+  )
+}
+
+/** Your own sign-in sessions ("devices"), with sign-out. */
+function SessionsCard() {
+  const t = useT()
+  const sessions = useQuery(mySessionsQuery)
+  const [signingOut, setSigningOut] = useState<Session | null>(null)
+  const [others, setOthers] = useState(false)
+  const hasOthers = !!sessions.data?.some((s) => !s.current)
+
+  return (
+    <Card>
+      <CardHeader
+        title={t('account.sessions')}
+        subtitle={t('account.sessionsSub')}
+        action={
+          hasOthers ? (
+            <Button size="sm" onClick={() => setOthers(true)}>
+              <LogOut size={14} /> {t('account.sessionsOthers')}
+            </Button>
+          ) : undefined
+        }
+      />
+      <div className="card-body pt-1!">
+        {sessions.error && !sessions.data ? (
+          <EmptyState icon={AlertTriangle} title={t('sessions.loadError')} action={<Button onClick={() => sessions.refetch()}>{t('common.retry')}</Button>}>{sessions.error.message}</EmptyState>
+        ) : !sessions.data ? (
+          <div className="flex flex-col gap-3 py-2">{Array.from({ length: 2 }, (_, i) => <Skeleton key={i} />)}</div>
+        ) : (
+          <ul className="sess-list">
+            {sessions.data.map((s) => (
+              <li key={s.id}>
+                <DeviceInfo
+                  ua={s.user_agent}
+                  current={s.current}
+                  sub={
+                    <span title={t('sessions.signedIn', { date: fmtDateTime(s.created_at) })}>
+                      {s.ip || '—'} · {t('sessions.lastActive', { time: relTime(s.last_seen_at) })}
+                    </span>
+                  }
+                />
+                <Button variant="ghost" size="sm" onClick={() => setSigningOut(s)}>
+                  {t('sessions.signOut')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {signingOut && <SignOutSessionDialog session={signingOut} onClose={() => setSigningOut(null)} />}
+      {others && <SignOutOthersDialog onClose={() => setOthers(false)} />}
+    </Card>
+  )
+}
+
+function SignOutOthersDialog({ onClose }: { onClose: () => void }) {
+  const t = useT()
+  const toast = useToast()
+  const revoke = useRevokeOtherSessions()
+  return (
+    <Modal
+      title={t('account.others.title')}
+      description={t('account.others.desc')}
+      confirmLabel={t('account.others.confirm')}
+      danger
+      onClose={onClose}
+      onConfirm={async () => {
+        const n = (await revoke.mutateAsync())?.signed_out ?? 0
+        toast(n ? t('account.others.done', { count: n }) : t('account.others.none'))
+      }}
+    />
   )
 }
 

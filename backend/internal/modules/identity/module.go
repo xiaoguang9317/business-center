@@ -71,6 +71,11 @@ func (m *Module) Routes(r *httpx.Router) {
 
 	// own account — any signed-in user
 	r.Private("GET /api/auth/me", m.getMe)
+	r.Private("POST /api/auth/logout", m.logout)
+	r.Private("POST /api/auth/unlock", m.unlock)
+	r.Private("GET /api/auth/sessions", m.mySessions)
+	r.Private("DELETE /api/auth/sessions/{id}", m.revokeMySession)
+	r.Private("POST /api/auth/sessions/revoke-others", m.revokeMyOtherSessions)
 	r.Private("PATCH /api/auth/profile", m.updateProfile)
 	r.Private("POST /api/auth/password", m.changePassword)
 	r.Private("GET /api/auth/2fa", m.twoFactorStatus)
@@ -86,6 +91,9 @@ func (m *Module) Routes(r *httpx.Router) {
 	r.Private("PATCH /api/users/{id}", m.updateUser, PermUsersManage)
 	r.Private("POST /api/users/{id}/password", m.resetPassword, PermUsersManage)
 	r.Private("DELETE /api/users/{id}/2fa", m.resetTwoFactor, PermUsersManage)
+	r.Private("DELETE /api/users/{id}/sessions", m.adminRevokeUserSessions, PermUsersManage)
+	r.Private("GET /api/sessions", m.allSessions, PermUsersManage)
+	r.Private("DELETE /api/sessions/{id}", m.adminRevokeSession, PermUsersManage)
 	r.Private("DELETE /api/users/{id}", m.deleteUser, PermUsersManage)
 	r.Private("GET /api/roles", m.listRoles, PermRolesManage, PermUsersManage)
 	r.Private("POST /api/roles", m.createRole, PermRolesManage)
@@ -110,6 +118,10 @@ func (m *Module) Guard(h http.HandlerFunc, perms ...string) http.Handler {
 			httpx.Error(w, 401, "authentication required")
 			return
 		}
+		if err := m.checkSession(r.Context(), claims); err != nil {
+			httpx.Error(w, 401, "session expired")
+			return
+		}
 		u, err := m.store.UserByID(r.Context(), claims.Subject)
 		if errors.Is(err, database.ErrNotFound) {
 			httpx.Error(w, 401, "authentication required")
@@ -130,6 +142,7 @@ func (m *Module) Guard(h http.HandlerFunc, perms ...string) http.Handler {
 		}
 		ctx := authz.WithPrincipal(r.Context(), p)
 		ctx = context.WithValue(ctx, userKey{}, &u)
+		ctx = context.WithValue(ctx, sessionKey{}, claims.SessionID)
 		h(w, r.WithContext(ctx))
 	})
 }

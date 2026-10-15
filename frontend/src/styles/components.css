@@ -482,4 +482,24 @@ table.t { width: 100%; border-collapse: collapse; }
 .tfa-note.warn { background: var(--warn-soft); color: var(--warn); }
 .tfa-note.bad { background: var(--bad-soft); color: var(--bad); }
 @media (max-width: 380px) { .tfa-codes { grid-template-columns: 1fr; } }
+
+/* ============ Sign-in sessions ============ */
+.device-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.device-ico { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--surface-2); color: var(--text-2); }
+.device-cell .sub { color: var(--muted); font-size: 12.5px; }
+.sess-cards { display: none; list-style: none; margin: 0; padding: 0; }
+.sess-cards li { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
+.sess-cards li + li { border-top: 1px solid var(--border); }
+.sess-cards .sub { color: var(--muted); font-size: 12.5px; }
+.sess-cards dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 13px; }
+.sess-cards dt { color: var(--muted); }
+.sess-cards dd { margin: 0; color: var(--text-2); }
+@media (max-width: 760px) {
+  .sess-table { display: none; }
+  .sess-cards { display: block; }
+}
+.sess-list { list-style: none; margin: 0; padding: 0; }
+.sess-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.sess-list li + li { border-top: 1px solid var(--border); }
+.sess-list .device-cell { flex: 1; }
 }

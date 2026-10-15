@@ -108,7 +108,16 @@ export type CallsStats = {
   connections: number
   failing_connections: number
   upcoming: Interview[]
+  /** timed, busy events in connected calendars today / in the next 7 days (each counts as an interview) */
+  meetings_today: number
+  meetings_week: number
+  /** next interviews and calendar events, soonest first */
+  agenda: ScheduleEvent[]
+  /** today's count per connected person, most first */
+  people_today: PersonCount[]
 }
+
+export type PersonCount = { connection_id: string; person: string; color: number; count: number }
 
 export type InviteInfo = {
   status: 'valid' | 'expired' | 'used' | 'not_found'

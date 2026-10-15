@@ -24,6 +24,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(
     (notice?: string) => {
+      // end the session on the server too; fire-and-forget so a slow or
+      // failing request never blocks signing out (and a 401 here is moot)
+      const token = tokenStore.get()
+      if (token) {
+        fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, keepalive: true }).catch(() => {})
+      }
       tokenStore.set(null)
       clearLock()
       queryClient.clear()

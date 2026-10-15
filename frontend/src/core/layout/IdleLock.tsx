@@ -1,18 +1,16 @@
-import { ArrowLeft, ArrowRight, KeyRound, Lock, LogOut, Smartphone, Timer } from 'lucide-react'
+import { ArrowRight, Lock, LogOut, Timer } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { APP_NAME, IDLE_LOCK_MINUTES, brand } from '@/app/config'
 import { BrandIcon } from '@/app/BrandIcon'
-import { ApiError } from '@/core/api/client'
-import { lastActivity, lockScreen, markActivity, useLocked } from '@/core/auth/lock'
-import { isTicketExpired } from '@/core/auth/twoFactor'
+import { api, ApiError } from '@/core/api/client'
+import { lastActivity, lockScreen, markActivity, unlockScreen, useLocked } from '@/core/auth/lock'
 import { useAuth } from '@/core/auth/useAuth'
 import { LanguageSwitch } from '@/core/i18n/LanguageSwitch'
 import { intlLocale } from '@/core/i18n/locale'
 import { useT } from '@/core/i18n/strings'
 import { initials } from '@/core/lib/format'
 import { Button } from '@/ui/Button'
-import { OtpInput, RecoveryCodeInput } from '@/ui/inputs'
 
 const IDLE_MS = IDLE_LOCK_MINUTES * 60_000
 const WARN_MS = 30_000
@@ -21,8 +19,9 @@ const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchsta
 /**
  * Locks the screen after IDLE_LOCK_MINUTES without activity in any tab, and
  * renders the lock screen while locked. The app stays mounted underneath
- * (made inert) so unsaved work survives; unlocking needs the password (and,
- * for two-factor users, a code from the authenticator app or a recovery code).
+ * (made inert) so unsaved work survives. The session stays valid while
+ * locked, so the password alone unlocks (no second factor); if the session
+ * ended meanwhile, the user is sent to the normal sign-in.
  */
 export function IdleLock() {
   const locked = useLocked()
@@ -85,10 +84,6 @@ function LockScreen() {
   const t = useT()
   const b = brand.useT()
   const [password, setPassword] = useState('')
-  // set once the password was accepted but a second factor is required
-  const [ticket, setTicket] = useState<string | null>(null)
-  const [useRecovery, setUseRecovery] = useState(false)
-  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [now, setNow] = useState(() => new Date())
@@ -99,66 +94,34 @@ function LockScreen() {
     return () => clearInterval(timer)
   }, [])
 
-  // focus whichever input the current step shows
   useEffect(() => {
     inputRef.current?.focus()
-  }, [ticket, useRecovery])
+  }, [])
 
   if (auth.status !== 'authenticated') return null
   const user = auth.user
 
-  const fail = (message: string) => {
-    setError(message)
-    setBusy(false)
-    setTimeout(() => inputRef.current?.focus())
-  }
-
-  const backToPassword = (message: string | null = null) => {
-    setTicket(null)
-    setUseRecovery(false)
-    setCode('')
-    setPassword('')
-    setError(message)
-  }
-
   const unlock = async (e: FormEvent) => {
     e.preventDefault()
-    if (busy) return
-    if (!ticket) {
-      if (!password) return
-      setBusy(true)
-      setError(null)
-      try {
-        // verifies the password and refreshes the session (or asks for a code)
-        const res = await auth.login(user.username, password)
-        if (res.status === 'two-factor') {
-          setTicket(res.ticket)
-          setPassword('')
-          setBusy(false)
-        }
-      } catch (err) {
-        setPassword('')
-        fail(err instanceof ApiError && err.status === 401 ? t('lock.wrong') : (err as Error).message)
-      }
-      return
-    }
-    if (!code.trim()) return
+    if (busy || !password) return
     setBusy(true)
     setError(null)
     try {
-      await auth.loginWith2FA(ticket, code)
+      // the session is still valid, so the password alone unlocks (no second factor)
+      await api('/api/auth/unlock', { method: 'POST', body: { password }, ignoreUnauthorized: true })
+      unlockScreen()
     } catch (err) {
-      setBusy(false)
-      if (isTicketExpired(err)) {
-        backToPassword((err as Error).message)
+      if (err instanceof ApiError && err.status === 401) {
+        // the session ended meanwhile (signed out elsewhere, expired): sign in again
+        auth.logout(t('session.ended'))
         return
       }
-      setCode('')
-      fail((err as Error).message)
+      setPassword('')
+      setError(err instanceof ApiError && err.status === 400 ? t('lock.wrong') : (err as Error).message)
+      setBusy(false)
+      setTimeout(() => inputRef.current?.focus())
     }
   }
-
-  const ready = ticket ? !!code.trim() : !!password
 
   return (
     <div className="lock-screen" role="dialog" aria-modal="true" aria-label={t('lock.label')}>
@@ -176,51 +139,25 @@ function LockScreen() {
           <h2>{user.name || user.username}</h2>
           <p className="flex items-center justify-center gap-1.5"><Lock size={13} /> {t('lock.locked', { app: APP_NAME })}</p>
         </div>
-        {ticket && <p className="lock-hint">{useRecovery ? t('lock.2faRecovery') : t('lock.2fa')}</p>}
         <div className="lock-input">
-          {!ticket ? (
-            <input
-              ref={inputRef}
-              type="password"
-              className="input"
-              placeholder={t('lock.password')}
-              autoComplete="current-password"
-              aria-label={t('lock.password')}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          ) : useRecovery ? (
-            <RecoveryCodeInput ref={inputRef} aria-label={t('lock.recoveryCode')} value={code} onChange={(e) => setCode(e.target.value)} />
-          ) : (
-            <OtpInput ref={inputRef} aria-label={t('lock.code')} value={code} onValueChange={setCode} />
-          )}
-          <Button type="submit" variant="primary" icon aria-label={t('lock.unlock')} loading={busy} disabled={!ready}>
+          <input
+            ref={inputRef}
+            type="password"
+            className="input"
+            placeholder={t('lock.password')}
+            autoComplete="current-password"
+            aria-label={t('lock.password')}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Button type="submit" variant="primary" icon aria-label={t('lock.unlock')} loading={busy} disabled={!password}>
             <ArrowRight size={18} />
           </Button>
         </div>
         {error && <div className="lock-error" role="alert">{error}</div>}
-        {ticket ? (
-          <div className="lock-links">
-            <button
-              type="button"
-              className="lock-switch"
-              onClick={() => {
-                setUseRecovery((v) => !v)
-                setCode('')
-                setError(null)
-              }}
-            >
-              {useRecovery ? <><Smartphone size={14} /> {t('lock.useApp')}</> : <><KeyRound size={14} /> {t('lock.useRecovery')}</>}
-            </button>
-            <button type="button" className="lock-switch" onClick={() => backToPassword()}>
-              <ArrowLeft size={14} /> {t('lock.back')}
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="lock-switch" onClick={() => auth.logout()}>
-            <LogOut size={14} /> {t('lock.notYou', { user: user.username })}
-          </button>
-        )}
+        <button type="button" className="lock-switch" onClick={() => auth.logout()}>
+          <LogOut size={14} /> {t('lock.notYou', { user: user.username })}
+        </button>
       </form>
       <p className="lock-foot">{t('lock.foot', { minutes: IDLE_LOCK_MINUTES })}</p>
     </div>

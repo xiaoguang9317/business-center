@@ -68,7 +68,7 @@ func (m *Module) loginSecondStep(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 401, "that code isn't right — check the time on your phone or use a recovery code")
 		return
 	}
-	m.session(w, 200, u)
+	m.session(w, r, 200, u)
 }
 
 func (m *Module) twoFactorStatus(w http.ResponseWriter, r *http.Request) {
@@ -163,7 +163,7 @@ func (m *Module) twoFactorEnable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("two-factor authentication enabled", "username", u.Username)
-	tok, exp, err := m.tokens.Issue(u.ID, u.Username, u.TokenVersion)
+	tok, exp, err := m.issue(r, u)
 	if err != nil {
 		httpx.Error(w, 500, "could not issue token")
 		return
