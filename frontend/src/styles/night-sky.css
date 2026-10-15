@@ -1,0 +1,79 @@
+/*
+ * Dark mode = night sky. The backdrop itself is core/theme/NightSky.tsx
+ * (fixed, z-index -1, behind every page); this file draws its CSS layers and
+ * makes the app's large surfaces translucent so the sky shows through.
+ * Inputs, menus, modals and drawers keep their solid surfaces.
+ */
+:root[data-theme="dark"] {
+  --bg: #050814;
+  --bg-grad: linear-gradient(180deg, #03050E 0%, #071027 45%, #0C1838 80%, #142350 100%);
+  --sky-glass: rgba(13, 17, 32, .72);
+  --sky-glass-strong: rgba(10, 13, 26, .82);
+  --border: rgba(150, 175, 230, .12);
+  --border-strong: rgba(150, 175, 230, .22);
+  --side-bg: rgba(6, 9, 20, .72);
+  --side-border: rgba(150, 175, 230, .1);
+}
+
+@layer components {
+  .night-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg-grad), var(--bg); animation: ns-in .8s ease both; }
+  .ns-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* Milky Way: a soft diagonal haze where the canvas also crowds its stars */
+  .ns-milkyway { position: absolute; left: -20%; top: 40%; width: 140%; height: 46%; transform: rotate(-32deg); transform-origin: center;
+    background: radial-gradient(ellipse at 50% 50%, rgba(170, 160, 255, .13) 0%, rgba(120, 150, 255, .07) 35%, transparent 70%);
+    filter: blur(28px); }
+
+  /* aurora: two slow-drifting bands of green / violet light near the top */
+  .ns-aurora { position: absolute; left: -10%; right: -10%; top: -8%; height: 55%; opacity: .55; filter: blur(42px);
+    background:
+      radial-gradient(40% 55% at 22% 30%, rgba(52, 211, 160, .22), transparent 70%),
+      radial-gradient(35% 50% at 58% 20%, rgba(99, 102, 241, .22), transparent 70%),
+      radial-gradient(30% 45% at 85% 35%, rgba(168, 85, 247, .16), transparent 70%);
+    animation: ns-aurora 26s ease-in-out infinite alternate; }
+
+  /* the moon: lit sphere, shaded limb, craters and a breathing halo — top
+     right, left of where page headers put their buttons */
+  .ns-moon { position: absolute; top: 76px; right: 15vw; width: 96px; height: 96px; border-radius: 50%;
+    background: radial-gradient(circle at 36% 34%, #FFFDF4 0%, #F1EEDF 38%, #CFCBBB 72%, #A9A697 100%);
+    box-shadow:
+      inset -16px -10px 28px rgba(40, 45, 70, .55),
+      inset 6px 4px 14px rgba(255, 255, 255, .5),
+      0 0 40px 8px rgba(225, 232, 255, .28),
+      0 0 120px 40px rgba(160, 185, 255, .14);
+    animation: ns-glow 7s ease-in-out infinite alternate; }
+  .ns-moon::after { content: ""; position: absolute; inset: -60px; border-radius: 50%; background: radial-gradient(circle, rgba(200, 215, 255, .12), transparent 62%); }
+  .ns-crater { position: absolute; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(120, 118, 105, .35), rgba(150, 146, 130, .18) 60%, transparent 72%); box-shadow: inset 1px 1px 2px rgba(80, 80, 70, .25); }
+  .ns-crater.c1 { width: 24px; height: 24px; left: 26%; top: 24%; }
+  .ns-crater.c2 { width: 15px; height: 15px; left: 58%; top: 48%; }
+  .ns-crater.c3 { width: 30px; height: 30px; left: 34%; top: 58%; opacity: .8; }
+  .ns-crater.c4 { width: 10px; height: 10px; left: 62%; top: 22%; }
+
+  /* city-less horizon: a faint blue glow along the bottom edge */
+  .ns-horizon { position: absolute; left: 0; right: 0; bottom: 0; height: 28vh; background: linear-gradient(0deg, rgba(56, 89, 170, .22), transparent); }
+
+  /* the app's surfaces: glass over the sky */
+  :root[data-theme="dark"] body { background: var(--bg); }
+  :root[data-theme="dark"] .card { background: var(--sky-glass); }
+  :root[data-theme="dark"] .side { background: var(--side-bg); backdrop-filter: blur(14px); }
+  :root[data-theme="dark"] .topbar { background: rgba(5, 8, 20, .55); }
+  :root[data-theme="dark"] .hero { --hero-grad: linear-gradient(120deg, rgba(8, 11, 22, .6) 0%, rgba(22, 34, 64, .55) 52%, rgba(42, 85, 150, .45) 125%); }
+  :root[data-theme="dark"] .modal, :root[data-theme="dark"] .drawer { background: var(--sky-glass-strong); backdrop-filter: blur(18px); }
+
+  @media (max-width: 760px) {
+    /* phones: page text fills the top, so the moon rises bottom right, behind the cards */
+    .ns-moon { width: 72px; height: 72px; top: auto; bottom: 14vh; right: 8vw; }
+    .ns-moon::after { inset: -36px; }
+  }
+}
+
+@keyframes ns-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ns-aurora {
+  0% { transform: translateX(-4%) skewX(-6deg); opacity: .4; }
+  50% { opacity: .65; }
+  100% { transform: translateX(5%) skewX(6deg); opacity: .5; }
+}
+@keyframes ns-glow {
+  from { box-shadow: inset -16px -10px 28px rgba(40, 45, 70, .55), inset 6px 4px 14px rgba(255, 255, 255, .5), 0 0 36px 6px rgba(225, 232, 255, .24), 0 0 110px 36px rgba(160, 185, 255, .12); }
+  to { box-shadow: inset -16px -10px 28px rgba(40, 45, 70, .55), inset 6px 4px 14px rgba(255, 255, 255, .5), 0 0 48px 12px rgba(225, 232, 255, .34), 0 0 140px 48px rgba(160, 185, 255, .18); }
+}
