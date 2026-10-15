@@ -1,6 +1,8 @@
 # backend
 backend/.env
 backend/data/
+# built UI: Vercel builds it (backend/vercel.json); locally `npm run build`
+backend/web/dist/*
 !backend/web/dist/.gitkeep
 *.exe
 

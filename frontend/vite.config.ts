@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 
 // Dev: the UI runs on :5173 and proxies /api to the Go server on :8080.
 // Build: output goes into the Go module so it is embedded in the binary.
-// On Vercel (VERCEL=1) it goes to ./dist instead, served as a static site.
+// A separate frontend project on Vercel (VERCEL=1) builds to ./dist instead.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -21,7 +21,8 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: process.env.VERCEL ? 'dist' : '../backend/web/dist',
+    // BUILD_TARGET=embed (the backend's Vercel build) always embeds the UI in the Go server
+    outDir: process.env.VERCEL && process.env.BUILD_TARGET !== 'embed' ? 'dist' : '../backend/web/dist',
     emptyOutDir: true,
     chunkSizeWarningLimit: 800,
   },
