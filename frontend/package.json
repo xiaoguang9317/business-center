@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/zip-extension.mjs && tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "zip-extension": "node scripts/zip-extension.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

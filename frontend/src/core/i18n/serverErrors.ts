@@ -140,7 +140,9 @@ const EXACT: Record<string, string> = {
   'enter the company or the job title': '请输入公司或职位名称',
   'company, title or source is too long': '公司、职位或来源过长',
   'application not found': '投递记录不存在',
-  'this mailbox is no longer connected — connect it again under Call Manager → Mail': '此邮箱已断开连接，请在“通话管理 → 邮件”中重新连接',
+  'invalid extension key — create one on the profile in Business Center': '扩展密钥无效，请在 Business Center 的档案中创建密钥',
+  "url must be the job page's http(s) address": 'url 必须是职位页面的 http(s) 地址',
+  'invalid generation id': '无效的 generation id',
 }
 
 /** The `what` of httpx.StoreError, in Chinese. */
@@ -171,7 +173,6 @@ const NOUNS: Record<string, string> = {
   application: '投递记录',
   applications: '投递记录',
   mailboxes: '邮箱',
-  sync: '同步',
 }
 
 /** Names a thing: a known noun, "a role named X", "a product with code X". */

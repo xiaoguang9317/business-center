@@ -149,13 +149,20 @@ Vercel serves the React app; the Go server and PostgreSQL run on a host that kee
 ## Job Applications
 
 **What it does**
-- **Profiles:** a candidate persona with full name, location, target role, a color and notes, plus the mailboxes that belong to it. Mailboxes are the ones connected under **Call Manager → Mail** (Gmail, Outlook/Hotmail, IMAP); each mailbox belongs to one profile.
-- **Applications are found automatically:** syncing scans each profile's mailboxes (first time: the last 60 days) for application emails and sorts them into **applied**, **interview**, **rejected** and **offer** (English and Chinese wording). The company and source (LinkedIn, Indeed, Greenhouse, Lever, Workday, BOSS直聘, 智联招聘, 前程无忧, 猎聘…) are recognised; the person's own sent mail is ignored. Entries can be corrected or added by hand.
-- **Apply monitoring dashboard:** applications per day per profile (line chart), each profile's share (donut chart), and totals (today, this week, interviews, rejections, offers, response rate) for 7 / 30 / 90 days.
-- There is no background job (the app may run serverless): opening the dashboard syncs mailboxes not synced in the last 10 minutes, and **Sync now** forces a sync.
-- **Permissions:** `jobs.view` (dashboard, applications, profiles), `jobs.manage` (edit profiles and applications, full sync).
+- **Profiles:** a candidate persona with full name, location, target role, a color and notes, plus the mailboxes that belong to it (connected under **Call Manager → Mail**; for reference).
+- **Applications are recorded by the browser extension "天下 Job Tracker"** (`extension/`): when your apply tool calls `{API_BASE}/api/applications/{generationId}/outcome` in a tab and the call succeeds, the extension sends the job page URL (and page title) to Business Center with `applied: true`. Calls whose body says `"applied": false` are ignored; the same `generationId` is stored once. Failed sends are queued and retried every minute.
+- **Source detection from the URL:** job boards (LinkedIn, Indeed, Glassdoor, BOSS直聘, 智联招聘, 前程无忧, 猎聘, 拉勾…), applicant-tracking systems (Greenhouse, Lever, Workday, Ashby, SmartRecruiters, iCIMS, Jobvite, BambooHR, Workable, Taleo, SuccessFactors…) — many ATS also give the company (`boards.greenhouse.io/acme`). Anything else is **Other**, grouped by domain ending (`.com`, `.ai`, `.io`, `.xyz` …), with the company taken from the domain.
+- **Stages, set by hand:** applied → interview → tech → final → offer, or rejected (inline on the Applications page). Applications can also be added by hand.
+- **Apply monitoring dashboard:** applications per day per profile (line chart), each profile's share (donut), the stage funnel, applications by source, and totals for 7 / 30 / 90 days.
+- **Permissions:** `jobs.view` (dashboard, applications, profiles), `jobs.manage` (edit profiles, extension keys, add and update applications).
 
-The module reads mail through a small `MailSource` interface that `internal/app` wires to the Call Manager, so neither module imports the other.
+**Installing the extension**
+1. In **Job Applications → Profiles**, create an **extension key** for the profile (shown once; a new key replaces the old one).
+2. Download the extension from the Profiles page (`/downloads/tianxia-job-tracker.zip`, built from `extension/` by `npm run build`) and unzip it — or use the `extension/` folder from the repo.
+3. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the folder.
+4. In the extension's **Settings**, enter the Business Center address and the key (optionally your apply tool's API address to limit what it watches) and save; Chrome asks for permission once.
+
+The extension authenticates with `Authorization: Bearer txk_…` against `POST /api/jobs/capture` (`{url, applied, title?, generation_id?}`) and `GET /api/jobs/capture/me`.
 
 ## How license keys work
 
@@ -197,8 +204,9 @@ Signed in (`Authorization: Bearer <jwt>`). Each route needs one of the listed pe
 | `GET /api/calls/schedule?from&to&connections`, `GET /api/calls/interviews`, `GET /api/calls/conflicts`, `GET /api/calls/stats` | `calls.view` |
 | `POST /api/calls/interviews`, `PATCH/DELETE /api/calls/interviews/{id}` | `calls.manage` |
 | `GET/POST /api/calls/invites`, `POST /api/calls/connections/self`, `POST /api/calls/connections/imap`, `PATCH/DELETE /api/calls/connections/{id}` | `calls.connections` |
-| `GET /api/jobs/stats?days`, `GET /api/jobs/profiles`, `GET /api/jobs/applications`, `POST /api/jobs/sync` | `jobs.view` |
-| `POST/PATCH/DELETE /api/jobs/profiles[/{id}]`, `GET /api/jobs/mailboxes`, `POST/PATCH/DELETE /api/jobs/applications[/{id}]` | `jobs.manage` |
+| `GET /api/jobs/stats?days`, `GET /api/jobs/profiles`, `GET /api/jobs/applications` | `jobs.view` |
+| `POST/PATCH/DELETE /api/jobs/profiles[/{id}]`, `POST/DELETE /api/jobs/profiles/{id}/extension-key`, `GET /api/jobs/mailboxes`, `POST/PATCH/DELETE /api/jobs/applications[/{id}]` | `jobs.manage` |
+| `POST /api/jobs/capture`, `GET /api/jobs/capture/me` | extension key (`Bearer txk_…`) |
 | `GET /api/calls/settings`, `PUT/DELETE /api/calls/settings/{google\|microsoft}` | `calls.settings` |
 | `GET /api/calls/connections/{id}/mail?q=`, `GET /api/calls/connections/{id}/mail/{msg}` | `calls.mail` |
 

@@ -1,8 +1,14 @@
 package jobs
 
 import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
+	"log/slog"
 	"net/http"
+	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -214,37 +220,130 @@ func (m *Module) deleteProfile(w http.ResponseWriter, r *http.Request) {
 	httpx.NoContent(w)
 }
 
-// ---- sync ----
+// ---- browser-extension keys ----
 
-func (m *Module) sync(w http.ResponseWriter, r *http.Request) {
+const extKeyPrefix = "txk_"
+
+func hashKey(k string) []byte {
+	h := sha256.Sum256([]byte(k))
+	return h[:]
+}
+
+// createExtKey makes (or replaces) a profile's extension key; it is shown once.
+func (m *Module) createExtKey(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !httpx.ValidUUID(id) {
+		httpx.Error(w, 404, "profile not found")
+		return
+	}
+	b := make([]byte, 24)
+	rand.Read(b)
+	key := extKeyPrefix + base64.RawURLEncoding.EncodeToString(b)
+	if err := m.store.SetExtToken(r.Context(), id, hashKey(key)); err != nil {
+		httpx.StoreError(w, err, "profile")
+		return
+	}
+	slog.Info("extension key created", "profile", id, "by", authz.FromContext(r.Context()).Username)
+	httpx.JSON(w, 201, map[string]string{"key": key, "server": m.appURL})
+}
+
+func (m *Module) deleteExtKey(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !httpx.ValidUUID(id) {
+		httpx.Error(w, 404, "profile not found")
+		return
+	}
+	if err := m.store.ClearExtToken(r.Context(), id); err != nil {
+		httpx.StoreError(w, err, "profile")
+		return
+	}
+	httpx.NoContent(w)
+}
+
+// extProfile authenticates the extension by its key (Authorization: Bearer txk_…).
+func (m *Module) extProfile(w http.ResponseWriter, r *http.Request) (id, name, role string, ok bool) {
+	if !m.limit.Allow("ext:" + httpx.ClientIP(r)) {
+		httpx.Error(w, 429, "too many requests")
+		return "", "", "", false
+	}
+	key, found := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !found || !strings.HasPrefix(key, extKeyPrefix) || len(key) > 100 {
+		httpx.Error(w, 401, "invalid extension key — create one on the profile in Business Center")
+		return "", "", "", false
+	}
+	id, name, role, err := m.store.ProfileByExtToken(r.Context(), hashKey(key))
+	if err != nil {
+		httpx.Error(w, 401, "invalid extension key — create one on the profile in Business Center")
+		return "", "", "", false
+	}
+	return id, name, role, true
+}
+
+// captureMe lets the extension show which profile its key belongs to.
+func (m *Module) captureMe(w http.ResponseWriter, r *http.Request) {
+	id, name, role, ok := m.extProfile(w, r)
+	if !ok {
+		return
+	}
+	httpx.JSON(w, 200, map[string]string{"profile_id": id, "full_name": name, "role": role, "app_url": m.appURL})
+}
+
+var externalIDPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,120}$`)
+
+// capture stores an application reported by the extension: the job page
+// URL (and its title), with applied = true.
+func (m *Module) capture(w http.ResponseWriter, r *http.Request) {
+	pid, _, _, ok := m.extProfile(w, r)
+	if !ok {
+		return
+	}
 	var in struct {
-		ProfileID string `json:"profile_id"`
-		StaleOnly bool   `json:"stale_only"`
+		URL          string `json:"url"`
+		Applied      *bool  `json:"applied"`
+		Title        string `json:"title"`
+		GenerationID string `json:"generation_id"`
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
 	}
-	if in.ProfileID != "" && !httpx.ValidUUID(in.ProfileID) {
-		httpx.Error(w, 404, "profile not found")
+	if in.Applied != nil && !*in.Applied {
+		httpx.JSON(w, 202, map[string]string{"status": "ignored"})
 		return
 	}
-	// a forced sync of every mailbox needs manage rights
-	if !in.StaleOnly && !authz.FromContext(r.Context()).Can(PermManage) {
-		in.StaleOnly = true
+	in.URL = strings.TrimSpace(in.URL)
+	u, err := url.Parse(in.URL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || len(in.URL) > 2000 {
+		httpx.Error(w, 400, "url must be the job page's http(s) address")
+		return
 	}
-	res, err := m.runSync(r.Context(), in.ProfileID, in.StaleOnly)
+	if in.GenerationID != "" && !externalIDPattern.MatchString(in.GenerationID) {
+		httpx.Error(w, 400, "invalid generation id")
+		return
+	}
+	src := detectSource(in.URL, in.Title)
+	title := src.Title
+	if title == "" {
+		title = trimLen(in.Title, 300)
+	}
+	a, dup, err := m.store.AddCapture(r.Context(), Capture{ProfileID: pid, ExternalID: in.GenerationID, URL: in.URL, Title: title, Src: src})
 	if err != nil {
-		httpx.StoreError(w, err, "sync")
+		httpx.StoreError(w, err, "application")
 		return
 	}
-	httpx.JSON(w, 200, res)
+	code := 201
+	if dup {
+		code = 200
+	} else {
+		slog.Info("application captured", "profile", pid, "source", src.Name, "domain", src.Domain)
+	}
+	httpx.JSON(w, code, map[string]any{"application": a, "duplicate": dup})
 }
 
 // ---- applications ----
 
 func (m *Module) listApplications(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	f := AppFilter{ProfileID: q.Get("profile"), Stage: q.Get("stage"), Query: strings.TrimSpace(q.Get("q")), Limit: 50}
+	f := AppFilter{ProfileID: q.Get("profile"), Stage: q.Get("stage"), Query: strings.TrimSpace(q.Get("q")), Source: q.Get("source"), Limit: 50}
 	if f.ProfileID != "" && !httpx.ValidUUID(f.ProfileID) {
 		httpx.Error(w, 400, "unknown profile")
 		return
@@ -289,19 +388,38 @@ type appBody struct {
 	OccurredAt *time.Time `json:"occurred_at"`
 }
 
-func (m *Module) readApp(w http.ResponseWriter, r *http.Request) (AppInput, bool) {
+func (m *Module) readApp(w http.ResponseWriter, r *http.Request, existing *Application) (AppInput, bool) {
 	var in appBody
 	if !httpx.Decode(w, r, &in) {
 		return AppInput{}, false
 	}
 	a := AppInput{ProfileID: in.ProfileID, Stage: in.Stage, Company: strings.TrimSpace(in.Company), Title: strings.TrimSpace(in.Title), Source: strings.TrimSpace(in.Source)}
-	if a.Stage == "" {
-		a.Stage = string(stageApplied)
+	if existing != nil { // PATCH: missing fields keep their values (e.g. just the stage)
+		if a.ProfileID == "" {
+			a.ProfileID = existing.ProfileID
+		}
+		if a.Stage == "" {
+			a.Stage = existing.Stage
+		}
+		if in.Company == "" {
+			a.Company = existing.Company
+		}
+		if in.Title == "" {
+			a.Title = existing.Title
+		}
+		if a.Source == "" {
+			a.Source = existing.Source
+		}
+		a.OccurredAt = existing.OccurredAt
+	} else {
+		if a.Stage == "" {
+			a.Stage = string(stageApplied)
+		}
+		if a.Source == "" {
+			a.Source = "Manual"
+		}
+		a.OccurredAt = time.Now()
 	}
-	if a.Source == "" {
-		a.Source = "Manual"
-	}
-	a.OccurredAt = time.Now()
 	if in.OccurredAt != nil {
 		a.OccurredAt = *in.OccurredAt
 	}
@@ -323,7 +441,7 @@ func (m *Module) readApp(w http.ResponseWriter, r *http.Request) (AppInput, bool
 }
 
 func (m *Module) createApplication(w http.ResponseWriter, r *http.Request) {
-	in, ok := m.readApp(w, r)
+	in, ok := m.readApp(w, r, nil)
 	if !ok {
 		return
 	}
@@ -342,7 +460,12 @@ func (m *Module) updateApplication(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 404, "application not found")
 		return
 	}
-	in, ok := m.readApp(w, r)
+	existing, err := m.store.Application(r.Context(), id)
+	if err != nil {
+		httpx.StoreError(w, err, "application")
+		return
+	}
+	in, ok := m.readApp(w, r, &existing)
 	if !ok {
 		return
 	}
@@ -370,21 +493,26 @@ func (m *Module) deleteApplication(w http.ResponseWriter, r *http.Request) {
 // ---- dashboard ----
 
 type profileSeries struct {
-	ProfileID string `json:"profile_id"`
-	FullName  string `json:"full_name"`
-	Color     int    `json:"color"`
-	Applied   []int  `json:"applied"` // per day, aligned with dates
-	Totals    struct {
-		Applied   int `json:"applied"`
-		Interview int `json:"interview"`
-		Rejected  int `json:"rejected"`
-		Offer     int `json:"offer"`
-	} `json:"totals"`
+	ProfileID string         `json:"profile_id"`
+	FullName  string         `json:"full_name"`
+	Color     int            `json:"color"`
+	Applied   []int          `json:"applied"` // applications per day, aligned with dates
+	Total     int            `json:"total"`
+	Stages    map[string]int `json:"stages"` // current stage of the period's applications
 }
 
-// stats feeds the dashboard: applications per profile per day over ?days
-// (7–365), stage totals, today and this week. tz_offset is JavaScript's
-// getTimezoneOffset (minutes west of UTC), so days match the viewer.
+func emptyStages() map[string]int {
+	out := map[string]int{}
+	for _, st := range stages {
+		out[string(st)] = 0
+	}
+	return out
+}
+
+// stats feeds the dashboard for the last ?days (7–365): applications per
+// profile per day (by the day they were applied), where those applications
+// stand now, today / this week, and where they came from. tz_offset is
+// JavaScript's getTimezoneOffset, so days match the viewer.
 func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	days := 30
@@ -399,6 +527,7 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().In(loc)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
 	start := today.AddDate(0, 0, -(days - 1))
+	startUTC := time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, time.UTC) // day keys from the DB are UTC dates
 
 	ps, err := m.store.Profiles(r.Context())
 	if err != nil {
@@ -410,6 +539,15 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 		httpx.StoreError(w, err, "stats")
 		return
 	}
+	sources, err := m.store.SourceCounts(r.Context(), start)
+	if err != nil {
+		httpx.StoreError(w, err, "stats")
+		return
+	}
+	if sources == nil {
+		sources = []SourceCount{}
+	}
+
 	dates := make([]string, days)
 	for i := range dates {
 		dates[i] = start.AddDate(0, 0, i).Format("2006-01-02")
@@ -417,66 +555,36 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 	series := make([]profileSeries, len(ps))
 	idx := map[string]int{}
 	for i, p := range ps {
-		series[i] = profileSeries{ProfileID: p.ID, FullName: p.FullName, Color: p.Color, Applied: make([]int, days)}
+		series[i] = profileSeries{ProfileID: p.ID, FullName: p.FullName, Color: p.Color, Applied: make([]int, days), Stages: emptyStages()}
 		idx[p.ID] = i
 	}
-	var totals struct {
-		Applied   int `json:"applied"`
-		Interview int `json:"interview"`
-		Rejected  int `json:"rejected"`
-		Offer     int `json:"offer"`
-		Today     int `json:"today"`
-		Week      int `json:"week"`
-	}
-	todayKey := today.Format("2006-01-02")
-	weekStart := today.AddDate(0, 0, -6)
+	totals := struct {
+		Total  int            `json:"total"`
+		Today  int            `json:"today"`
+		Week   int            `json:"week"`
+		Stages map[string]int `json:"stages"`
+	}{Stages: emptyStages()}
 	for _, c := range counts {
 		i, ok := idx[c.ProfileID]
 		if !ok {
 			continue
 		}
+		d := int(c.Day.Sub(startUTC).Hours() / 24)
+		if d < 0 || d >= days {
+			continue
+		}
 		s := &series[i]
-		switch stage(c.Stage) {
-		case stageApplied:
-			d := int(c.Day.Sub(time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, time.UTC)).Hours() / 24)
-			if d >= 0 && d < days {
-				s.Applied[d] += c.Count
-			}
-			s.Totals.Applied += c.Count
-			totals.Applied += c.Count
-			if c.Day.Format("2006-01-02") == todayKey {
-				totals.Today += c.Count
-			}
-			if !c.Day.Before(time.Date(weekStart.Year(), weekStart.Month(), weekStart.Day(), 0, 0, 0, 0, time.UTC)) {
-				totals.Week += c.Count
-			}
-		case stageInterview:
-			s.Totals.Interview += c.Count
-			totals.Interview += c.Count
-		case stageRejected:
-			s.Totals.Rejected += c.Count
-			totals.Rejected += c.Count
-		case stageOffer:
-			s.Totals.Offer += c.Count
-			totals.Offer += c.Count
+		s.Applied[d] += c.Count
+		s.Total += c.Count
+		s.Stages[c.Stage] += c.Count
+		totals.Total += c.Count
+		totals.Stages[c.Stage] += c.Count
+		if d == days-1 {
+			totals.Today += c.Count
+		}
+		if d >= days-7 {
+			totals.Week += c.Count
 		}
 	}
-
-	// sync state: the oldest successful sync, and mailboxes with problems
-	var lastSync *time.Time
-	links, _ := m.store.Links(r.Context(), "")
-	failing := 0
-	for _, l := range links {
-		if l.LastError != "" {
-			failing++
-		}
-		if l.LastSyncedAt != nil && (lastSync == nil || l.LastSyncedAt.Before(*lastSync)) {
-			t := *l.LastSyncedAt
-			lastSync = &t
-		}
-	}
-	httpx.JSON(w, 200, map[string]any{
-		"days": days, "dates": dates, "series": series, "totals": totals,
-		"mailboxes": len(links), "failing_mailboxes": failing, "last_synced_at": lastSync,
-	})
+	httpx.JSON(w, 200, map[string]any{"days": days, "dates": dates, "series": series, "totals": totals, "sources": sources})
 }

@@ -8,6 +8,7 @@ import { Kpi, KpiSkeleton } from '@/ui/Kpi'
 import { statsQuery } from '@/modules/jobs/api'
 import { RecentApplications } from '@/modules/jobs/components/RecentApplications'
 import { useT } from '@/modules/jobs/i18n'
+import { interviews } from '@/modules/jobs/lib/stages'
 
 const SPARK_DAYS = 14
 
@@ -24,12 +25,7 @@ export function ApplicationsKpi() {
       label={t('home.kpiLabel')}
       value={nf.format(s.totals.week)}
       spark={perDay}
-      hint={
-        <>
-          {t.rich('home.kpiHint', { b }, { today: nf.format(s.totals.today), interviews: nf.format(s.totals.interview) })}
-          {s.failing_mailboxes > 0 && <> · {t.rich('home.kpiFailing', { bad: (c) => <b className="text-bad">{c}</b> }, { count: s.failing_mailboxes })}</>}
-        </>
-      }
+      hint={t.rich('home.kpiHint', { b }, { today: nf.format(s.totals.today), interviews: nf.format(interviews(s.totals.stages)) })}
       to="/jobs"
     />
   )

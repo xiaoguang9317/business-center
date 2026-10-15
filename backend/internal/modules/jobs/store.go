@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -20,12 +21,16 @@ const paletteSize = 8
 // ---- profiles ----
 
 type ProfileMailbox struct {
-	ID           string     `json:"id"` // connection id
-	Email        string     `json:"email"`
-	Provider     string     `json:"provider"`
-	Status       string     `json:"status"` // active | error | disconnected
-	LastSyncedAt *time.Time `json:"last_synced_at"`
-	LastError    string     `json:"last_error"`
+	ID       string `json:"id"` // connection id
+	Email    string `json:"email"`
+	Provider string `json:"provider"`
+	Status   string `json:"status"` // active | error | disconnected
+}
+
+// ExtensionKey describes a profile's browser-extension key (never the key itself).
+type ExtensionKey struct {
+	CreatedAt  time.Time  `json:"created_at"`
+	LastUsedAt *time.Time `json:"last_used_at"`
 }
 
 type Profile struct {
@@ -36,21 +41,17 @@ type Profile struct {
 	Color     int              `json:"color"`
 	Notes     string           `json:"notes"`
 	Mailboxes []ProfileMailbox `json:"mailboxes"`
-	Applied   int              `json:"applied"`    // all time
-	Applied30 int              `json:"applied_30"` // last 30 days
-	Interview int              `json:"interview"`
-	Rejected  int              `json:"rejected"`
-	Offer     int              `json:"offer"`
+	Total     int              `json:"total"`     // applications, all time
+	Last30    int              `json:"last_30"`   // applications in the last 30 days
+	Stages    map[string]int   `json:"stages"`    // current stage → count (all time)
+	Extension *ExtensionKey    `json:"extension"` // nil = no key yet
 	CreatedAt time.Time        `json:"created_at"`
 }
 
 func (s *Store) Profiles(ctx context.Context) ([]Profile, error) {
 	rows, err := s.db.Query(ctx, `SELECT p.id, p.full_name, p.location, p.role, p.color, p.notes, p.created_at,
-		count(*) FILTER (WHERE a.stage = 'applied'),
-		count(*) FILTER (WHERE a.stage = 'applied' AND a.occurred_at > now() - interval '30 days'),
-		count(*) FILTER (WHERE a.stage = 'interview'),
-		count(*) FILTER (WHERE a.stage = 'rejected'),
-		count(*) FILTER (WHERE a.stage = 'offer')
+		p.ext_token_created_at, p.ext_last_used_at,
+		count(a.id), count(a.id) FILTER (WHERE a.occurred_at > now() - interval '30 days')
 		FROM job_profiles p LEFT JOIN job_applications a ON a.profile_id = p.id
 		GROUP BY p.id ORDER BY lower(p.full_name)`)
 	if err != nil {
@@ -58,14 +59,18 @@ func (s *Store) Profiles(ctx context.Context) ([]Profile, error) {
 	}
 	ps, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Profile, error) {
 		var p Profile
-		err := r.Scan(&p.ID, &p.FullName, &p.Location, &p.Role, &p.Color, &p.Notes, &p.CreatedAt, &p.Applied, &p.Applied30, &p.Interview, &p.Rejected, &p.Offer)
+		var keyAt, usedAt *time.Time
+		err := r.Scan(&p.ID, &p.FullName, &p.Location, &p.Role, &p.Color, &p.Notes, &p.CreatedAt, &keyAt, &usedAt, &p.Total, &p.Last30)
+		if keyAt != nil {
+			p.Extension = &ExtensionKey{CreatedAt: *keyAt, LastUsedAt: usedAt}
+		}
 		p.Mailboxes = []ProfileMailbox{}
+		p.Stages = map[string]int{}
+		for _, st := range stages {
+			p.Stages[string(st)] = 0
+		}
 		return p, err
 	})
-	if err != nil {
-		return nil, err
-	}
-	links, err := s.Links(ctx, "")
 	if err != nil {
 		return nil, err
 	}
@@ -73,12 +78,31 @@ func (s *Store) Profiles(ctx context.Context) ([]Profile, error) {
 	for i, p := range ps {
 		idx[p.ID] = i
 	}
+	links, err := s.Links(ctx, "")
+	if err != nil {
+		return nil, err
+	}
 	for _, l := range links {
 		if i, ok := idx[l.ProfileID]; ok {
-			ps[i].Mailboxes = append(ps[i].Mailboxes, ProfileMailbox{ID: l.ConnectionID, LastSyncedAt: l.LastSyncedAt, LastError: l.LastError})
+			ps[i].Mailboxes = append(ps[i].Mailboxes, ProfileMailbox{ID: l.ConnectionID})
 		}
 	}
-	return ps, nil
+	srows, err := s.db.Query(ctx, `SELECT profile_id, stage, count(*) FROM job_applications GROUP BY 1, 2`)
+	if err != nil {
+		return nil, err
+	}
+	defer srows.Close()
+	for srows.Next() {
+		var pid, st string
+		var n int
+		if err := srows.Scan(&pid, &st, &n); err != nil {
+			return nil, err
+		}
+		if i, ok := idx[pid]; ok {
+			ps[i].Stages[st] = n
+		}
+	}
+	return ps, srows.Err()
 }
 
 type ProfileInput struct {
@@ -99,7 +123,6 @@ func (s *Store) SaveProfile(ctx context.Context, id string, in ProfileInput, by 
 			updated_at = now() WHERE id = $1`, id, in.FullName, in.Location, in.Role, in.Notes, in.Color); err != nil {
 			return err
 		}
-		// keep sync state for mailboxes that stay
 		if _, err := tx.Exec(ctx, `DELETE FROM job_profile_mailboxes WHERE profile_id = $1 AND NOT (connection_id = ANY($2::uuid[]))`, id, in.MailboxIDs); err != nil {
 			return err
 		}
@@ -130,80 +153,70 @@ func (s *Store) ProfileExists(ctx context.Context, id string) bool {
 
 // ---- mailbox links ----
 
-type Link struct {
-	ProfileID, ConnectionID string
-	LastSyncedAt            *time.Time
-	LastError               string
-}
+type Link struct{ ProfileID, ConnectionID string }
 
 // Links lists profile mailboxes (profileID "" = all).
 func (s *Store) Links(ctx context.Context, profileID string) ([]Link, error) {
-	rows, err := s.db.Query(ctx, `SELECT profile_id, connection_id, last_synced_at, last_error FROM job_profile_mailboxes
+	rows, err := s.db.Query(ctx, `SELECT profile_id, connection_id FROM job_profile_mailboxes
 		WHERE $1 = '' OR profile_id::text = $1`, profileID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Link, error) {
 		var l Link
-		return l, r.Scan(&l.ProfileID, &l.ConnectionID, &l.LastSyncedAt, &l.LastError)
+		return l, r.Scan(&l.ProfileID, &l.ConnectionID)
 	})
-}
-
-// MarkSynced records a mailbox sync; on failure the previous sync time stays.
-func (s *Store) MarkSynced(ctx context.Context, profileID, connectionID string, at time.Time, syncErr error) {
-	if syncErr != nil {
-		s.db.Exec(ctx, `UPDATE job_profile_mailboxes SET last_error = $3 WHERE profile_id = $1 AND connection_id = $2`, profileID, connectionID, syncErr.Error())
-		return
-	}
-	s.db.Exec(ctx, `UPDATE job_profile_mailboxes SET last_synced_at = $3, last_error = '' WHERE profile_id = $1 AND connection_id = $2`, profileID, connectionID, at)
 }
 
 // ---- applications ----
 
 type Application struct {
-	ID           string    `json:"id"`
-	ProfileID    string    `json:"profile_id"`
-	ProfileName  string    `json:"profile_name"`
-	Color        int       `json:"color"`
-	Stage        string    `json:"stage"`
-	Company      string    `json:"company"`
-	Title        string    `json:"title"`
-	Source       string    `json:"source"`
-	OccurredAt   time.Time `json:"occurred_at"`
-	ConnectionID *string   `json:"connection_id"` // set when found in a mailbox
-	MessageID    *string   `json:"message_id"`
-	Subject      string    `json:"subject"`
-	From         string    `json:"from"`
-	CreatedAt    time.Time `json:"created_at"`
+	ID          string    `json:"id"`
+	ProfileID   string    `json:"profile_id"`
+	ProfileName string    `json:"profile_name"`
+	Color       int       `json:"color"`
+	Stage       string    `json:"stage"`
+	Company     string    `json:"company"`
+	Title       string    `json:"title"`
+	Source      string    `json:"source"`      // LinkedIn, Greenhouse, Other, Manual …
+	SourceKind  string    `json:"source_kind"` // board | ats | other | manual | mail
+	URL         string    `json:"url"`
+	Domain      string    `json:"domain"`
+	TLD         string    `json:"tld"`
+	OccurredAt  time.Time `json:"occurred_at"` // when it was applied
+	Subject     string    `json:"subject"`     // older, mail-detected entries
+	From        string    `json:"from"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
-const appCols = `a.id, a.profile_id, p.full_name, p.color, a.stage, a.company, a.title, a.source, a.occurred_at,
-	a.connection_id, a.message_id, a.subject, a.from_addr, a.created_at`
+const appCols = `a.id, a.profile_id, p.full_name, p.color, a.stage, a.company, a.title, a.source, a.source_kind, a.url, a.domain, a.tld,
+	a.occurred_at, a.subject, a.from_addr, a.created_at`
 
 func scanApp(r pgx.Row) (Application, error) {
 	var a Application
-	err := r.Scan(&a.ID, &a.ProfileID, &a.ProfileName, &a.Color, &a.Stage, &a.Company, &a.Title, &a.Source, &a.OccurredAt,
-		&a.ConnectionID, &a.MessageID, &a.Subject, &a.From, &a.CreatedAt)
+	err := r.Scan(&a.ID, &a.ProfileID, &a.ProfileName, &a.Color, &a.Stage, &a.Company, &a.Title, &a.Source, &a.SourceKind, &a.URL, &a.Domain, &a.TLD,
+		&a.OccurredAt, &a.Subject, &a.From, &a.CreatedAt)
 	return a, database.MapErr(err)
 }
 
 type AppFilter struct {
-	ProfileID, Stage, Query string
-	From, To                *time.Time
-	Limit, Offset           int
+	ProfileID, Stage, Query, Source string
+	From, To                        *time.Time
+	Limit, Offset                   int
 }
 
 func (s *Store) Applications(ctx context.Context, f AppFilter) ([]Application, int, error) {
 	where := ` FROM job_applications a JOIN job_profiles p ON p.id = a.profile_id
 		WHERE ($1 = '' OR a.profile_id::text = $1) AND ($2 = '' OR a.stage = $2)
-		  AND ($3 = '' OR a.company ILIKE '%' || $3 || '%' OR a.title ILIKE '%' || $3 || '%' OR a.subject ILIKE '%' || $3 || '%')
-		  AND ($4::timestamptz IS NULL OR a.occurred_at >= $4) AND ($5::timestamptz IS NULL OR a.occurred_at < $5)`
+		  AND ($3 = '' OR a.company ILIKE '%' || $3 || '%' OR a.title ILIKE '%' || $3 || '%' OR a.domain ILIKE '%' || $3 || '%' OR a.subject ILIKE '%' || $3 || '%')
+		  AND ($4::timestamptz IS NULL OR a.occurred_at >= $4) AND ($5::timestamptz IS NULL OR a.occurred_at < $5)
+		  AND ($6 = '' OR a.source = $6)`
+	args := []any{f.ProfileID, f.Stage, f.Query, f.From, f.To, f.Source}
 	var total int
-	if err := s.db.QueryRow(ctx, `SELECT count(*)`+where, f.ProfileID, f.Stage, f.Query, f.From, f.To).Scan(&total); err != nil {
+	if err := s.db.QueryRow(ctx, `SELECT count(*)`+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := s.db.Query(ctx, `SELECT `+appCols+where+` ORDER BY a.occurred_at DESC LIMIT $6 OFFSET $7`,
-		f.ProfileID, f.Stage, f.Query, f.From, f.To, f.Limit, f.Offset)
+	rows, err := s.db.Query(ctx, `SELECT `+appCols+where+` ORDER BY a.occurred_at DESC LIMIT $7 OFFSET $8`, append(args, f.Limit, f.Offset)...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -218,22 +231,12 @@ func (s *Store) Application(ctx context.Context, id string) (Application, error)
 type AppInput struct {
 	ProfileID, Stage, Company, Title, Source string
 	OccurredAt                               time.Time
-	ConnectionID, MessageID                  *string
-	Subject, From                            string
-}
-
-// AddFound stores an application found in a mailbox; false if it was already known.
-func (s *Store) AddFound(ctx context.Context, in AppInput) (bool, error) {
-	tag, err := s.db.Exec(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, occurred_at, connection_id, message_id, subject, from_addr)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (connection_id, message_id) DO NOTHING`,
-		in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, in.ConnectionID, in.MessageID, in.Subject, in.From)
-	return tag.RowsAffected() == 1, database.MapErr(err)
 }
 
 func (s *Store) CreateApplication(ctx context.Context, in AppInput, by *string) (Application, error) {
 	var id string
-	err := s.db.QueryRow(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, occurred_at, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, by).Scan(&id)
+	err := s.db.QueryRow(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, source_kind, occurred_at, created_by)
+		VALUES ($1, $2, $3, $4, $5, 'manual', $6, $7) RETURNING id`, in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, by).Scan(&id)
 	if err != nil {
 		return Application{}, database.MapErr(err)
 	}
@@ -252,6 +255,54 @@ func (s *Store) DeleteApplication(ctx context.Context, id string) error {
 	return database.ExecOne(ctx, s.db, `DELETE FROM job_applications WHERE id = $1`, id)
 }
 
+// ---- browser extension ----
+
+// Capture is an application reported by the extension.
+type Capture struct {
+	ProfileID, ExternalID, URL, Title string
+	Src                               source
+}
+
+// AddCapture stores a captured application. Reporting the same generation
+// id again returns the existing one (duplicate = true).
+func (s *Store) AddCapture(ctx context.Context, c Capture) (Application, bool, error) {
+	var ext *string
+	if c.ExternalID != "" {
+		ext = &c.ExternalID
+	}
+	var id string
+	err := s.db.QueryRow(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, source_kind, url, domain, tld, occurred_at, external_id)
+		VALUES ($1, 'applied', $2, $3, $4, $5, $6, $7, $8, now(), $9)
+		ON CONFLICT (profile_id, external_id) WHERE external_id IS NOT NULL DO NOTHING RETURNING id`,
+		c.ProfileID, c.Src.Company, c.Title, c.Src.Name, c.Src.Kind, c.URL, c.Src.Domain, c.Src.TLD, ext).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if err := s.db.QueryRow(ctx, `SELECT id FROM job_applications WHERE profile_id = $1 AND external_id = $2`, c.ProfileID, c.ExternalID).Scan(&id); err != nil {
+			return Application{}, false, database.MapErr(err)
+		}
+		a, err := s.Application(ctx, id)
+		return a, true, err
+	}
+	if err != nil {
+		return Application{}, false, database.MapErr(err)
+	}
+	a, err := s.Application(ctx, id)
+	return a, false, err
+}
+
+func (s *Store) SetExtToken(ctx context.Context, profileID string, hash []byte) error {
+	return database.ExecOne(ctx, s.db, `UPDATE job_profiles SET ext_token_hash = $2, ext_token_created_at = now(), ext_last_used_at = NULL WHERE id = $1`, profileID, hash)
+}
+
+func (s *Store) ClearExtToken(ctx context.Context, profileID string) error {
+	return database.ExecOne(ctx, s.db, `UPDATE job_profiles SET ext_token_hash = NULL, ext_token_created_at = NULL, ext_last_used_at = NULL WHERE id = $1`, profileID)
+}
+
+// ProfileByExtToken finds the profile for an extension key and records its use.
+func (s *Store) ProfileByExtToken(ctx context.Context, hash []byte) (id, name, role string, err error) {
+	err = s.db.QueryRow(ctx, `UPDATE job_profiles SET ext_last_used_at = now() WHERE ext_token_hash = $1 RETURNING id, full_name, role`, hash).Scan(&id, &name, &role)
+	return id, name, role, database.MapErr(err)
+}
+
 // ---- dashboard ----
 
 type DayCount struct {
@@ -261,8 +312,8 @@ type DayCount struct {
 	Count     int
 }
 
-// DailyCounts groups applications by profile, local day and stage.
-// offsetMin is the viewer's UTC offset in minutes (east positive).
+// DailyCounts groups applications by profile, local day (when applied) and
+// current stage. offsetMin is the viewer's UTC offset in minutes (east positive).
 func (s *Store) DailyCounts(ctx context.Context, from time.Time, offsetMin int) ([]DayCount, error) {
 	rows, err := s.db.Query(ctx, `SELECT profile_id, ((occurred_at AT TIME ZONE 'UTC') + make_interval(mins => $2))::date AS day, stage, count(*)
 		FROM job_applications WHERE occurred_at >= $1 GROUP BY 1, 2, 3`, from, offsetMin)
@@ -272,5 +323,28 @@ func (s *Store) DailyCounts(ctx context.Context, from time.Time, offsetMin int) 
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (DayCount, error) {
 		var d DayCount
 		return d, r.Scan(&d.ProfileID, &d.Day, &d.Stage, &d.Count)
+	})
+}
+
+type SourceCount struct {
+	Name  string `json:"name"`
+	Kind  string `json:"kind"`
+	TLD   string `json:"tld"` // set for "Other", which is grouped by domain ending
+	Count int    `json:"count"`
+}
+
+// SourceCounts groups applications since from by source.
+func (s *Store) SourceCounts(ctx context.Context, from time.Time) ([]SourceCount, error) {
+	// one row per site (hand-added LinkedIn entries count with captured ones);
+	// "Other" splits by domain ending. min() prefers ats/board over manual/mail.
+	rows, err := s.db.Query(ctx, `SELECT source, min(source_kind), CASE WHEN source_kind = 'other' THEN tld ELSE '' END AS t, count(*)
+		FROM job_applications WHERE occurred_at >= $1
+		GROUP BY source, CASE WHEN source_kind = 'other' THEN tld ELSE '' END, source_kind = 'other' ORDER BY 4 DESC, 1`, from)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (SourceCount, error) {
+		var c SourceCount
+		return c, r.Scan(&c.Name, &c.Kind, &c.TLD, &c.Count)
 	})
 }

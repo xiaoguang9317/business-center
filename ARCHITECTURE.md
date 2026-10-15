@@ -21,9 +21,10 @@ license_key/
 │       └── modules/
 │           ├── calls/             Call Manager: Google/Outlook calendars, Gmail/Outlook/IMAP mail, schedule, interviews
 │           ├── identity/          sign-in, registration, account, users, roles, route guard
-│           ├── jobs/              Job Applications: profiles, applications found in mailboxes, monitoring
+│           ├── jobs/              Job Applications: profiles, applications from the browser extension, monitoring
 │           └── licensing/         products, licenses, verification, signing key
 │               └── keys/          Ed25519 + key format (pure, unit-tested)
+├── extension/                     Chrome extension "天下 Job Tracker" (MV3; zipped into the frontend's public/downloads at build)
 └── frontend/src/
     ├── main.tsx
     ├── app/                       composition root

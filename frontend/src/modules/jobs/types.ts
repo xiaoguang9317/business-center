@@ -1,5 +1,9 @@
 export type Provider = 'google' | 'microsoft' | 'imap'
-export type Stage = 'applied' | 'interview' | 'rejected' | 'offer'
+export type Stage = 'applied' | 'interview' | 'tech' | 'final' | 'offer' | 'rejected'
+export type StageCounts = Record<Stage, number>
+
+/** Where an application came from: a job board, an ATS, another site, a manual entry or (older) an email. */
+export type SourceKind = 'board' | 'ats' | 'other' | 'manual' | 'mail'
 
 /** A connected mailbox from the Call Manager, offered in the profile form. */
 export type Mailbox = {
@@ -12,14 +16,16 @@ export type Mailbox = {
   profile_id: string
 }
 
+/** Informational only: the mailboxes linked to a profile. */
 export type ProfileMailbox = {
   id: string
   email: string
   provider: Provider
   status: 'active' | 'error' | 'disconnected'
-  last_synced_at: string | null
-  last_error: string
 }
+
+/** The profile's browser-extension key (the key itself is shown only once, when created). */
+export type ExtensionKey = { created_at: string; last_used_at: string | null }
 
 export type Profile = {
   id: string
@@ -29,12 +35,13 @@ export type Profile = {
   color: number
   notes: string
   mailboxes: ProfileMailbox[]
-  /** all time */
-  applied: number
-  applied_30: number
-  interview: number
-  rejected: number
-  offer: number
+  /** applications, all time */
+  total: number
+  /** applications in the last 30 days */
+  last_30: number
+  /** current stage → count, all time */
+  stages: StageCounts
+  extension: ExtensionKey | null
   created_at: string
 }
 
@@ -47,6 +54,8 @@ export type ProfileInput = {
   mailbox_ids: string[]
 }
 
+export type NewExtensionKey = { key: string; server: string }
+
 export type Application = {
   id: string
   profile_id: string
@@ -56,10 +65,14 @@ export type Application = {
   company: string
   title: string
   source: string
+  source_kind: SourceKind
+  /** the job page, when recorded by the extension */
+  url: string
+  domain: string
+  /** domain ending (".io"), set for "Other" sources */
+  tld: string
   occurred_at: string
-  /** set when found in a mailbox */
-  connection_id: string | null
-  message_id: string | null
+  /** older, mail-detected entries */
   subject: string
   from: string
   created_at: string
@@ -76,26 +89,24 @@ export type ApplicationInput = {
 
 export type ApplicationPage = { items: Application[]; total: number }
 
-export type SyncError = { profile_id: string; mailbox_id: string; email: string; message: string }
-export type SyncResult = { mailboxes: number; scanned: number; added: number; errors: SyncError[] | null }
-
-export type StageTotals = { applied: number; interview: number; rejected: number; offer: number }
-
 export type Series = {
   profile_id: string
   full_name: string
   color: number
-  /** per day, aligned with Stats.dates */
+  /** applications per day (by applied date), aligned with Stats.dates */
   applied: number[]
-  totals: StageTotals
+  total: number
+  /** current stage of the period's applications */
+  stages: StageCounts
 }
+
+export type SourceCount = { name: string; kind: SourceKind; tld: string; count: number }
 
 export type Stats = {
   days: number
   dates: string[]
   series: Series[]
-  totals: StageTotals & { today: number; week: number }
-  mailboxes: number
-  failing_mailboxes: number
-  last_synced_at: string | null
+  totals: { total: number; today: number; week: number; stages: StageCounts }
+  /** sorted by count */
+  sources: SourceCount[]
 }

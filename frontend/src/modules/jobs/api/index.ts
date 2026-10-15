@@ -5,11 +5,11 @@ import type {
   ApplicationInput,
   ApplicationPage,
   Mailbox,
+  NewExtensionKey,
   Profile,
   ProfileInput,
   Stage,
   Stats,
-  SyncResult,
 } from '@/modules/jobs/types'
 
 export const statsQuery = (days: number) =>
@@ -31,7 +31,7 @@ export const mailboxesQuery = queryOptions({
   queryFn: ({ signal }) => api<Mailbox[]>('/api/jobs/mailboxes', { signal }),
 })
 
-export type ApplicationFilters = { profile?: string; stage?: Stage | ''; q?: string; limit?: number; offset?: number }
+export type ApplicationFilters = { profile?: string; stage?: Stage | ''; source?: string; q?: string; limit?: number; offset?: number }
 
 export const applicationsQuery = (f: ApplicationFilters) =>
   queryOptions({
@@ -82,11 +82,38 @@ export function useDeleteApplication() {
   })
 }
 
-/** Scans profile mailboxes for application emails (can take up to ~45 s). */
-export function useSync() {
+/** Changes just the stage (the main workflow), optimistically in every loaded list. */
+export function useSetStage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, stage }: { id: string; stage: Stage }) => api<Application>(`/api/jobs/applications/${id}`, { method: 'PATCH', body: { stage } }),
+    onMutate: async ({ id, stage }) => {
+      const key = ['jobs', 'applications']
+      await qc.cancelQueries({ queryKey: key })
+      const prev = qc.getQueriesData<ApplicationPage>({ queryKey: key })
+      qc.setQueriesData<ApplicationPage>({ queryKey: key }, (old) =>
+        old ? { ...old, items: old.items.map((a) => (a.id === id ? { ...a, stage } : a)) } : old,
+      )
+      return { prev }
+    },
+    onError: (_e, _v, ctx) => ctx?.prev.forEach(([k, data]) => qc.setQueryData(k, data)),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['jobs'] }),
+  })
+}
+
+/** A new extension key for the profile (replaces the old one); the key is returned only this once. */
+export function useCreateExtensionKey() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (body: { profile_id?: string; stale_only?: boolean }) => api<SyncResult>('/api/jobs/sync', { method: 'POST', body }),
+    mutationFn: (profileId: string) => api<NewExtensionKey>(`/api/jobs/profiles/${profileId}/extension-key`, { method: 'POST' }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteExtensionKey() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (profileId: string) => api<void>(`/api/jobs/profiles/${profileId}/extension-key`, { method: 'DELETE' }),
     onSuccess: invalidate,
   })
 }

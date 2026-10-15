@@ -9,3 +9,4 @@ backend/web/dist/*
 # frontend
 frontend/node_modules/
 frontend/dist/
+frontend/public/downloads/

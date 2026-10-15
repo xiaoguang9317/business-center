@@ -134,7 +134,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 		return err
 	}
 
-	jobsMod := jobs.New(db, jobsMail{callsMod})
+	jobsMod := jobs.New(db, jobsMail{callsMod}, cfg.AppURL)
 
 	modules := []platform.Module{identityMod, licensingMod, callsMod, jobsMod}
 

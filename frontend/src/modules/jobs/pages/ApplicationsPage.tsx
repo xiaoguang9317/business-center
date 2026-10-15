@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, BriefcaseBusiness, ExternalLink, Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { AlertTriangle, BriefcaseBusiness, ExternalLink, Mail, Pencil, Plus, Puzzle, Search, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useCan } from '@/core/auth/useAuth'
@@ -10,14 +10,13 @@ import { useToast } from '@/core/toast/useToast'
 import { Button, LinkButton } from '@/ui/Button'
 import { Card, EmptyState, Skeleton } from '@/ui/display'
 import { Modal } from '@/ui/Overlay'
-import { P as CallsP } from '@/modules/calls/permissions'
-import { applicationsQuery, profilesQuery, useDeleteApplication, type ApplicationFilters } from '@/modules/jobs/api'
+import { applicationsQuery, profilesQuery, statsQuery, useDeleteApplication, useSetStage, type ApplicationFilters } from '@/modules/jobs/api'
 import { ApplicationForm } from '@/modules/jobs/components/ApplicationForm'
-import { ProfileName, StagePill } from '@/modules/jobs/components/bits'
+import { ProfileName, SourceBadge, StagePill, StageSelect } from '@/modules/jobs/components/bits'
 import { useT } from '@/modules/jobs/i18n'
-import { STAGES, appWhat, isStage, stageLabel } from '@/modules/jobs/lib/stages'
+import { STAGES, appWhat, isStage, sourceText, stageLabel } from '@/modules/jobs/lib/stages'
 import { P } from '@/modules/jobs/permissions'
-import type { Application } from '@/modules/jobs/types'
+import type { Application, SourceKind } from '@/modules/jobs/types'
 
 const PAGE = 25
 
@@ -27,17 +26,20 @@ export function ApplicationsPage() {
   const t = useT()
   const can = useCan()
   const manage = can(P.Manage)
-  const canMail = can(CallsP.Mail)
+  const toast = useToast()
+  const setStage = useSetStage()
   const [params, setParams] = useSearchParams()
   const [creating, setCreating] = useSearchFlag('new')
   const [editing, setEditing] = useState<Application | null>(null)
   const [removing, setRemoving] = useState<Application | null>(null)
   const [search, setSearch] = useState(params.get('q') ?? '')
   const profiles = useQuery(profilesQuery)
+  const sourceStats = useQuery(statsQuery(90))
 
   const profile = params.get('profile') ?? ''
   const stageParam = params.get('stage')
   const stage = isStage(stageParam) ? stageParam : ''
+  const source = params.get('source') ?? ''
   const q = params.get('q') ?? ''
   const page = Math.max(0, Number(params.get('page')) || 0)
 
@@ -52,11 +54,26 @@ export function ApplicationsPage() {
       return n
     }, { replace: true })
 
-  const filters: ApplicationFilters = useMemo(() => ({ profile: profile || undefined, stage, q: q || undefined, limit: PAGE, offset: page * PAGE }), [profile, stage, q, page])
+  const filters: ApplicationFilters = useMemo(
+    () => ({ profile: profile || undefined, stage, source: source || undefined, q: q || undefined, limit: PAGE, offset: page * PAGE }),
+    [profile, stage, source, q, page],
+  )
   const list = useQuery(applicationsQuery(filters))
   const rows = list.data?.items
   const total = list.data?.total ?? 0
-  const filtered = !!(profile || stage || q || page)
+  const filtered = !!(profile || stage || source || q || page)
+
+  // source names from the stats (last 90 days) and the loaded rows; "Other" is one filter value
+  const sources = useMemo(() => {
+    const m = new Map<string, { name: string; kind: SourceKind }>()
+    for (const x of sourceStats.data?.sources ?? []) if (x.name && !m.has(x.name)) m.set(x.name, { name: x.name, kind: x.kind })
+    for (const a of rows ?? []) if (a.source && !m.has(a.source)) m.set(a.source, { name: a.source, kind: a.source_kind })
+    if (source && !m.has(source)) m.set(source, { name: source, kind: source === 'Other' ? 'other' : 'board' })
+    return [...m.values()]
+  }, [sourceStats.data, rows, source])
+
+  const changeStage = (a: Application, next: Application['stage']) =>
+    setStage.mutate({ id: a.id, stage: next }, { onError: (e) => toast(t('apps.stageFailed', { message: e.message }), 'err') })
 
   return (
     <>
@@ -88,6 +105,10 @@ export function ApplicationsPage() {
             <option value="">{t('apps.anyStage')}</option>
             {STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}
           </select>
+          <select className="select" aria-label={t('th.source')} value={source} onChange={(e) => set({ source: e.target.value })}>
+            <option value="">{t('apps.anySource')}</option>
+            {sources.map((x) => <option key={x.name} value={x.name}>{sourceText({ name: x.name, kind: x.kind })}</option>)}
+          </select>
         </div>
 
         {list.error && !list.data ? (
@@ -98,7 +119,7 @@ export function ApplicationsPage() {
           <EmptyState
             icon={BriefcaseBusiness}
             title={filtered ? t('apps.noneFound') : t('apps.emptyTitle')}
-            action={manage && !filtered && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={15} /> {t('apps.add')}</Button>}
+            action={!filtered && <LinkButton variant="primary" to="/jobs/profiles"><Puzzle size={15} /> {t('apps.setupExtension')}</LinkButton>}
           >
             {filtered ? t('apps.tryFilter') : t('apps.emptyBody')}
           </EmptyState>
@@ -119,8 +140,7 @@ export function ApplicationsPage() {
                 <tbody>
                   {rows.map((a) => {
                     const what = appWhat(a) || t('apps.untitled')
-                    const mailHref = a.connection_id && a.message_id ? `/calls/mail?box=${encodeURIComponent(a.connection_id)}&msg=${encodeURIComponent(a.message_id)}` : null
-                    const fromMail = !!mailHref
+                    const href = /^https?:\/\//i.test(a.url) ? a.url : ''
                     return (
                       <tr
                         key={a.id}
@@ -129,32 +149,32 @@ export function ApplicationsPage() {
                         onClick={() => manage && setEditing(a)}
                         onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && manage && setEditing(a)}
                       >
-                        <td><StagePill stage={a.stage} /></td>
+                        <td onClick={manage ? (e) => e.stopPropagation() : undefined}>
+                          {manage ? <StageSelect stage={a.stage} label={t('apps.stageAria', { what })} onChange={(s) => s !== a.stage && changeStage(a, s)} /> : <StagePill stage={a.stage} />}
+                        </td>
                         <td className="max-w-[360px]">
-                          <div className="truncate font-medium">{a.company || <span className="muted">—</span>}</div>
-                          <div className="sub truncate">{a.title || t('apps.untitled')}</div>
-                          {fromMail && a.subject && (
-                            <div className="sub jobs-mailline truncate" title={`${a.subject} — ${a.from}`}>
+                          {href ? (
+                            <a className="jobs-joblink" href={href} target="_blank" rel="noopener noreferrer" title={t('apps.openJob')} onClick={(e) => e.stopPropagation()}>
+                              <span className="truncate font-medium">{a.company || a.title || t('apps.untitled')}</span>
+                              <ExternalLink size={12} aria-hidden="true" />
+                            </a>
+                          ) : (
+                            <div className="truncate font-medium">{a.company || <span className="muted">—</span>}</div>
+                          )}
+                          {(!href || a.company) && <div className="sub truncate">{a.title || t('apps.untitled')}</div>}
+                          {a.subject && (
+                            <div className="sub jobs-mailline truncate" title={`${a.subject}${a.from ? ` — ${a.from}` : ''}`}>
                               <Mail size={12} /> {a.subject}{a.from && <> · {t('apps.fromMail', { from: senderName(a.from) })}</>}
                             </div>
                           )}
                         </td>
-                        <td>{a.source || <span className="muted">—</span>}</td>
+                        <td className="max-w-[220px]">
+                          <SourceBadge source={a.source} kind={a.source_kind} tld={a.tld} />
+                          {a.domain && <div className="sub truncate" title={a.domain}>{a.domain}</div>}
+                        </td>
                         <td className="max-w-[180px]"><ProfileName name={a.profile_name} color={a.color} /></td>
                         <td className="whitespace-nowrap"><time dateTime={a.occurred_at} title={fmtDateTime(a.occurred_at)}>{fmtDate(a.occurred_at)}</time></td>
                         <td className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          {mailHref && canMail && (
-                            <LinkButton
-                              size="sm"
-                              variant="ghost"
-                              icon
-                              to={mailHref}
-                              title={t('apps.openMail')}
-                              aria-label={t('apps.openMail')}
-                            >
-                              <ExternalLink size={15} />
-                            </LinkButton>
-                          )}
                           {manage && (
                             <>
                               <Button size="sm" variant="ghost" icon title={t('common.edit')} aria-label={t('apps.editAria', { what })} onClick={() => setEditing(a)}><Pencil size={15} /></Button>

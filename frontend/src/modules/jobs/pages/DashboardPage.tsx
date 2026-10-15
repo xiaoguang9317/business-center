@@ -1,29 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, BriefcaseBusiness, CalendarCheck, CalendarDays, MessageSquareX, PartyPopper, RefreshCw, Send, UserPlus, Users, type LucideIcon } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { AlertTriangle, BriefcaseBusiness, CalendarCheck, CalendarDays, MessageSquareReply, MessageSquareX, PartyPopper, Plus, Puzzle, Send, UserPlus, Users, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCan } from '@/core/auth/useAuth'
 import { PageHeader } from '@/core/layout/PageHeader'
-import { fmtDateTime, nf, relTime } from '@/core/lib/format'
-import { Button, LinkButton, Spinner } from '@/ui/Button'
+import { nf } from '@/core/lib/format'
+import { Button, LinkButton } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
-import { profilesQuery, statsQuery, useSync } from '@/modules/jobs/api'
+import { profilesQuery, statsQuery } from '@/modules/jobs/api'
 import { ApplicationsChart } from '@/modules/jobs/components/ApplicationsChart'
 import { ProfileName } from '@/modules/jobs/components/bits'
 import { RecentApplications } from '@/modules/jobs/components/RecentApplications'
 import { ShareDonut } from '@/modules/jobs/components/ShareDonut'
+import { SourceBars } from '@/modules/jobs/components/SourceBars'
+import { StageFunnel } from '@/modules/jobs/components/StageFunnel'
 import { useT } from '@/modules/jobs/i18n'
-import { responseRate } from '@/modules/jobs/lib/stages'
-import { useRunSync } from '@/modules/jobs/lib/sync'
+import { STAGES, interviews, responseRate, stageLabel } from '@/modules/jobs/lib/stages'
 import { P } from '@/modules/jobs/permissions'
 import type { Stats } from '@/modules/jobs/types'
 
 const RANGES = ['7', '30', '90'] as const
 type Range = (typeof RANGES)[number]
-
-// the background "stale only" sync runs at most once a minute, however often the page opens
-let lastAutoSync = 0
 
 export function DashboardPage() {
   const t = useT()
@@ -33,16 +31,7 @@ export function DashboardPage() {
   const days = Number(range)
   const stats = useQuery(statsQuery(days))
   const profiles = useQuery(profilesQuery)
-  const auto = useSync()
-  const manual = useRunSync()
   const s = stats.data
-
-  const { mutate: autoSync } = auto
-  useEffect(() => {
-    if (Date.now() - lastAutoSync < 60_000) return
-    lastAutoSync = Date.now()
-    autoSync({ stale_only: true })
-  }, [autoSync])
 
   const setRange = (v: Range) =>
     setParams((p) => {
@@ -56,36 +45,8 @@ export function DashboardPage() {
     <PageHeader
       title={t('dash.title')}
       subtitle={t('dash.subtitle')}
-      actions={can(P.Manage) && (
-        <Button variant="primary" onClick={() => manual.run()} loading={manual.pending} loadingText={t('sync.running')} title={t('sync.firstHint')}>
-          <RefreshCw size={15} /> {t('sync.now')}
-        </Button>
-      )}
+      actions={can(P.Manage) && <LinkButton to="/jobs/applications?new=1"><Plus size={15} /> {t('apps.add')}</LinkButton>}
     />
-  )
-
-  const bar = (
-    <div className="jobs-bar">
-      <Segmented label={t('dash.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: t('dash.days', { n: r }) }))} />
-      <span className="jobs-sync-state" aria-live="polite">
-        {auto.isPending || manual.pending ? (
-          <><Spinner /> {manual.pending ? t('sync.running') : t('sync.checking')}</>
-        ) : s ? (
-          <>
-            <CalendarCheck size={14} />
-            {s.last_synced_at ? <span title={fmtDateTime(s.last_synced_at)}>{t('sync.last', { time: relTime(s.last_synced_at) })}</span> : t('sync.never')}
-            {s.mailboxes > 0 && <span className="muted">· {t('sync.mailboxes', { count: s.mailboxes })}</span>}
-          </>
-        ) : null}
-      </span>
-      {s && s.failing_mailboxes > 0 && (
-        <span className="jobs-warn" role="status">
-          <AlertTriangle size={14} />
-          <span>{t.rich('sync.failing', { b: (c) => <b>{c}</b> }, { count: s.failing_mailboxes })}</span>
-          <Link to="/jobs/profiles">{t('sync.checkProfiles')}</Link>
-        </span>
-      )}
-    </div>
   )
 
   if (stats.error && !s) {
@@ -115,18 +76,33 @@ export function DashboardPage() {
   }
 
   const dim = stats.isPlaceholderData
+  const profilesLink = (c: ReactNode) => <Link to="/jobs/profiles">{c}</Link>
   return (
     <>
       {header}
-      {bar}
+      <div className="jobs-bar">
+        <Segmented label={t('dash.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: t('dash.days', { n: r }) }))} />
+      </div>
       {!s ? (
         <div className="jobs-kpis">
-          {Array.from({ length: 6 }, (_, i) => (
+          {Array.from({ length: 7 }, (_, i) => (
             <div key={i} className="card stat"><Skeleton className="w-1/2" /><Skeleton className="mt-4 h-7! w-1/3" /></div>
           ))}
         </div>
       ) : (
         <Kpis s={s} days={days} />
+      )}
+
+      {s && s.totals.total === 0 && (
+        <Card className="mb-4">
+          <EmptyState
+            icon={Puzzle}
+            title={t('dash.noAppsTitle', { n: days })}
+            action={<LinkButton variant="primary" to="/jobs/profiles"><Puzzle size={15} /> {t('apps.setupExtension')}</LinkButton>}
+          >
+            {t.rich('dash.noAppsBody', { a: profilesLink })}
+          </EmptyState>
+        </Card>
       )}
 
       <div className="jobs-grid">
@@ -142,6 +118,17 @@ export function DashboardPage() {
         </Card>
       </div>
 
+      <div className="jobs-grid even">
+        <Card>
+          <CardHeader title={t('funnel.title')} subtitle={t('funnel.subtitle', { n: days })} />
+          {s ? <StageFunnel stages={s.totals.stages} total={s.totals.total} dim={dim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
+        </Card>
+        <Card>
+          <CardHeader title={t('sources.title')} subtitle={t('sources.subtitle', { n: days })} />
+          {s ? <SourceBars sources={s.sources ?? []} total={s.totals.total} dim={dim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
+        </Card>
+      </div>
+
       <div className="jobs-grid">
         <Card>
           <CardHeader title={t('byProfile.title')} subtitle={t('byProfile.subtitle', { n: days })} />
@@ -149,16 +136,12 @@ export function DashboardPage() {
             <div className="p-5"><Skeleton /><Skeleton className="mt-3" /></div>
           ) : (
             <div className={dim ? 'table-wrap is-dim' : 'table-wrap'}>
-              <table className="t">
+              <table className="t jobs-byprofile">
                 <thead>
                   <tr>
                     <th>{t('th.profile')}</th>
-                    <th>{t('th.role')}</th>
-                    <th>{t('th.location')}</th>
-                    <th className="num">{t('stage.applied')}</th>
-                    <th className="num">{t('stage.interview')}</th>
-                    <th className="num">{t('stage.rejected')}</th>
-                    <th className="num">{t('stage.offer')}</th>
+                    <th className="num">{t('th.total')}</th>
+                    {STAGES.map((st) => <th key={st} className="num">{stageLabel(st)}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -166,13 +149,15 @@ export function DashboardPage() {
                     const p = profiles.data?.find((pr) => pr.id === x.profile_id)
                     return (
                       <tr key={x.profile_id} className="cursor-default!">
-                        <td><Link to={`/jobs/applications?profile=${x.profile_id}`} className="jobs-plain"><ProfileName name={x.full_name} color={x.color} /></Link></td>
-                        <td className="max-w-[180px] truncate">{p?.role || <span className="muted">—</span>}</td>
-                        <td className="max-w-[160px] truncate">{p?.location || <span className="muted">—</span>}</td>
-                        <td className="num font-semibold">{nf.format(x.totals.applied)}</td>
-                        <td className="num">{nf.format(x.totals.interview)}</td>
-                        <td className="num">{nf.format(x.totals.rejected)}</td>
-                        <td className="num">{nf.format(x.totals.offer)}</td>
+                        <td className="max-w-[220px]">
+                          <Link to={`/jobs/applications?profile=${x.profile_id}`} className="jobs-plain"><ProfileName name={x.full_name} color={x.color} /></Link>
+                          {p?.role && <div className="sub truncate">{p.role}</div>}
+                        </td>
+                        <td className="num font-semibold">{nf.format(x.total)}</td>
+                        {STAGES.map((st) => {
+                          const v = x.stages?.[st] ?? 0
+                          return <td key={st} className={v ? 'num' : 'num muted'}>{nf.format(v)}</td>
+                        })}
                       </tr>
                     )
                   })}
@@ -193,31 +178,30 @@ export function DashboardPage() {
 function Kpis({ s, days }: { s: Stats; days: number }) {
   const t = useT()
   const tot = s.totals
-  const rate = responseRate(tot)
-  const share = (v: number) => (tot.applied > 0 ? t('kpi.ofApplied', { rate: Math.round((v / tot.applied) * 100) }) : t('kpi.inPeriod'))
+  const st = tot.stages
+  const rate = responseRate(st, tot.total)
+  const share = (v: number) => (tot.total > 0 ? t('kpi.ofTotal', { rate: Math.round((v / tot.total) * 100) }) : t('kpi.inPeriod'))
   return (
     <div className="jobs-kpis">
-      <Stat icon={Send} label={t('kpi.applied')} value={tot.applied}>
-        {t('kpi.appliedHint', { n: days })}
-        {rate !== null && <> · {t.rich('kpi.response', { b: (c) => <b>{c}</b> }, { rate })}</>}
-      </Stat>
-      <Stat icon={BriefcaseBusiness} label={t('kpi.today')} value={tot.today}>{t('kpi.todayHint')}</Stat>
-      <Stat icon={CalendarDays} label={t('kpi.week')} value={tot.week}>{t('kpi.weekHint')}</Stat>
-      <Stat icon={CalendarCheck} label={t('kpi.interviews')} value={tot.interview}>{share(tot.interview)}</Stat>
-      <Stat icon={MessageSquareX} label={t('kpi.rejections')} value={tot.rejected}>{share(tot.rejected)}</Stat>
-      <Stat icon={PartyPopper} label={t('kpi.offers')} value={tot.offer}>{share(tot.offer)}</Stat>
+      <Stat icon={Send} label={t('kpi.total')} value={nf.format(tot.total)}>{t('kpi.totalHint', { n: days })}</Stat>
+      <Stat icon={BriefcaseBusiness} label={t('kpi.today')} value={nf.format(tot.today)}>{t('kpi.todayHint')}</Stat>
+      <Stat icon={CalendarDays} label={t('kpi.week')} value={nf.format(tot.week)}>{t('kpi.weekHint')}</Stat>
+      <Stat icon={CalendarCheck} label={t('kpi.interviews')} value={nf.format(interviews(st))}>{share(interviews(st))}</Stat>
+      <Stat icon={PartyPopper} label={t('kpi.offers')} value={nf.format(st.offer ?? 0)}>{share(st.offer ?? 0)}</Stat>
+      <Stat icon={MessageSquareX} label={t('kpi.rejections')} value={nf.format(st.rejected ?? 0)}>{share(st.rejected ?? 0)}</Stat>
+      <Stat icon={MessageSquareReply} label={t('kpi.response')} value={rate === null ? '—' : `${rate}%`}>{t('kpi.responseHint')}</Stat>
     </div>
   )
 }
 
-function Stat({ icon: Icon, label, value, children }: { icon: LucideIcon; label: string; value: number; children: ReactNode }) {
+function Stat({ icon: Icon, label, value, children }: { icon: LucideIcon; label: string; value: string; children: ReactNode }) {
   return (
     <div className="card stat">
       <div className="k">
         <span className="ico"><Icon /></span>
         {label}
       </div>
-      <div className="v">{nf.format(value)}</div>
+      <div className="v">{value}</div>
       <div className="s">{children}</div>
     </div>
   )

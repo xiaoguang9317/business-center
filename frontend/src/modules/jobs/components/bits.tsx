@@ -1,11 +1,42 @@
+import { Building2, ChevronDown, Globe, Mail, Megaphone, PenLine, type LucideIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { cn } from '@/core/lib/cn'
 import { personColor } from '@/core/lib/palette'
-import { stageLabel } from '@/modules/jobs/lib/stages'
-import type { Stage } from '@/modules/jobs/types'
+import { useT } from '@/modules/jobs/i18n'
+import { STAGES, stageLabel } from '@/modules/jobs/lib/stages'
+import type { SourceKind, Stage } from '@/modules/jobs/types'
 
 export function StagePill({ stage }: { stage: Stage }) {
   return <span className={cn('pill', `stage-${stage}`)}>{stageLabel(stage)}</span>
+}
+
+/** The stage as a compact pill-styled select: picking a value saves it right away. */
+export function StageSelect({ stage, label, onChange, disabled }: { stage: Stage; label: string; onChange: (s: Stage) => void; disabled?: boolean }) {
+  return (
+    <span className={cn('jstage pill', `stage-${stage}`)}>
+      <select aria-label={label} value={stage} disabled={disabled} onChange={(e) => onChange(e.target.value as Stage)} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        {STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}
+      </select>
+      <ChevronDown aria-hidden="true" />
+    </span>
+  )
+}
+
+const KIND_ICON: Record<SourceKind, LucideIcon> = { board: Megaphone, ats: Building2, other: Globe, manual: PenLine, mail: Mail }
+
+/** "LinkedIn", "Greenhouse", "Other .io", "Manual" — styled by kind, with an icon so it never relies on color. */
+export function SourceBadge({ source, kind, tld }: { source: string; kind: SourceKind; tld?: string }) {
+  const t = useT()
+  const Icon = KIND_ICON[kind] ?? Globe
+  const name = kind === 'other' ? t('source.other') : kind === 'manual' && (!source || source === 'Manual') ? t('source.manual') : source
+  if (!name) return <span className="muted">—</span>
+  return (
+    <span className={cn('jsrc', `k-${kind}`)} title={t(`kind.${kind}`)}>
+      <Icon aria-hidden="true" />
+      <span className="nm">{name}</span>
+      {kind === 'other' && tld && <span className="tld">{tld}</span>}
+    </span>
+  )
 }
 
 /** Colored dot + profile name; the name always accompanies the color. */

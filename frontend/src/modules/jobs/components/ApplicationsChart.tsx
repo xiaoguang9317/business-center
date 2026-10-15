@@ -1,5 +1,6 @@
 import { LineChart } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { Link } from 'react-router'
 import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
 import { nf } from '@/core/lib/format'
@@ -38,7 +39,7 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
 
   const n = dates.length
   const visible = useMemo(() => series.filter((s) => !hidden.has(s.profile_id)), [series, hidden])
-  const total = series.reduce((a, s) => a + s.totals.applied, 0)
+  const total = series.reduce((a, s) => a + s.total, 0)
   const empty = !series.length || total === 0
 
   // the plot mounts only once there is data
@@ -51,7 +52,7 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
   }, [empty])
 
   if (empty) {
-    return <EmptyState icon={LineChart} title={t('chart.empty')} className="py-12!">{t('chart.emptyBody')}</EmptyState>
+    return <EmptyState icon={LineChart} title={t('chart.empty')} className="py-12!">{t.rich('chart.emptyBody', { a: (c) => <Link to="/jobs/profiles">{c}</Link> })}</EmptyState>
   }
 
   const iw = width - PAD.l - PAD.r
@@ -114,7 +115,7 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
           >
             <span className="key" aria-hidden="true" />
             <span className="nm">{s.full_name}</span>
-            <b>{nf.format(s.totals.applied)}</b>
+            <b>{nf.format(s.total)}</b>
           </button>
         ))}
       </div>

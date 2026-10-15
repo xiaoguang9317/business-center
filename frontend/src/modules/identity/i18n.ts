@@ -634,7 +634,7 @@ const PERMS_ZH: Record<string, [label: string, description: string]> = {
   'calls.mail': ['读取已连接的邮箱', '读取共享了邮箱的成员的 Gmail、Outlook 或 IMAP 邮件（只读）。'],
   'calls.settings': ['管理集成', '设置 Google 和 Microsoft 登录（OAuth 客户端 ID 和客户端密钥）。'],
   'jobs.view': ['查看投递', '查看求职档案、投递记录和投递监控面板。'],
-  'jobs.manage': ['管理档案与投递', '创建和编辑求职档案、关联其邮箱，以及添加或更正投递记录。'],
+  'jobs.manage': ['管理档案与投递', '创建和编辑求职档案、关联其邮箱、创建浏览器扩展密钥，以及添加或更新投递记录。'],
 }
 
 const GROUPS_ZH: Record<string, string> = {

@@ -45,6 +45,6 @@ export const jobsModule: AppModule = {
   commands: [
     { id: 'jobs-dashboard', label: () => t('dash.title'), icon: BriefcaseBusiness, to: '/jobs', keywords: 'job jobs apply application applications monitoring dashboard resume cv 求职 投递 监控 简历 统计', perms: [P.View] },
     { id: 'jobs-application-new', label: () => t('cmd.addApplication'), icon: Plus, to: '/jobs/applications?new=1', keywords: 'new add job application apply company 新建 添加 求职 投递 记录 公司 职位', perms: [P.Manage] },
-    { id: 'jobs-profile-new', label: () => t('cmd.newProfile'), icon: UserPlus, to: '/jobs/profiles?new=1', keywords: 'new create candidate profile resume mailbox 新建 创建 求职 档案 候选人 简历 邮箱', perms: [P.Manage] },
+    { id: 'jobs-profile-new', label: () => t('cmd.newProfile'), icon: UserPlus, to: '/jobs/profiles?new=1', keywords: 'new create candidate profile resume mailbox extension key 新建 创建 求职 档案 候选人 简历 邮箱 扩展 密钥', perms: [P.Manage] },
   ],
 }

@@ -1,10 +1,54 @@
-/* Job Applications: dashboard bar, KPI strip, line + donut charts, profile cards. */
+/* Job Applications: stage + source badges, KPI strip, charts, profile cards, extension setup. */
+
+/* Stage ramp: one hue, darker the further the stage (ordinal, validated light + dark);
+   rejected uses the "bad" status color. Text never wears these: they mark dots, tints and bars. */
+:root {
+  --st-applied: #86b6ef;
+  --st-interview: #5598e7;
+  --st-tech: #2a78d6;
+  --st-final: #1c5cab;
+  --st-offer: #104281;
+  --st-rejected: var(--bad);
+}
+:root[data-theme="dark"] {
+  --st-applied: #184f95;
+  --st-interview: #256abf;
+  --st-tech: #3987e5;
+  --st-final: #6da7ec;
+  --st-offer: #9ec5f4;
+}
+
 @layer components {
-  /* ---------- stages ---------- */
-  .pill.stage-applied { color: var(--text-2); background: var(--surface-2); }
-  .pill.stage-interview { color: var(--accent); background: var(--accent-soft); }
-  .pill.stage-rejected { color: var(--bad); background: var(--bad-soft); }
-  .pill.stage-offer { color: var(--good); background: var(--good-soft); }
+  /* ---------- stages: tint grows along the pipeline, a ramp dot, text in text ink ---------- */
+  .pill[class*="stage-"] { --st: var(--st-applied); color: var(--text); background: color-mix(in oklab, var(--st) 14%, var(--surface)); }
+  .pill[class*="stage-"]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--st); }
+  .pill.stage-applied { --st: var(--st-applied); background: var(--surface-2); color: var(--text-2); }
+  .pill.stage-interview { --st: var(--st-interview); }
+  .pill.stage-tech { --st: var(--st-tech); background: color-mix(in oklab, var(--st) 20%, var(--surface)); }
+  .pill.stage-final { --st: var(--st-final); background: color-mix(in oklab, var(--st) 24%, var(--surface)); }
+  .pill.stage-offer { --st: var(--st-offer); background: color-mix(in oklab, var(--st) 28%, var(--surface)); font-weight: 650; }
+  .pill.stage-rejected { --st: var(--st-rejected); color: var(--bad); background: var(--bad-soft); }
+
+  /* inline stage select, shaped like the pill */
+  .jstage { position: relative; padding: 0; gap: 0; cursor: pointer; }
+  .jstage::before { position: absolute; left: 9px; top: 50%; translate: 0 -50%; pointer-events: none; }
+  .jstage select { appearance: none; -webkit-appearance: none; height: 26px; padding: 0 26px 0 23px; border: 1px solid transparent; border-radius: 99px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .jstage select:hover { border-color: color-mix(in oklab, var(--st) 50%, transparent); }
+  .jstage select:focus-visible { outline: none; box-shadow: var(--focus); }
+  .jstage select option { color: var(--text); background: var(--surface); font-weight: 500; }
+  .jstage svg { position: absolute; right: 8px; top: 50%; translate: 0 -50%; width: 13px; height: 13px; pointer-events: none; opacity: .7; }
+
+  /* ---------- sources ---------- */
+  .jsrc { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 550; color: var(--text); border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+  .jsrc svg { width: 12px; height: 12px; flex: none; color: var(--muted); }
+  .jsrc .nm { overflow: hidden; text-overflow: ellipsis; }
+  .jsrc.k-board { background: var(--accent-soft); border-color: transparent; }
+  .jsrc.k-board svg { color: var(--accent); }
+  .jsrc.k-ats { background: var(--surface-2); border-color: var(--border-strong); }
+  .jsrc.k-ats svg { color: var(--text-2); }
+  .jsrc.k-other { border-style: dashed; border-color: var(--border-strong); }
+  .jsrc.k-manual, .jsrc.k-mail { color: var(--text-2); font-weight: 500; border-color: transparent; background: transparent; padding: 0; }
+  .jsrc .tld { margin-left: 1px; padding: 0 5px; border-radius: 4px; font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--text-2); background: var(--surface-3); }
 
   .jobs-person { display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: 100%; }
   .jobs-plain { color: inherit; text-decoration: none; }
@@ -14,21 +58,51 @@
   .jobs-mailline { display: flex; align-items: center; gap: 5px; }
   .jobs-mailline svg { flex: none; }
   .jobs-apps td { vertical-align: middle; }
+  .jobs-apps td .sub { margin-top: 3px; }
+  .jobs-joblink { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; color: var(--text); text-decoration: none; }
+  .jobs-joblink svg { flex: none; color: var(--muted); }
+  .jobs-joblink:hover { color: var(--accent); }
+  .jobs-joblink:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .jobs-joblink:hover svg { color: var(--accent); }
+  .jobs-byprofile td .sub { margin-top: 2px; }
 
   /* ---------- dashboard bar (filters scope everything below) ---------- */
   .jobs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
-  .jobs-sync-state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
-  .jobs-sync-state svg { color: var(--muted); flex: none; }
-  .jobs-warn { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 99px; font-size: 13px; color: var(--warn); background: var(--warn-soft); }
-  .jobs-warn b { font-weight: 650; }
-  .jobs-warn a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
   /* ---------- KPI strip ---------- */
-  .jobs-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .jobs-kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
   .jobs-kpis .stat { padding: 16px 18px; }
   .jobs-kpis .stat .v { font-variant-numeric: normal; font-size: 28px; }
 
   .jobs-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+  .jobs-grid.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+  /* ---------- horizontal bar lists (pipeline, sources): 4px rounded data end, square at the baseline ---------- */
+  .jbars { padding: 14px 20px 18px; }
+  .jbars ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .jbars li, .jbars .row, .jfunnel-rej { display: grid; grid-template-columns: minmax(96px, 9.5rem) minmax(0, 1fr) 88px; align-items: center; gap: 12px; min-height: 32px; font-size: 13px; }
+  .jbars li:has(> .row) { display: block; }
+  .jbars .row { padding: 0 6px; margin: 0 -6px; border-radius: 8px; color: inherit; text-decoration: none; transition: background .15s; }
+  .jbars .row:hover { background: var(--surface-2); }
+  .jbars .row:focus-visible { outline: none; box-shadow: var(--focus); }
+  .jbars .lbl { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .jbars .track { position: relative; height: 18px; }
+  .jbars .bar { position: absolute; left: 0; top: 0; bottom: 0; width: max(var(--w), 2px); border-radius: 0 4px 4px 0; background: var(--person-0); transition: width .3s; }
+  .jbars .val { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; font-variant-numeric: tabular-nums; }
+  .jbars .val b { font-weight: 650; color: var(--text); }
+  .jbars .pct { min-width: 34px; text-align: right; font-size: 12px; color: var(--muted); }
+  .jbars-more { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  .jfunnel .bar.f-applied { background: var(--st-applied); }
+  .jfunnel .bar.f-interview { background: var(--st-interview); }
+  .jfunnel .bar.f-tech { background: var(--st-tech); }
+  .jfunnel .bar.f-final { background: var(--st-final); }
+  .jfunnel .bar.f-offer { background: var(--st-offer); }
+  .jfunnel .bar.f-rejected { background: var(--st-rejected); }
+  .jfunnel-rej { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-strong); }
+  .jfunnel-rej .lbl { color: var(--bad); }
+  .jsources .kind { flex: none; padding: 0 5px; border-radius: 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: var(--text-2); background: var(--surface-2); }
+  .jsources .k-board .kind { color: var(--accent); background: var(--accent-soft); }
+  .jsources .k-other .kind { background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); }
 
   /* ---------- line chart ---------- */
   .jlegend { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 10px; }
@@ -77,7 +151,9 @@
   .jrecent li + li { border-top: 1px solid var(--border); }
   .jrecent .what { flex: 1; min-width: 0; }
   .jrecent .what b { display: block; font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .jrecent .what span { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jrecent .what .sub { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 2px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .jrecent .what .sub > .truncate { min-width: 0; flex: 0 1 auto; }
+  .jrecent .what .jsrc { height: 19px; font-size: 11.5px; flex: 0 1 auto; min-width: 0; }
   .jrecent time { color: var(--muted); font-size: 12px; white-space: nowrap; min-width: 56px; text-align: right; }
 
   /* ---------- profiles ---------- */
@@ -88,18 +164,40 @@
   .jprof h3 { font-size: 15px; }
   .jprof .meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; color: var(--muted); min-width: 0; }
   .jprof .boxes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .jprof .boxes li { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: 2px 9px; padding: 8px 10px; border-radius: 9px; background: var(--surface-2); font-size: 13px; }
+  .jprof .boxes li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; font-size: 12.5px; color: var(--text-2); }
   .jprof .boxes .email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .jprof .boxes .st { grid-column: 2; display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; color: var(--muted); }
+  .jprof .boxes .st { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11.5px; color: var(--muted); }
   .jprof .boxes .st svg { flex: none; }
   .jprof .boxes .st.err { color: var(--bad); }
   .jprof .boxes .st.off { color: var(--warn); }
-  .jprof .nobox { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 9px; border: 1px dashed var(--border-strong); font-size: 12.5px; color: var(--muted); }
   .jprof .counts-k { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 11.5px; color: var(--muted); }
-  .jprof .counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .jprof .counts div { padding: 7px 4px; border-radius: 9px; border: 1px solid var(--border); text-align: center; }
-  .jprof .counts b { display: block; font-size: 17px; font-weight: 650; }
-  .jprof .counts span { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jprof .counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .jprof .counts div { position: relative; padding: 8px 2px 6px; border-radius: 8px; border: 1px solid var(--border); text-align: center; overflow: hidden; }
+  .jprof .counts div::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--st, var(--st-applied)); }
+  .jprof .counts .c-interview { --st: var(--st-interview); }
+  .jprof .counts .c-tech { --st: var(--st-tech); }
+  .jprof .counts .c-final { --st: var(--st-final); }
+  .jprof .counts .c-offer { --st: var(--st-offer); }
+  .jprof .counts .c-rejected { --st: var(--st-rejected); }
+  .jprof .counts b { display: block; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .jprof .counts span { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* extension key */
+  .jext { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+  .jext-head { display: flex; align-items: center; gap: 10px; flex: 1 1 180px; min-width: 0; }
+  .jext-ico { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; color: var(--accent); background: var(--surface); border: 1px solid var(--border); }
+  .jext-title { font-size: 12.5px; font-weight: 600; }
+  .jext-status .st { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .jext-status .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .jext-status .on { color: var(--text-2); }
+  .jext-status .on .dot { background: var(--good); }
+  .jext-status .wait .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--warn); }
+  .jext-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+  .jext-once { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-radius: 10px; font-size: 13px; color: var(--warn); background: var(--warn-soft); }
+  .jext-once svg { flex: none; margin-top: 2px; }
+  .jext-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--text-2); line-height: 1.55; }
+  .jext-steps b { color: var(--text); font-weight: 600; }
+  .jext-steps code { font-family: var(--mono); font-size: 12px; padding: 1px 5px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); word-break: break-all; }
   .jprof .notes { margin: 0; font-size: 12.5px; color: var(--text-2); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .jprof .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 12px; margin-top: auto; border-top: 1px solid var(--border); }
 
@@ -109,11 +207,12 @@
   .jbox-title svg { flex: none; }
 
   /* ---------- responsive ---------- */
-  @media (max-width: 1280px) {
-    .jobs-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 1440px) {
+    .jobs-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (max-width: 960px) {
-    .jobs-grid { grid-template-columns: 1fr; }
+    .jobs-grid, .jobs-grid.even { grid-template-columns: 1fr; }
+    .jobs-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 560px) {
     .jobs-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -123,5 +222,8 @@
     .lchart { padding: 0 4px; }
     .jrecent li { padding: 10px 14px; }
     .jrecent .pill { display: none; }
+    .jbars { padding: 12px 14px 16px; }
+    .jbars li, .jbars .row, .jfunnel-rej { grid-template-columns: minmax(84px, 7.5rem) minmax(0, 1fr) 74px; gap: 8px; }
+    .jprof .counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 }

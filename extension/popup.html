@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { width: 340px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    header { display: flex; align-items: center; justify-content: space-between; }
+    .profile { display: flex; flex-direction: column; }
+    .empty { text-align: center; padding: 14px 0; }
+    footer { display: flex; justify-content: space-between; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icons/icon32.png" alt=""><div><b>天下</b> <span data-i18n="extShort"></span></div></div>
+    <a href="#" id="settings" class="small" data-i18n="popSettings"></a>
+  </header>
+
+  <div id="conn" class="status"><span class="dot"></span><span id="connText" data-i18n="popChecking"></span></div>
+
+  <button class="primary" id="capture" data-i18n="popCapture"></button>
+  <div id="captureMsg" class="small muted" hidden></div>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between; margin-bottom: 4px">
+      <b data-i18n="popRecent"></b>
+      <span id="queue" class="pill queued" hidden></span>
+    </div>
+    <ul class="list" id="history"></ul>
+    <div class="empty muted small" id="empty" data-i18n="popEmpty"></div>
+  </div>
+
+  <footer>
+    <a href="#" id="dashboard" data-i18n="popDashboard"></a>
+    <span class="muted" data-i18n="popWatching"></span>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

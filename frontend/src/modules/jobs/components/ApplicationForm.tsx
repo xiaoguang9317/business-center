@@ -3,14 +3,14 @@ import { Mail } from 'lucide-react'
 import { useState } from 'react'
 import { toISODate } from '@/core/lib/format'
 import { useToast } from '@/core/toast/useToast'
-import { Field, Segmented } from '@/ui/inputs'
+import { Field } from '@/ui/inputs'
 import { Modal } from '@/ui/Overlay'
 import { profilesQuery, useSaveApplication } from '@/modules/jobs/api'
 import { useT } from '@/modules/jobs/i18n'
 import { STAGES, stageLabel } from '@/modules/jobs/lib/stages'
 import type { Application, Stage } from '@/modules/jobs/types'
 
-const SOURCES = ['LinkedIn', 'Indeed', 'Greenhouse', 'Lever', 'Workday', 'Glassdoor', 'BOSS直聘', '智联招聘', '前程无忧', '猎聘', 'Email', 'Manual']
+const SOURCES = ['LinkedIn', 'Indeed', 'Glassdoor', 'BOSS直聘', '智联招聘', '前程无忧', '猎聘', 'Greenhouse', 'Lever', 'Workday', 'Ashby', 'Manual']
 
 /** Add or edit an application (jobs.manage). */
 export function ApplicationForm({ application: a, defaultProfile, onClose }: { application?: Application; defaultProfile?: string; onClose: () => void }) {
@@ -36,7 +36,7 @@ export function ApplicationForm({ application: a, defaultProfile, onClose }: { a
   return (
     <Modal
       title={a ? t('app.editTitle') : t('app.newTitle')}
-      description={a?.message_id && a.subject ? <span className="inline-flex items-center gap-1.5"><Mail size={13} /> {t('app.mail', { subject: a.subject, from: a.from })}</span> : undefined}
+      description={a?.subject ? <span className="inline-flex items-center gap-1.5"><Mail size={13} /> {t('app.mail', { subject: a.subject, from: a.from })}</span> : undefined}
       confirmLabel={a ? t('common.save') : t('common.add')}
       onClose={onClose}
       onConfirm={async () => {
@@ -49,15 +49,19 @@ export function ApplicationForm({ application: a, defaultProfile, onClose }: { a
       }}
     >
       {profiles.data && !list.length && <p className="m-0 text-[13px] text-warn">{t('app.noProfiles')}</p>}
-      <Field label={t('app.profile')} htmlFor="ja-profile">
-        <select id="ja-profile" className="select" value={chosen} onChange={(e) => setProfile(e.target.value)}>
-          <option value="" disabled>{t('app.choose')}</option>
-          {list.map((p) => <option key={p.id} value={p.id}>{p.full_name}{p.role ? ` · ${p.role}` : ''}</option>)}
-        </select>
-      </Field>
-      <Field label={t('app.stage')}>
-        <Segmented label={t('app.stage')} value={stage} onChange={setStage} options={STAGES.map((s) => ({ value: s, label: stageLabel(s) }))} />
-      </Field>
+      <div className="row-2">
+        <Field label={t('app.profile')} htmlFor="ja-profile">
+          <select id="ja-profile" className="select" value={chosen} onChange={(e) => setProfile(e.target.value)}>
+            <option value="" disabled>{t('app.choose')}</option>
+            {list.map((p) => <option key={p.id} value={p.id}>{p.full_name}{p.role ? ` · ${p.role}` : ''}</option>)}
+          </select>
+        </Field>
+        <Field label={t('app.stage')} htmlFor="ja-stage">
+          <select id="ja-stage" className="select" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>
+            {STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}
+          </select>
+        </Field>
+      </div>
       <div className="row-2">
         <Field label={t('app.company')} htmlFor="ja-company" error={missingWhat ? t('app.needOne') : null}>
           <input id="ja-company" className="input" maxLength={200} value={company} onChange={(e) => setCompany(e.target.value)} />
