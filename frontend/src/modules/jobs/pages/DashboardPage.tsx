@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, BriefcaseBusiness, CalendarCheck, CalendarDays, Filter, MessageSquareReply, MessageSquareX, PartyPopper, Plus, Puzzle, Send, UserPlus, Users, X, type LucideIcon } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { AlertTriangle, BriefcaseBusiness, CalendarCheck, CalendarDays, MessageSquareReply, MessageSquareX, PartyPopper, Plus, Puzzle, Send, UserPlus, Users, type LucideIcon } from 'lucide-react'
+import { type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCan } from '@/core/auth/useAuth'
 import { PageHeader } from '@/core/layout/PageHeader'
@@ -8,7 +8,7 @@ import { nf } from '@/core/lib/format'
 import { Button, LinkButton } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
-import { profilesQuery, statsQuery, type StatsFilter } from '@/modules/jobs/api'
+import { profilesQuery, statsQuery } from '@/modules/jobs/api'
 import { ApplicationsChart } from '@/modules/jobs/components/ApplicationsChart'
 import { HourlyCard } from '@/modules/jobs/components/HourlyChart'
 import { ProfileName, RegionBadge } from '@/modules/jobs/components/bits'
@@ -17,7 +17,6 @@ import { ShareDonut } from '@/modules/jobs/components/ShareDonut'
 import { SourceBars } from '@/modules/jobs/components/SourceBars'
 import { StageFunnel } from '@/modules/jobs/components/StageFunnel'
 import { useT } from '@/modules/jobs/i18n'
-import { REGIONS, isRegion, regionLabel } from '@/modules/jobs/lib/regions'
 import { STAGES, interviews, responseRate, stageLabel } from '@/modules/jobs/lib/stages'
 import { P } from '@/modules/jobs/permissions'
 import type { Stats } from '@/modules/jobs/types'
@@ -32,52 +31,19 @@ export function DashboardPage() {
   const range: Range = (RANGES as readonly string[]).includes(params.get('days') ?? '') ? (params.get('days') as Range) : '30'
   const days = Number(range)
   const profiles = useQuery(profilesQuery)
-  const qRegion = params.get('region') ?? ''
-  const region = isRegion(qRegion) ? qRegion : ''
-  const regionProfiles = (profiles.data ?? []).filter((p) => !region || p.location === region)
-  const qProfile = params.get('profile') ?? ''
-  // a profile outside the chosen region (or one that no longer exists) is dropped once profiles are known
-  const profile = qProfile && (!profiles.data || regionProfiles.some((p) => p.id === qProfile)) ? qProfile : ''
-  const filter: StatsFilter = { region, profile }
-  const filtered = !!(region || profile)
-  const stats = useQuery(statsQuery(days, filter))
+  const stats = useQuery(statsQuery(days, { region: '', profile: '' }))
   const s = stats.data
-
-  const setParam = (key: string, v: string) =>
+  // the pipeline card has its own profile filter (?pprofile=)
+  const qPipe = params.get('pprofile') ?? ''
+  const pipeSeries = s?.series.find((x) => x.profile_id === qPipe)
+  const pipeProfile = pipeSeries ? qPipe : ''
+  const setPipeProfile = (v: string) =>
     setParams((p) => {
       const n = new URLSearchParams(p)
-      if (v) n.set(key, v)
-      else n.delete(key)
+      if (v) n.set('pprofile', v)
+      else n.delete('pprofile')
       return n
     }, { replace: true })
-
-  // keep the URL honest when the profile was reset
-  useEffect(() => {
-    if (qProfile && !profile && profiles.data) setParam('profile', '')
-    if (qRegion && !region) setParam('region', '')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qProfile, profile, qRegion, region, profiles.data])
-
-  const setRegion = (v: string) =>
-    setParams((p) => {
-      const n = new URLSearchParams(p)
-      if (v) n.set('region', v)
-      else n.delete('region')
-      const keep = profiles.data?.find((x) => x.id === n.get('profile'))
-      if (keep && v && keep.location !== v) n.delete('profile')
-      return n
-    }, { replace: true })
-
-  const clearFilters = () =>
-    setParams((p) => {
-      const n = new URLSearchParams(p)
-      n.delete('region')
-      n.delete('profile')
-      return n
-    }, { replace: true })
-
-  const profileName = profiles.data?.find((p) => p.id === profile)?.full_name
-  const filterText = [region && regionLabel(region), profile && (profileName ?? '…')].filter(Boolean).join(' · ')
 
   const setRange = (v: Range) =>
     setParams((p) => {
@@ -104,7 +70,7 @@ export function DashboardPage() {
     )
   }
 
-  if (s && !s.series.length && !filtered) {
+  if (s && !s.series.length) {
     return (
       <>
         {header}
@@ -128,24 +94,6 @@ export function DashboardPage() {
       {header}
       <div className="jobs-bar">
         <Segmented label={t('dash.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: t('dash.days', { n: r }) }))} />
-        <div className="jobs-filters">
-          <select className="select" aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)}>
-            <option value="">{t('filter.allRegions')}</option>
-            {REGIONS.map((r) => <option key={r} value={r}>{regionLabel(r)}</option>)}
-          </select>
-          <select className="select" aria-label={t('filter.profile')} value={profile} onChange={(e) => setParam('profile', e.target.value)}>
-            <option value="">{t('filter.allProfiles')}</option>
-            {regionProfiles.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-            {profiles.data && !regionProfiles.length && <option value="" disabled>{t('filter.noneInRegion')}</option>}
-          </select>
-        </div>
-        {filtered && (
-          <span className="jobs-filtered" role="status">
-            <Filter size={13} aria-hidden="true" />
-            <span className="what">{t('filter.active', { what: filterText })}</span>
-            <button type="button" onClick={clearFilters} aria-label={t('filter.clear')} title={t('filter.clear')}><X size={14} /></button>
-          </span>
-        )}
       </div>
       {!s ? (
         <div className="jobs-kpis">
@@ -157,15 +105,7 @@ export function DashboardPage() {
         <Kpis s={s} days={days} />
       )}
 
-      {s && filtered && !s.series.length && (
-        <Card className="mb-4">
-          <EmptyState icon={Filter} title={t('filter.emptyTitle')} action={<Button onClick={clearFilters}><X size={15} /> {t('filter.clear')}</Button>}>
-            {t('filter.emptyBody')}
-          </EmptyState>
-        </Card>
-      )}
-
-      {s && s.totals.total === 0 && (!filtered || s.series.length > 0) && (
+      {s && s.totals.total === 0 && (
         <Card className="mb-4">
           <EmptyState
             icon={Puzzle}
@@ -190,12 +130,27 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <HourlyCard filter={filter} />
+      <HourlyCard />
 
       <div className="jobs-grid even">
         <Card>
-          <CardHeader title={t('funnel.title')} subtitle={t('funnel.subtitle', { n: days })} />
-          {s ? <StageFunnel stages={s.totals.stages} total={s.totals.total} dim={dim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
+          <CardHeader
+            title={t('funnel.title')}
+            subtitle={t('funnel.subtitle', { n: days })}
+            action={
+              s && s.series.length > 1 && (
+                <select className="select jfunnel-profile" aria-label={t('filter.profile')} value={pipeProfile} onChange={(e) => setPipeProfile(e.target.value)}>
+                  <option value="">{t('filter.allProfiles')}</option>
+                  {s.series.map((x) => <option key={x.profile_id} value={x.profile_id}>{x.full_name}</option>)}
+                </select>
+              )
+            }
+          />
+          {s ? (
+            <StageFunnel stages={pipeSeries ? pipeSeries.stages : s.totals.stages} total={pipeSeries ? pipeSeries.total : s.totals.total} dim={dim} />
+          ) : (
+            <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>
+          )}
         </Card>
         <Card>
           <CardHeader title={t('sources.title')} subtitle={t('sources.subtitle', { n: days })} />
@@ -247,7 +202,7 @@ export function DashboardPage() {
         </Card>
         <Card>
           <CardHeader title={t('recent.title')} subtitle={t('recent.subtitle')} action={<LinkButton to="/jobs/applications" size="sm">{t('recent.all')}</LinkButton>} />
-          <RecentApplications limit={10} profile={profile || undefined} />
+          <RecentApplications limit={10} />
         </Card>
       </div>
     </>

@@ -9,7 +9,8 @@ import { personColor } from '@/core/lib/palette'
 import { Button } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
-import { hourlyQuery, viewerTimeZone, type StatsFilter } from '@/modules/jobs/api'
+import { hourlyQuery, viewerTimeZone } from '@/modules/jobs/api'
+import { REGIONS, isRegion, regionLabel } from '@/modules/jobs/lib/regions'
 import { useT } from '@/modules/jobs/i18n'
 import type { HourlyStats, HourZone } from '@/modules/jobs/types'
 
@@ -44,9 +45,9 @@ const dec = (v: number) => {
  * "Applications by hour" card: its own date range (presets or custom, kept in
  * ?hfrom=&hto=), Sum / Average and My time / Applied time toggles, summary
  * numbers and a 24-bar chart (stacked by profile when several are shown).
- * Region / profile come from the dashboard filter bar.
+ * It has its own region filter (?hregion=); every profile in that region counts.
  */
-export function HourlyCard({ filter }: { filter: StatsFilter }) {
+export function HourlyCard() {
   const t = useT()
   const [params, setParams] = useSearchParams()
   const [measure, setMeasure] = useState<Measure>('sum')
@@ -55,6 +56,15 @@ export function HourlyCard({ filter }: { filter: StatsFilter }) {
 
   const today = isoDateFromToday(0)
   const presetFrom = (p: Preset) => isoDateFromToday(-(Number(p) - 1))
+  const qRegion = params.get('hregion') ?? ''
+  const region = isRegion(qRegion) ? qRegion : ''
+  const setRegion = (v: string) =>
+    setParams((p) => {
+      const n = new URLSearchParams(p)
+      if (v) n.set('hregion', v)
+      else n.delete('hregion')
+      return n
+    }, { replace: true })
   const qTo = params.get('hto') ?? ''
   const qFrom = params.get('hfrom') ?? ''
   const to = ISO.test(qTo) ? qTo : today
@@ -82,7 +92,7 @@ export function HourlyCard({ filter }: { filter: StatsFilter }) {
   }
 
   const tz = viewerTimeZone()
-  const q = useQuery(hourlyQuery({ from, to, zone, region: filter.region, profile: filter.profile }))
+  const q = useQuery(hourlyQuery({ from, to, zone, region, profile: '' }))
   const d = q.data
 
   const subtitle =
@@ -136,6 +146,10 @@ export function HourlyCard({ filter }: { filter: StatsFilter }) {
           </div>
         )}
         <div className="jhour-toggles">
+          <select className="select jhour-region" aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)}>
+            <option value="">{t('filter.allRegions')}</option>
+            {REGIONS.map((r) => <option key={r} value={r}>{regionLabel(r)}</option>)}
+          </select>
           <Segmented label={t('hourly.measure')} value={measure} onChange={setMeasure} options={[{ value: 'sum', label: t('hourly.sum') }, { value: 'avg', label: t('hourly.avg') }]} />
           <Segmented
               label={t('hourly.zone')}

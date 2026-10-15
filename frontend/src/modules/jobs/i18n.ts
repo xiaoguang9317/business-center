@@ -97,11 +97,6 @@ export const { t, useT } = defineMessages({
   'filter.allRegions': 'All regions',
   'filter.profile': 'Profile',
   'filter.allProfiles': 'All profiles',
-  'filter.noneInRegion': 'No profiles in this region',
-  'filter.active': 'Filtered: {what}',
-  'filter.clear': 'Clear filters',
-  'filter.emptyTitle': 'No profiles match these filters',
-  'filter.emptyBody': 'Pick another region or profile, or clear the filters.',
 
   // applications by hour
   'hourly.title': 'Applications by hour',
@@ -393,11 +388,6 @@ export const { t, useT } = defineMessages({
   'filter.allRegions': '全部地区',
   'filter.profile': '档案',
   'filter.allProfiles': '全部档案',
-  'filter.noneInRegion': '该地区暂无档案',
-  'filter.active': '已筛选：{what}',
-  'filter.clear': '清除筛选',
-  'filter.emptyTitle': '没有符合筛选条件的档案',
-  'filter.emptyBody': '请选择其他地区或档案，或清除筛选。',
 
   // applications by hour
   'hourly.title': '按小时投递',
