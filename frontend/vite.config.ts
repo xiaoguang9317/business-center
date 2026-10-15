@@ -24,6 +24,19 @@ export default defineConfig({
     // BUILD_TARGET=embed (the backend's Vercel build) always embeds the UI in the Go server
     outDir: process.env.VERCEL && process.env.BUILD_TARGET !== 'embed' ? 'dist' : '../backend/web/dist',
     emptyOutDir: true,
-    chunkSizeWarningLimit: 800,
+    chunkSizeWarningLimit: 500,
+    rollupOptions: {
+      output: {
+        // libraries change rarely: separate files stay cached between deploys
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (/[\/]node_modules[\/](react|react-dom|scheduler)[\/]/.test(id)) return 'react'
+          if (id.includes('react-router')) return 'router'
+          if (id.includes('@tanstack')) return 'query'
+          if (id.includes('lucide-react')) return 'icons'
+          return 'vendor'
+        },
+      },
+    },
   },
 })

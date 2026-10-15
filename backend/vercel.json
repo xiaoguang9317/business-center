@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "go",
-  "buildCommand": "cd ../frontend && npm ci && BUILD_TARGET=embed npm run build && cd ../backend && go build -ldflags '-s -w' -o \"$VERCEL_OUTPUT_FILE\" ./cmd/server"
+  "buildCommand": "cd ../frontend && npm ci --no-fund --no-audit && BUILD_TARGET=embed npm run build && cd ../backend && go mod download && go build -ldflags '-s -w' -o \"$VERCEL_OUTPUT_FILE\" ./cmd/server"
 }
