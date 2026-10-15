@@ -9,10 +9,10 @@ import { AppliedTime, SourceBadge, StagePill } from '@/modules/jobs/components/b
 import { useT } from '@/modules/jobs/i18n'
 import { appWhat } from '@/modules/jobs/lib/stages'
 
-/** The latest applications across all profiles. */
-export function RecentApplications({ limit = 10 }: { limit?: number }) {
+/** The latest applications across all profiles (or one profile). */
+export function RecentApplications({ limit = 10, profile }: { limit?: number; profile?: string }) {
   const t = useT()
-  const { data, error } = useQuery(applicationsQuery({ limit }))
+  const { data, error } = useQuery(applicationsQuery(profile ? { limit, profile } : { limit }))
   if (error && !data) return <p className="px-5 py-6 text-[13px] text-bad">{error.message}</p>
   if (!data) return <div className="px-5 py-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="my-3.5" />)}</div>
   if (!data.items.length) {

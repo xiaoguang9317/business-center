@@ -321,9 +321,9 @@ type DayCount struct {
 
 // DailyCounts groups applications by profile, local day (when applied) and
 // current stage. offsetMin is the viewer's UTC offset in minutes (east positive).
-func (s *Store) DailyCounts(ctx context.Context, from time.Time, offsetMin int) ([]DayCount, error) {
+func (s *Store) DailyCounts(ctx context.Context, from time.Time, offsetMin int, ids []string) ([]DayCount, error) {
 	rows, err := s.db.Query(ctx, `SELECT profile_id, ((occurred_at AT TIME ZONE 'UTC') + make_interval(mins => $2))::date AS day, stage, count(*)
-		FROM job_applications WHERE occurred_at >= $1 GROUP BY 1, 2, 3`, from, offsetMin)
+		FROM job_applications WHERE occurred_at >= $1 AND ($3::uuid[] IS NULL OR profile_id = ANY($3)) GROUP BY 1, 2, 3`, from, offsetMin, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -341,17 +341,38 @@ type SourceCount struct {
 }
 
 // SourceCounts groups applications since from by source.
-func (s *Store) SourceCounts(ctx context.Context, from time.Time) ([]SourceCount, error) {
+func (s *Store) SourceCounts(ctx context.Context, from time.Time, ids []string) ([]SourceCount, error) {
 	// one row per site (hand-added LinkedIn entries count with captured ones);
 	// "Other" splits by domain ending. min() prefers ats/board over manual/mail.
 	rows, err := s.db.Query(ctx, `SELECT source, min(source_kind), CASE WHEN source_kind = 'other' THEN tld ELSE '' END AS t, count(*)
-		FROM job_applications WHERE occurred_at >= $1
-		GROUP BY source, CASE WHEN source_kind = 'other' THEN tld ELSE '' END, source_kind = 'other' ORDER BY 4 DESC, 1`, from)
+		FROM job_applications WHERE occurred_at >= $1 AND ($2::uuid[] IS NULL OR profile_id = ANY($2))
+		GROUP BY source, CASE WHEN source_kind = 'other' THEN tld ELSE '' END, source_kind = 'other' ORDER BY 4 DESC, 1`, from, ids)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (SourceCount, error) {
 		var c SourceCount
 		return c, r.Scan(&c.Name, &c.Kind, &c.TLD, &c.Count)
+	})
+}
+
+// AppliedTime is when (and in which zone) one application was made.
+type AppliedTime struct {
+	ProfileID string
+	At        time.Time
+	TZ        string
+}
+
+// AppliedTimes lists applications made in [from, to) (instants), for the
+// hour-of-day chart. ids nil = every profile.
+func (s *Store) AppliedTimes(ctx context.Context, from, to time.Time, ids []string) ([]AppliedTime, error) {
+	rows, err := s.db.Query(ctx, `SELECT profile_id, occurred_at, applied_tz FROM job_applications
+		WHERE occurred_at >= $1 AND occurred_at < $2 AND ($3::uuid[] IS NULL OR profile_id = ANY($3))`, from, to, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (AppliedTime, error) {
+		var a AppliedTime
+		return a, r.Scan(&a.ProfileID, &a.At, &a.TZ)
 	})
 }

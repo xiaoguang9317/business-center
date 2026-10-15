@@ -122,3 +122,30 @@ export type Stats = {
   /** sorted by count */
   sources: SourceCount[]
 }
+
+/** Which clock the hourly chart buckets by: the viewer's zone or the zone each application was recorded in. */
+export type HourZone = 'viewer' | 'applied'
+
+export type HourlyProfile = {
+  profile_id: string
+  full_name: string
+  color: number
+  /** applications per local hour 0–23 over the whole range */
+  sum: number[]
+  /** sum ÷ days */
+  avg: number[]
+  total: number
+}
+
+export type HourlyStats = {
+  from: string
+  to: string
+  days: number
+  zone: HourZone
+  tz: string
+  sum: number[]
+  avg: number[]
+  total: number
+  avg_per_day: number
+  profiles: HourlyProfile[]
+}

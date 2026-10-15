@@ -3,19 +3,44 @@ import { api, qs } from '@/core/api/client'
 import type {
   Application,
   ApplicationInput,
+  HourlyStats,
+  HourZone,
   ApplicationPage,
   Mailbox,
   NewExtensionKey,
   Profile,
   ProfileInput,
+  Region,
   Stage,
   Stats,
 } from '@/modules/jobs/types'
 
-export const statsQuery = (days: number) =>
+/** Dashboard scope: a region and/or a single profile ("" = all). */
+export type StatsFilter = { region?: Region | ''; profile?: string }
+
+export const statsQuery = (days: number, f: StatsFilter = {}) =>
   queryOptions({
-    queryKey: ['jobs', 'stats', days],
-    queryFn: ({ signal }) => api<Stats>(`/api/jobs/stats${qs({ days, tz_offset: new Date().getTimezoneOffset() })}`, { signal }),
+    queryKey: ['jobs', 'stats', days, f.region ?? '', f.profile ?? ''],
+    queryFn: ({ signal }) =>
+      api<Stats>(`/api/jobs/stats${qs({ days, tz_offset: new Date().getTimezoneOffset(), region: f.region, profile: f.profile })}`, { signal }),
+    placeholderData: keepPreviousData,
+    refetchInterval: 5 * 60_000,
+  })
+
+/** The viewer's IANA time zone ("Europe/Berlin"); "UTC" when the browser doesn't say. */
+export const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
+export type HourlyParams = StatsFilter & { from: string; to: string; zone: HourZone }
+
+/** Applications per hour of the day (sum and daily average) over an inclusive date range. */
+export const hourlyQuery = (p: HourlyParams) =>
+  queryOptions({
+    queryKey: ['jobs', 'hourly', p.from, p.to, p.zone, p.region ?? '', p.profile ?? ''],
+    queryFn: ({ signal }) =>
+      api<HourlyStats>(
+        `/api/jobs/stats/hourly${qs({ from: p.from, to: p.to, tz: viewerTimeZone(), zone: p.zone, region: p.region, profile: p.profile })}`,
+        { signal },
+      ),
     placeholderData: keepPreviousData,
     refetchInterval: 5 * 60_000,
   })

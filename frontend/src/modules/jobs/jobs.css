@@ -141,6 +141,41 @@
   .jtip .nm { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .jtip .tot { border-top: 1px solid var(--border); margin-top: 3px; padding-top: 3px; }
 
+  /* ---------- dashboard filters ---------- */
+  .jobs-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .jobs-filters .select { width: auto; min-width: 150px; max-width: 240px; height: 38px; }
+  .jobs-filtered { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 0 4px 0 10px; height: 30px; border-radius: 99px; font-size: 12.5px; color: var(--text-2); background: var(--accent-soft); }
+  .jobs-filtered .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jobs-filtered button { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--text-2); cursor: pointer; }
+  .jobs-filtered button:hover { background: var(--surface); color: var(--text); }
+  .jobs-filtered button:focus-visible { outline: none; box-shadow: var(--focus); }
+
+  /* ---------- applications by hour ---------- */
+  .jhour-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; padding: 4px 20px 14px; }
+  .jhour-toggles { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+  .jhour-dates { display: flex; align-items: flex-end; gap: 8px; }
+  .jhour-dates label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--muted); }
+  .jhour-dates .input { width: 150px; height: 36px; font-size: 13px; }
+  .jhour-dates .sep { padding-bottom: 8px; color: var(--muted); }
+  .jhour-sum { display: flex; flex-wrap: wrap; gap: 12px 32px; padding: 0 20px 6px; }
+  .jhour-sum div { display: flex; flex-direction: column; min-width: 0; }
+  .jhour-sum span { color: var(--muted); font-size: 12px; }
+  .jhour-sum b { font-size: 20px; font-weight: 650; letter-spacing: -.02em; color: var(--text); }
+  .jhour-sum small { font-size: 11.5px; color: var(--muted); }
+  .jhour-legend { list-style: none; margin: 0; }
+  .jchip.static { cursor: default; }
+  .jchip.static:hover { border-color: var(--border); }
+  .jhour-legend .key { width: 10px; height: 10px; border-radius: 3px; }
+  .hchart .hit { fill: transparent; }
+  .hchart .col.on .hit { fill: var(--surface-2); }
+  .hchart .seg { fill: var(--c); transition: opacity .15s; }
+  .hchart svg.hovering .col:not(.on) .seg { opacity: .45; }
+  .hchart .axis.on { fill: var(--text); font-weight: 600; }
+  .hchart .peak { fill: var(--text-2); font-size: 11px; font-weight: 600; font-family: var(--font); font-variant-numeric: tabular-nums; }
+  .jtip .brk { border-top: 1px solid var(--border); margin-top: 3px; padding-top: 3px; }
+  .jtip .brk .row { grid-template-columns: 12px auto minmax(0, 1fr) auto; }
+  .jtip .avg { color: var(--muted); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
   /* ---------- donut ---------- */
   .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 24px; padding: 20px; }
   .donut svg { display: block; width: 176px; height: 176px; }
@@ -234,6 +269,14 @@
     .jobs-kpis .stat .v { font-size: 24px; }
     .jlegend { padding: 0 14px 10px; }
     .lchart { padding: 0 4px; }
+    .jobs-filters { width: 100%; }
+    .jobs-filters .select { flex: 1; min-width: 0; max-width: none; }
+    .jhour-controls { padding: 4px 14px 12px; }
+    .jhour-toggles { margin-left: 0; width: 100%; }
+    .jhour-dates { width: 100%; }
+    .jhour-dates label { flex: 1; }
+    .jhour-dates .input { width: 100%; }
+    .jhour-sum { padding: 0 14px 6px; gap: 10px 22px; }
     .jrecent li { padding: 10px 14px; }
     .jrecent .pill { display: none; }
     .jbars { padding: 12px 14px 16px; }
