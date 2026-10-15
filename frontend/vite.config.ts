@@ -30,7 +30,7 @@ export default defineConfig({
         // libraries change rarely: separate files stay cached between deploys
         manualChunks(id) {
           if (!id.includes('node_modules')) return
-          if (/[\/]node_modules[\/](react|react-dom|scheduler)[\/]/.test(id)) return 'react'
+          if (/[/\\]node_modules[/\\](react|react-dom|scheduler)[/\\]/.test(id)) return 'react'
           if (id.includes('react-router')) return 'router'
           if (id.includes('@tanstack')) return 'query'
           if (id.includes('lucide-react')) return 'icons'

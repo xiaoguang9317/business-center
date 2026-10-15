@@ -126,6 +126,21 @@ const EXACT: Record<string, string> = {
   'this link is no longer valid — ask for a new one': '此链接已失效，请索取新链接',
   'this link is for sharing a calendar, not a mailbox': '此链接用于共享日历，而不是邮箱',
   "stored credentials can't be decrypted (was the secret key changed?) — add this mailbox again": '无法解密已保存的凭据（密钥是否已更改？），请重新添加此邮箱',
+
+  // jobs (job applications)
+  'full name is required (max 120 characters)': '姓名为必填项（最多 120 个字符）',
+  'location and role are limited to 120 characters': '所在地和目标职位最多 120 个字符',
+  'notes are limited to 2000 characters': '备注最多 2000 个字符',
+  'unknown mailbox': '未知邮箱',
+  'that mailbox already belongs to another profile': '该邮箱已关联到其他档案',
+  'profile not found': '档案不存在',
+  'unknown profile': '未知档案',
+  'unknown stage': '未知的投递阶段',
+  'choose a profile': '请选择档案',
+  'enter the company or the job title': '请输入公司或职位名称',
+  'company, title or source is too long': '公司、职位或来源过长',
+  'application not found': '投递记录不存在',
+  'this mailbox is no longer connected — connect it again under Call Manager → Mail': '此邮箱已断开连接，请在“通话管理 → 邮件”中重新连接',
 }
 
 /** The `what` of httpx.StoreError, in Chinese. */
@@ -151,6 +166,12 @@ const NOUNS: Record<string, string> = {
   settings: '设置',
   session: '会话',
   sessions: '会话',
+  profile: '档案',
+  profiles: '档案',
+  application: '投递记录',
+  applications: '投递记录',
+  mailboxes: '邮箱',
+  sync: '同步',
 }
 
 /** Names a thing: a known noun, "a role named X", "a product with code X". */

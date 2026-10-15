@@ -405,6 +405,10 @@ func termCriteria(terms []string) *imap.SearchCriteria {
 			c.NotFlag = append(c.NotFlag, imap.FlagSeen)
 		case ok && key == "is" && strings.EqualFold(val, "read"):
 			c.Flag = append(c.Flag, imap.FlagSeen)
+		case ok && key == "after":
+			if d, err := time.Parse("2006/01/02", val); err == nil {
+				c.Since = d
+			}
 		default:
 			c.Text = append(c.Text, t)
 		}

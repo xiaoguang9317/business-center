@@ -502,4 +502,10 @@ table.t { width: 100%; border-collapse: collapse; }
 .sess-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
 .sess-list li + li { border-top: 1px solid var(--border); }
 .sess-list .device-cell { flex: 1; }
+
+/* ============ Person colors (dot + swatch picker; --c = personColor(slot)) ============ */
+.pdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--c); box-shadow: 0 0 0 2px var(--surface); }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer; background: var(--c); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px transparent; }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c); }
 }

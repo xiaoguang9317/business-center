@@ -633,6 +633,8 @@ const PERMS_ZH: Record<string, [label: string, description: string]> = {
   'calls.connections': ['管理日历与邮箱', '邀请成员连接其 Google 或 Outlook 日历和邮箱，添加 IMAP 邮箱，并可断开连接。'],
   'calls.mail': ['读取已连接的邮箱', '读取共享了邮箱的成员的 Gmail、Outlook 或 IMAP 邮件（只读）。'],
   'calls.settings': ['管理集成', '设置 Google 和 Microsoft 登录（OAuth 客户端 ID 和客户端密钥）。'],
+  'jobs.view': ['查看投递', '查看求职档案、投递记录和投递监控面板。'],
+  'jobs.manage': ['管理档案与投递', '创建和编辑求职档案、关联其邮箱，以及添加或更正投递记录。'],
 }
 
 const GROUPS_ZH: Record<string, string> = {
@@ -640,6 +642,7 @@ const GROUPS_ZH: Record<string, string> = {
   Administration: '系统管理',
   Licensing: '许可证管理',
   'Call Manager': '通话管理',
+  'Job Applications': '求职投递',
 }
 
 /** A permission with its label, description and group in the current language (server text as fallback). */

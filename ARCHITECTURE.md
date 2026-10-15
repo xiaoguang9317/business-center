@@ -21,6 +21,7 @@ license_key/
 │       └── modules/
 │           ├── calls/             Call Manager: Google/Outlook calendars, Gmail/Outlook/IMAP mail, schedule, interviews
 │           ├── identity/          sign-in, registration, account, users, roles, route guard
+│           ├── jobs/              Job Applications: profiles, applications found in mailboxes, monitoring
 │           └── licensing/         products, licenses, verification, signing key
 │               └── keys/          Ed25519 + key format (pure, unit-tested)
 └── frontend/src/
@@ -47,7 +48,7 @@ license_key/
 
 ## Rules
 
-1. **Dependencies point inward.** `modules → platform/core → nothing`. Platform/core never import a module. Modules don't import each other — share through platform/core, or through the API.
+1. **Dependencies point inward.** `modules → platform/core → nothing`. Platform/core never import a module. Modules don't import each other — share through platform/core, the API, or an interface the consuming module declares and `internal/app` wires up (e.g. `jobs.MailSource` is satisfied by the Call Manager via `internal/app/jobsmail.go`).
 2. **A module owns its data.** Its tables, queries (`store.go`), handlers and permissions live in its folder. Other modules don't query its tables.
 3. **Permissions are code, roles are data.** Each module declares its permission keys; admins combine them into roles. The built-in `admin` role always has everything, including permissions added later.
 4. **The server is the security boundary.** Every private route declares its permissions in `Routes()`. The UI hides what you can't use, but never relies on that.
