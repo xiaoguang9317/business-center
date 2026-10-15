@@ -55,6 +55,19 @@ chrome.webRequest.onCompleted.addListener(
 
 chrome.webRequest.onErrorOccurred.addListener((details) => pending.delete(details.requestId), OUTCOME_FILTER)
 
+/** When it happened, in the browser's own time zone: "2026-10-15T14:32:05-05:00" + "America/Chicago". */
+function stamp() {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  const off = -d.getTimezoneOffset()
+  const sign = off >= 0 ? '+' : '-'
+  const a = Math.abs(off)
+  return {
+    applied_at: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}${sign}${p(Math.floor(a / 60))}:${p(a % 60)}`,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }
+}
+
 /** The job page: the tab that made the call, else the active tab. */
 async function jobTab(tabId) {
   if (tabId >= 0) {
@@ -75,7 +88,7 @@ async function report({ generationId, tabId }) {
   const seenKey = `seen:${generationId}`
   if ((await chrome.storage.session.get(seenKey))[seenKey]) return
   await chrome.storage.session.set({ [seenKey]: true })
-  await send({ url: tab.url, title: tab.title || '', applied: true, generation_id: generationId })
+  await send({ url: tab.url, title: tab.title || '', applied: true, generation_id: generationId, ...stamp() })
 }
 
 /** Sends one capture; on failure it goes to the retry queue. */
@@ -141,7 +154,7 @@ chrome.alarms.onAlarm.addListener((a) => {
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.type === 'capture-tab') {
     jobTab(-1)
-      .then((tab) => (tab?.url && /^https?:/.test(tab.url) ? send({ url: tab.url, title: tab.title || '', applied: true }) : null))
+      .then((tab) => (tab?.url && /^https?:/.test(tab.url) ? send({ url: tab.url, title: tab.title || '', applied: true, ...stamp() }) : null))
       .then((res) => reply({ ok: !!res, res }))
     return true
   }
@@ -177,7 +190,7 @@ async function handleExternal(msg, sender) {
     if ((await chrome.storage.session.get(seenKey))[seenKey]) return { ok: true, duplicate: true }
     await chrome.storage.session.set({ [seenKey]: true })
   }
-  const res = await send({ url, title, applied: true, ...(generationId ? { generation_id: generationId } : {}) })
+  const res = await send({ url, title, applied: true, ...(generationId ? { generation_id: generationId } : {}), ...stamp() })
   return { ok: !!res, duplicate: !!res?.duplicate, queued: !res }
 }
 

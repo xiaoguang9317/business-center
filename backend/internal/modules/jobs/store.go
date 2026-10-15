@@ -183,19 +183,23 @@ type Application struct {
 	URL         string    `json:"url"`
 	Domain      string    `json:"domain"`
 	TLD         string    `json:"tld"`
-	OccurredAt  time.Time `json:"occurred_at"` // when it was applied
-	Subject     string    `json:"subject"`     // older, mail-detected entries
+	OccurredAt  time.Time `json:"occurred_at"`    // when it was applied (instant)
+	AppliedTZ   string    `json:"applied_tz"`     // zone it was applied in: "America/Chicago" or "UTC-05:00"
+	AppliedAt   string    `json:"applied_at"`     // "2026-10-15 14:32:05" in that zone
+	AppliedOff  string    `json:"applied_offset"` // "-05:00"
+	Subject     string    `json:"subject"`        // older, mail-detected entries
 	From        string    `json:"from"`
 	CreatedAt   time.Time `json:"created_at"`
 }
 
 const appCols = `a.id, a.profile_id, p.full_name, p.color, a.stage, a.company, a.title, a.source, a.source_kind, a.url, a.domain, a.tld,
-	a.occurred_at, a.subject, a.from_addr, a.created_at`
+	a.occurred_at, a.applied_tz, a.subject, a.from_addr, a.created_at`
 
 func scanApp(r pgx.Row) (Application, error) {
 	var a Application
 	err := r.Scan(&a.ID, &a.ProfileID, &a.ProfileName, &a.Color, &a.Stage, &a.Company, &a.Title, &a.Source, &a.SourceKind, &a.URL, &a.Domain, &a.TLD,
-		&a.OccurredAt, &a.Subject, &a.From, &a.CreatedAt)
+		&a.OccurredAt, &a.AppliedTZ, &a.Subject, &a.From, &a.CreatedAt)
+	a.AppliedAt, a.AppliedOff = localTime(a.OccurredAt, a.AppliedTZ)
 	return a, database.MapErr(err)
 }
 
@@ -231,12 +235,13 @@ func (s *Store) Application(ctx context.Context, id string) (Application, error)
 type AppInput struct {
 	ProfileID, Stage, Company, Title, Source string
 	OccurredAt                               time.Time
+	TZ                                       string
 }
 
 func (s *Store) CreateApplication(ctx context.Context, in AppInput, by *string) (Application, error) {
 	var id string
-	err := s.db.QueryRow(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, source_kind, occurred_at, created_by)
-		VALUES ($1, $2, $3, $4, $5, 'manual', $6, $7) RETURNING id`, in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, by).Scan(&id)
+	err := s.db.QueryRow(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, source_kind, occurred_at, applied_tz, created_by)
+		VALUES ($1, $2, $3, $4, $5, 'manual', $6, $7, $8) RETURNING id`, in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, in.TZ, by).Scan(&id)
 	if err != nil {
 		return Application{}, database.MapErr(err)
 	}
@@ -244,8 +249,8 @@ func (s *Store) CreateApplication(ctx context.Context, in AppInput, by *string) 
 }
 
 func (s *Store) UpdateApplication(ctx context.Context, id string, in AppInput) (Application, error) {
-	if err := database.ExecOne(ctx, s.db, `UPDATE job_applications SET profile_id = $2, stage = $3, company = $4, title = $5, source = $6, occurred_at = $7
-		WHERE id = $1`, id, in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt); err != nil {
+	if err := database.ExecOne(ctx, s.db, `UPDATE job_applications SET profile_id = $2, stage = $3, company = $4, title = $5, source = $6, occurred_at = $7,
+		applied_tz = $8 WHERE id = $1`, id, in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, in.TZ); err != nil {
 		return Application{}, err
 	}
 	return s.Application(ctx, id)
@@ -260,6 +265,8 @@ func (s *Store) DeleteApplication(ctx context.Context, id string) error {
 // Capture is an application reported by the extension.
 type Capture struct {
 	ProfileID, ExternalID, URL, Title string
+	AppliedAt                         time.Time
+	TZ                                string
 	Src                               source
 }
 
@@ -271,10 +278,10 @@ func (s *Store) AddCapture(ctx context.Context, c Capture) (Application, bool, e
 		ext = &c.ExternalID
 	}
 	var id string
-	err := s.db.QueryRow(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, source_kind, url, domain, tld, occurred_at, external_id)
-		VALUES ($1, 'applied', $2, $3, $4, $5, $6, $7, $8, now(), $9)
+	err := s.db.QueryRow(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, source_kind, url, domain, tld, occurred_at, applied_tz, external_id)
+		VALUES ($1, 'applied', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		ON CONFLICT (profile_id, external_id) WHERE external_id IS NOT NULL DO NOTHING RETURNING id`,
-		c.ProfileID, c.Src.Company, c.Title, c.Src.Name, c.Src.Kind, c.URL, c.Src.Domain, c.Src.TLD, ext).Scan(&id)
+		c.ProfileID, c.Src.Company, c.Title, c.Src.Name, c.Src.Kind, c.URL, c.Src.Domain, c.Src.TLD, c.AppliedAt, c.TZ, ext).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if err := s.db.QueryRow(ctx, `SELECT id FROM job_applications WHERE profile_id = $1 AND external_id = $2`, c.ProfileID, c.ExternalID).Scan(&id); err != nil {
 			return Application{}, false, database.MapErr(err)

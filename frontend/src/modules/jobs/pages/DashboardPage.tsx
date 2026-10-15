@@ -10,7 +10,7 @@ import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
 import { profilesQuery, statsQuery } from '@/modules/jobs/api'
 import { ApplicationsChart } from '@/modules/jobs/components/ApplicationsChart'
-import { ProfileName } from '@/modules/jobs/components/bits'
+import { ProfileName, RegionBadge } from '@/modules/jobs/components/bits'
 import { RecentApplications } from '@/modules/jobs/components/RecentApplications'
 import { ShareDonut } from '@/modules/jobs/components/ShareDonut'
 import { SourceBars } from '@/modules/jobs/components/SourceBars'
@@ -151,7 +151,12 @@ export function DashboardPage() {
                       <tr key={x.profile_id} className="cursor-default!">
                         <td className="max-w-[220px]">
                           <Link to={`/jobs/applications?profile=${x.profile_id}`} className="jobs-plain"><ProfileName name={x.full_name} color={x.color} /></Link>
-                          {p?.role && <div className="sub truncate">{p.role}</div>}
+                          {p && (
+                            <div className="sub jobs-profmeta">
+                              <RegionBadge region={p.location} />
+                              {p.role && <span className="truncate">{p.role}</span>}
+                            </div>
+                          )}
                         </td>
                         <td className="num font-semibold">{nf.format(x.total)}</td>
                         {STAGES.map((st) => {

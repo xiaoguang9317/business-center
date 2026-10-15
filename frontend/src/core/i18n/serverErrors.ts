@@ -129,7 +129,8 @@ const EXACT: Record<string, string> = {
 
   // jobs (job applications)
   'full name is required (max 120 characters)': '姓名为必填项（最多 120 个字符）',
-  'location and role are limited to 120 characters': '所在地和目标职位最多 120 个字符',
+  'choose the location: US, EU, Asia or LATAM': '请选择所在地区：美国、欧洲、亚洲或拉美',
+  'role is limited to 120 characters': '目标职位最多 120 个字符',
   'notes are limited to 2000 characters': '备注最多 2000 个字符',
   'unknown mailbox': '未知邮箱',
   'that mailbox already belongs to another profile': '该邮箱已关联到其他档案',

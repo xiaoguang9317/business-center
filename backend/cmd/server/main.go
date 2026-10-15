@@ -2,6 +2,8 @@
 package main
 
 import (
+	_ "time/tzdata" // IANA zones even where the OS has none (Vercel, distroless)
+
 	"context"
 	"encoding/json"
 	"errors"

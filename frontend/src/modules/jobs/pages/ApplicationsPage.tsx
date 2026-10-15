@@ -5,14 +5,14 @@ import { useSearchParams } from 'react-router'
 import { useCan } from '@/core/auth/useAuth'
 import { useSearchFlag } from '@/core/hooks/useSearchFlag'
 import { PageHeader } from '@/core/layout/PageHeader'
-import { fmtDate, fmtDateTime, nf } from '@/core/lib/format'
+import { nf } from '@/core/lib/format'
 import { useToast } from '@/core/toast/useToast'
 import { Button, LinkButton } from '@/ui/Button'
 import { Card, EmptyState, Skeleton } from '@/ui/display'
 import { Modal } from '@/ui/Overlay'
 import { applicationsQuery, profilesQuery, statsQuery, useDeleteApplication, useSetStage, type ApplicationFilters } from '@/modules/jobs/api'
 import { ApplicationForm } from '@/modules/jobs/components/ApplicationForm'
-import { ProfileName, SourceBadge, StagePill, StageSelect } from '@/modules/jobs/components/bits'
+import { AppliedTime, ProfileName, SourceBadge, StagePill, StageSelect } from '@/modules/jobs/components/bits'
 import { useT } from '@/modules/jobs/i18n'
 import { STAGES, appWhat, isStage, sourceText, stageLabel } from '@/modules/jobs/lib/stages'
 import { P } from '@/modules/jobs/permissions'
@@ -173,7 +173,7 @@ export function ApplicationsPage() {
                           {a.domain && <div className="sub truncate" title={a.domain}>{a.domain}</div>}
                         </td>
                         <td className="max-w-[180px]"><ProfileName name={a.profile_name} color={a.color} /></td>
-                        <td className="whitespace-nowrap"><time dateTime={a.occurred_at} title={fmtDateTime(a.occurred_at)}>{fmtDate(a.occurred_at)}</time></td>
+                        <td className="whitespace-nowrap"><AppliedTime application={a} /></td>
                         <td className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                           {manage && (
                             <>

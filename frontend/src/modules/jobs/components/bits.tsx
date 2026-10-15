@@ -1,10 +1,13 @@
-import { Building2, ChevronDown, Globe, Mail, Megaphone, PenLine, type LucideIcon } from 'lucide-react'
+import { Building2, ChevronDown, Globe, Mail, MapPin, Megaphone, PenLine, type LucideIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { cn } from '@/core/lib/cn'
+import { fmtDateTime } from '@/core/lib/format'
 import { personColor } from '@/core/lib/palette'
 import { useT } from '@/modules/jobs/i18n'
+import { appliedZoneLabel } from '@/modules/jobs/lib/applied'
+import { isRegion, regionLabel } from '@/modules/jobs/lib/regions'
 import { STAGES, stageLabel } from '@/modules/jobs/lib/stages'
-import type { SourceKind, Stage } from '@/modules/jobs/types'
+import type { Application, SourceKind, Stage } from '@/modules/jobs/types'
 
 export function StagePill({ stage }: { stage: Stage }) {
   return <span className={cn('pill', `stage-${stage}`)}>{stageLabel(stage)}</span>
@@ -47,5 +50,29 @@ export function ProfileName({ name, color, className }: { name: string; color: n
       <span className="pdot" style={{ '--c': personColor(color) } as CSSProperties} />
       <span className="truncate">{name}</span>
     </span>
+  )
+}
+
+/** The profile's region as a compact badge; "" shows a muted "No region". */
+export function RegionBadge({ region, className }: { region: string; className?: string }) {
+  const t = useT()
+  const set = isRegion(region)
+  return (
+    <span className={cn('jregion', !set && 'none', className)} title={t('region.title')}>
+      <MapPin aria-hidden="true" />
+      {regionLabel(region)}
+    </span>
+  )
+}
+
+/** "2026-10-15 14:32:05" in the zone it was applied in, with the zone underneath. */
+export function AppliedTime({ application: a, inline }: { application: Pick<Application, 'applied_at' | 'applied_tz' | 'applied_offset' | 'occurred_at'>; inline?: boolean }) {
+  const t = useT()
+  const zone = appliedZoneLabel(a)
+  return (
+    <time className={cn('japplied', inline && 'inline')} dateTime={a.occurred_at} title={t('apps.localTime', { time: fmtDateTime(a.occurred_at) })}>
+      <span className="at">{a.applied_at || fmtDateTime(a.occurred_at)}</span>
+      {zone && <span className="tz">{zone}</span>}
+    </time>
   )
 }

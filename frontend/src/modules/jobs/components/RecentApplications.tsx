@@ -2,11 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { BriefcaseBusiness } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { fmtDateTime, relTime } from '@/core/lib/format'
 import { personColor } from '@/core/lib/palette'
 import { EmptyState, Skeleton } from '@/ui/display'
 import { applicationsQuery } from '@/modules/jobs/api'
-import { SourceBadge, StagePill } from '@/modules/jobs/components/bits'
+import { AppliedTime, SourceBadge, StagePill } from '@/modules/jobs/components/bits'
 import { useT } from '@/modules/jobs/i18n'
 import { appWhat } from '@/modules/jobs/lib/stages'
 
@@ -36,7 +35,7 @@ export function RecentApplications({ limit = 10 }: { limit?: number }) {
             </span>
           </div>
           <StagePill stage={a.stage} />
-          <time dateTime={a.occurred_at} title={fmtDateTime(a.occurred_at)}>{relTime(a.occurred_at)}</time>
+          <AppliedTime application={a} inline />
         </li>
       ))}
     </ul>

@@ -27,10 +27,13 @@ export type ProfileMailbox = {
 /** The profile's browser-extension key (the key itself is shown only once, when created). */
 export type ExtensionKey = { created_at: string; last_used_at: string | null }
 
+/** Where a profile is located ("" = not set yet, from before regions existed). */
+export type Region = 'US' | 'EU' | 'ASIA' | 'LATAM'
+
 export type Profile = {
   id: string
   full_name: string
-  location: string
+  location: Region | ''
   role: string
   color: number
   notes: string
@@ -47,7 +50,7 @@ export type Profile = {
 
 export type ProfileInput = {
   full_name: string
-  location: string
+  location: Region
   role: string
   notes: string
   color?: number
@@ -71,7 +74,14 @@ export type Application = {
   domain: string
   /** domain ending (".io"), set for "Other" sources */
   tld: string
+  /** the applied instant (RFC 3339) */
   occurred_at: string
+  /** zone it was applied in: "America/Chicago" or a fixed offset "UTC-05:00" */
+  applied_tz: string
+  /** the applied time in that zone, "YYYY-MM-DD HH:mm:ss" */
+  applied_at: string
+  /** "-05:00" */
+  applied_offset: string
   /** older, mail-detected entries */
   subject: string
   from: string
@@ -85,6 +95,8 @@ export type ApplicationInput = {
   title: string
   source?: string
   occurred_at?: string
+  /** zone the time belongs to */
+  timezone?: string
 }
 
 export type ApplicationPage = { items: Application[]; total: number }

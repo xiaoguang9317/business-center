@@ -1,6 +1,9 @@
 package jobs
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestDetectSource(t *testing.T) {
 	for _, c := range []struct {
@@ -28,5 +31,30 @@ func TestDetectSource(t *testing.T) {
 		if s.Name != c.name || s.Kind != c.kind || s.TLD != c.tld || s.Company != c.company || s.Title != c.job {
 			t.Errorf("%s\n got  %s|%s|%s|%q|%q\n want %s|%s|%s|%q|%q", c.url, s.Name, s.Kind, s.TLD, s.Company, s.Title, c.name, c.kind, c.tld, c.company, c.job)
 		}
+	}
+}
+
+func TestTimeZones(t *testing.T) {
+	at := time.Date(2026, 10, 15, 19, 32, 5, 0, time.UTC)
+	for tz, want := range map[string]string{
+		"America/Chicago": "2026-10-15 14:32:05 -05:00",
+		"Asia/Shanghai":   "2026-10-16 03:32:05 +08:00",
+		"UTC+05:30":       "2026-10-16 01:02:05 +05:30",
+		"":                "2026-10-15 19:32:05 +00:00",
+	} {
+		local, off := localTime(at, tz)
+		if got := local + " " + off; got != want {
+			t.Errorf("%q: %s, want %s", tz, got, want)
+		}
+	}
+	chicago, _ := time.Parse(time.RFC3339, "2026-10-15T14:32:05-05:00")
+	if z := cleanZone("Not/AZone", chicago); z != "UTC-05:00" {
+		t.Errorf("unknown zone falls back to the offset: %s", z)
+	}
+	if z := cleanZone("Europe/Berlin", chicago); z != "Europe/Berlin" {
+		t.Errorf("IANA zone kept: %s", z)
+	}
+	if !validRegion("ASIA") || validRegion("Shanghai") {
+		t.Error("regions")
 	}
 }

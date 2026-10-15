@@ -102,13 +102,16 @@ func (m *Module) readProfile(w http.ResponseWriter, r *http.Request, id string) 
 	if !httpx.Decode(w, r, &in) {
 		return ProfileInput{}, false
 	}
-	p := ProfileInput{FullName: strings.TrimSpace(in.FullName), Location: strings.TrimSpace(in.Location), Role: strings.TrimSpace(in.Role), Notes: strings.TrimSpace(in.Notes)}
+	p := ProfileInput{FullName: strings.TrimSpace(in.FullName), Location: strings.ToUpper(strings.TrimSpace(in.Location)), Role: strings.TrimSpace(in.Role), Notes: strings.TrimSpace(in.Notes)}
 	switch {
 	case p.FullName == "" || len(p.FullName) > 120:
 		httpx.Error(w, 400, "full name is required (max 120 characters)")
 		return p, false
-	case len(p.Location) > 120 || len(p.Role) > 120:
-		httpx.Error(w, 400, "location and role are limited to 120 characters")
+	case !validRegion(p.Location):
+		httpx.Error(w, 400, "choose the location: US, EU, Asia or LATAM")
+		return p, false
+	case len(p.Role) > 120:
+		httpx.Error(w, 400, "role is limited to 120 characters")
 		return p, false
 	case len(p.Notes) > 2000:
 		httpx.Error(w, 400, "notes are limited to 2000 characters")
@@ -302,6 +305,8 @@ func (m *Module) capture(w http.ResponseWriter, r *http.Request) {
 		Applied      *bool  `json:"applied"`
 		Title        string `json:"title"`
 		GenerationID string `json:"generation_id"`
+		AppliedAt    string `json:"applied_at"` // RFC 3339 with the browser's offset
+		Timezone     string `json:"timezone"`   // the browser's IANA zone
 	}
 	if !httpx.Decode(w, r, &in) {
 		return
@@ -325,7 +330,14 @@ func (m *Module) capture(w http.ResponseWriter, r *http.Request) {
 	if title == "" {
 		title = trimLen(in.Title, 300)
 	}
-	a, dup, err := m.store.AddCapture(r.Context(), Capture{ProfileID: pid, ExternalID: in.GenerationID, URL: in.URL, Title: title, Src: src})
+	// when it happened, as the extension saw it (a retried send keeps its
+	// real time); a clock that is far off falls back to now
+	at := time.Now()
+	if t, err := time.Parse(time.RFC3339, in.AppliedAt); err == nil && t.Before(at.Add(5*time.Minute)) && t.After(at.Add(-30*24*time.Hour)) {
+		at = t
+	}
+	a, dup, err := m.store.AddCapture(r.Context(), Capture{ProfileID: pid, ExternalID: in.GenerationID, URL: in.URL, Title: title,
+		AppliedAt: at, TZ: cleanZone(in.Timezone, at), Src: src})
 	if err != nil {
 		httpx.StoreError(w, err, "application")
 		return
@@ -385,7 +397,8 @@ type appBody struct {
 	Company    string     `json:"company"`
 	Title      string     `json:"title"`
 	Source     string     `json:"source"`
-	OccurredAt *time.Time `json:"occurred_at"`
+	OccurredAt *time.Time `json:"occurred_at"` // RFC 3339
+	Timezone   string     `json:"timezone"`    // zone the time belongs to, e.g. "Asia/Shanghai"
 }
 
 func (m *Module) readApp(w http.ResponseWriter, r *http.Request, existing *Application) (AppInput, bool) {
@@ -410,7 +423,7 @@ func (m *Module) readApp(w http.ResponseWriter, r *http.Request, existing *Appli
 		if a.Source == "" {
 			a.Source = existing.Source
 		}
-		a.OccurredAt = existing.OccurredAt
+		a.OccurredAt, a.TZ = existing.OccurredAt, existing.AppliedTZ
 	} else {
 		if a.Stage == "" {
 			a.Stage = string(stageApplied)
@@ -422,6 +435,9 @@ func (m *Module) readApp(w http.ResponseWriter, r *http.Request, existing *Appli
 	}
 	if in.OccurredAt != nil {
 		a.OccurredAt = *in.OccurredAt
+	}
+	if in.Timezone != "" || a.TZ == "" {
+		a.TZ = cleanZone(in.Timezone, a.OccurredAt)
 	}
 	switch {
 	case !httpx.ValidUUID(a.ProfileID) || !m.store.ProfileExists(r.Context(), a.ProfileID):

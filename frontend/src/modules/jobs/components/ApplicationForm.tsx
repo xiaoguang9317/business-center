@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Mail } from 'lucide-react'
 import { useState } from 'react'
-import { toISODate } from '@/core/lib/format'
 import { useToast } from '@/core/toast/useToast'
 import { Field } from '@/ui/inputs'
 import { Modal } from '@/ui/Overlay'
 import { profilesQuery, useSaveApplication } from '@/modules/jobs/api'
 import { useT } from '@/modules/jobs/i18n'
+import { defaultZone, toWallInput, wallAt, wallToInstant, zoneOptions } from '@/modules/jobs/lib/applied'
 import { STAGES, stageLabel } from '@/modules/jobs/lib/stages'
 import type { Application, Stage } from '@/modules/jobs/types'
 
@@ -18,20 +18,24 @@ export function ApplicationForm({ application: a, defaultProfile, onClose }: { a
   const toast = useToast()
   const save = useSaveApplication()
   const profiles = useQuery(profilesQuery)
-  const origDate = a ? toISODate(new Date(a.occurred_at)) : ''
-  const [today] = useState(() => toISODate(new Date()))
+  const [browserZone] = useState(defaultZone)
+  const origZone = a?.applied_tz || browserZone
+  const origWall = a ? (a.applied_at ? toWallInput(a.applied_at) : wallAt(origZone, new Date(a.occurred_at))) : ''
   const [profile, setProfile] = useState(a?.profile_id ?? defaultProfile ?? '')
   const [stage, setStage] = useState<Stage>(a?.stage ?? 'applied')
   const [company, setCompany] = useState(a?.company ?? '')
   const [title, setTitle] = useState(a?.title ?? '')
   const [source, setSource] = useState(a?.source ?? '')
-  const [date, setDate] = useState(origDate || today)
+  const [zone, setZone] = useState(origZone)
+  const [wall, setWall] = useState(() => origWall || wallAt(origZone))
   const [touched, setTouched] = useState(false)
 
   // the only profile is the obvious choice
   const list = profiles.data ?? []
   const chosen = profile || (list.length === 1 ? list[0].id : '')
   const missingWhat = touched && !company.trim() && !title.trim()
+  const instant = wallToInstant(wall, zone)
+  const zones = zoneOptions(origZone)
 
   return (
     <Modal
@@ -41,10 +45,11 @@ export function ApplicationForm({ application: a, defaultProfile, onClose }: { a
       onClose={onClose}
       onConfirm={async () => {
         setTouched(true)
-        if (!company.trim() && !title.trim()) return false
-        // keep the original time when the day didn't change; a new day is stored at local noon
-        const occurred_at = a && date === origDate ? a.occurred_at : date ? new Date(`${date}T12:00:00`).toISOString() : undefined
-        await save.mutateAsync({ id: a?.id, profile_id: chosen, stage, company: company.trim(), title: title.trim(), source: source.trim(), occurred_at })
+        if ((!company.trim() && !title.trim()) || !instant) return false
+        // an untouched time keeps the stored instant exactly
+        const unchanged = a && wall === origWall && zone === origZone
+        const occurred_at = unchanged ? a.occurred_at : instant.toISOString()
+        await save.mutateAsync({ id: a?.id, profile_id: chosen, stage, company: company.trim(), title: title.trim(), source: source.trim(), occurred_at, timezone: zone })
         toast(a ? t('app.saved') : t('app.added'))
       }}
     >
@@ -70,13 +75,18 @@ export function ApplicationForm({ application: a, defaultProfile, onClose }: { a
           <input id="ja-title" className="input" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
       </div>
+      <Field label={<>{t('app.source')} <span className="muted font-normal">{t('common.optional')}</span></>} htmlFor="ja-source">
+        <input id="ja-source" className="input" list="ja-sources" maxLength={60} placeholder={t('app.sourcePh')} value={source} onChange={(e) => setSource(e.target.value)} />
+        <datalist id="ja-sources">{SOURCES.map((s) => <option key={s} value={s} />)}</datalist>
+      </Field>
       <div className="row-2">
-        <Field label={<>{t('app.source')} <span className="muted font-normal">{t('common.optional')}</span></>} htmlFor="ja-source">
-          <input id="ja-source" className="input" list="ja-sources" maxLength={60} placeholder={t('app.sourcePh')} value={source} onChange={(e) => setSource(e.target.value)} />
-          <datalist id="ja-sources">{SOURCES.map((s) => <option key={s} value={s} />)}</datalist>
+        <Field label={t('app.date')} htmlFor="ja-date" error={touched && !instant ? t('app.dateInvalid') : null}>
+          <input id="ja-date" className="input tabular-nums" type="datetime-local" step="1" value={wall} onChange={(e) => setWall(e.target.value)} />
         </Field>
-        <Field label={t('app.date')} htmlFor="ja-date">
-          <input id="ja-date" className="input" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
+        <Field label={t('app.timezone')} htmlFor="ja-tz">
+          <select id="ja-tz" className="select" value={zone} onChange={(e) => setZone(e.target.value)}>
+            {zones.map((z) => <option key={z} value={z}>{z === browserZone ? t('app.yourZone', { zone: z }) : z}</option>)}
+          </select>
         </Field>
       </div>
     </Modal>

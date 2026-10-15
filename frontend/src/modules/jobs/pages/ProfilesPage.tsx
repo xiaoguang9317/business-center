@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Download, KeyRound, List, MapPin, MailX, Pencil, Puzzle, Trash2, Unplug, UserPlus, Users } from 'lucide-react'
+import { AlertTriangle, Download, KeyRound, List, MailX, Pencil, Puzzle, Trash2, Unplug, UserPlus, Users } from 'lucide-react'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useCan } from '@/core/auth/useAuth'
 import { useSearchFlag } from '@/core/hooks/useSearchFlag'
@@ -12,6 +12,7 @@ import { Card, CodeBox, EmptyState, Skeleton } from '@/ui/display'
 import { Modal } from '@/ui/Overlay'
 import { ProviderMark } from '@/modules/calls/components/ProviderMark'
 import { profilesQuery, useCreateExtensionKey, useDeleteExtensionKey, useDeleteProfile } from '@/modules/jobs/api'
+import { RegionBadge } from '@/modules/jobs/components/bits'
 import { ProfileForm } from '@/modules/jobs/components/ProfileForm'
 import { useT } from '@/modules/jobs/i18n'
 import { STAGES, stageLabel } from '@/modules/jobs/lib/stages'
@@ -62,7 +63,7 @@ export function ProfilesPage() {
                   <h3 className="truncate">{p.full_name}</h3>
                   <div className="meta">
                     {p.role && <span className="truncate">{p.role}</span>}
-                    {p.location && <span className="inline-flex min-w-0 items-center gap-1"><MapPin size={12} className="flex-none" /><span className="truncate">{p.location}</span></span>}
+                    <RegionBadge region={p.location} />
                   </div>
                 </div>
               </div>

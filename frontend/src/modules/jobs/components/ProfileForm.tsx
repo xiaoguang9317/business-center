@@ -5,13 +5,14 @@ import { useCan } from '@/core/auth/useAuth'
 import { PERSON_SLOTS, personColor } from '@/core/lib/palette'
 import { useToast } from '@/core/toast/useToast'
 import { Skeleton } from '@/ui/display'
-import { CheckCard, Field } from '@/ui/inputs'
+import { CheckCard, Field, Segmented } from '@/ui/inputs'
 import { Modal } from '@/ui/Overlay'
 import { ProviderMark } from '@/modules/calls/components/ProviderMark'
 import { P as CallsP } from '@/modules/calls/permissions'
 import { mailboxesQuery, profilesQuery, useSaveProfile } from '@/modules/jobs/api'
 import { useT } from '@/modules/jobs/i18n'
-import type { Profile } from '@/modules/jobs/types'
+import { REGIONS, isRegion, regionLabel } from '@/modules/jobs/lib/regions'
+import type { Profile, Region } from '@/modules/jobs/types'
 
 /** Create or edit a profile, its color and its mailboxes (jobs.manage). */
 export function ProfileForm({ profile: p, onClose }: { profile?: Profile; onClose: () => void }) {
@@ -22,7 +23,7 @@ export function ProfileForm({ profile: p, onClose }: { profile?: Profile; onClos
   const boxes = useQuery(mailboxesQuery)
   const profiles = useQuery(profilesQuery)
   const [name, setName] = useState(p?.full_name ?? '')
-  const [location, setLocation] = useState(p?.location ?? '')
+  const [location, setLocation] = useState<Region | ''>(isRegion(p?.location) ? p.location : '')
   const [role, setRole] = useState(p?.role ?? '')
   const [notes, setNotes] = useState(p?.notes ?? '')
   // a new profile gets the first color no one uses yet
@@ -43,11 +44,11 @@ export function ProfileForm({ profile: p, onClose }: { profile?: Profile; onClos
       onClose={onClose}
       onConfirm={async () => {
         setTouched(true)
-        if (!name.trim()) return false
+        if (!name.trim() || !location) return false
         await save.mutateAsync({
           id: p?.id,
           full_name: name.trim(),
-          location: location.trim(),
+          location,
           role: role.trim(),
           notes: notes.trim(),
           color: shownColor,
@@ -63,8 +64,14 @@ export function ProfileForm({ profile: p, onClose }: { profile?: Profile; onClos
         <Field label={<>{t('pf.role')} <span className="muted font-normal">{t('common.optional')}</span></>} htmlFor="jp-role">
           <input id="jp-role" className="input" maxLength={120} placeholder={t('pf.rolePh')} value={role} onChange={(e) => setRole(e.target.value)} />
         </Field>
-        <Field label={<>{t('pf.location')} <span className="muted font-normal">{t('common.optional')}</span></>} htmlFor="jp-loc">
-          <input id="jp-loc" className="input" maxLength={120} placeholder={t('pf.locationPh')} value={location} onChange={(e) => setLocation(e.target.value)} />
+        <Field label={t('pf.location')} error={touched && !location ? t('pf.locationRequired') : null}>
+          <Segmented<Region | ''>
+            label={t('pf.location')}
+            className="jseg-full"
+            options={REGIONS.map((r) => ({ value: r, label: regionLabel(r) }))}
+            value={location}
+            onChange={setLocation}
+          />
         </Field>
       </div>
       <Field label={t('pf.color')}>
