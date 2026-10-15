@@ -18,6 +18,8 @@
 @layer components {
   .night-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg-grad), var(--bg); animation: ns-in .8s ease both; }
   .ns-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* cursor stardust: a sibling of the sky, above everything */
+  .ns-cursor { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483000; pointer-events: none; }
 
   /* Milky Way: a soft diagonal haze where the canvas also crowds its stars */
   .ns-milkyway { position: absolute; left: -20%; top: 40%; width: 140%; height: 46%; transform: rotate(-32deg); transform-origin: center;
