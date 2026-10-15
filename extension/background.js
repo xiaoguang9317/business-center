@@ -1,9 +1,14 @@
 // 天下 Job Tracker — background service worker.
 //
-// When any page or extension in this browser calls
-//   {API_BASE}/api/applications/{generationId}/outcome
-// and the call succeeds, the job page open in that tab (or the active tab)
-// is reported to Business Center as an application: { url, applied: true }.
+// Two ways an application reaches Business Center as { url, applied: true }:
+//  1. A web page calls {API_BASE}/api/applications/{generationId}/outcome
+//     and the call succeeds: the job page in that tab is reported.
+//  2. An apply-tool EXTENSION sends this extension a message after its own
+//     outcome call — Chrome never lets one extension see another
+//     extension's network requests, so the tool hands it over:
+//       chrome.runtime.sendMessage('<this extension id>',
+//         { type: 'tianxia.applied', generationId, url, title, applied: true })
+//     url/title are optional (the active tab is used).
 // Failed reports are queued and retried every minute.
 
 import { api, getSettings, t } from './lib.js'
@@ -145,6 +150,36 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     return true
   }
 })
+
+// 2. hand-off from the apply-tool extension
+chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
+  if (msg?.type !== 'tianxia.applied') return
+  handleExternal(msg, sender).then(reply, (err) => reply({ ok: false, error: String(err?.message || err) }))
+  return true
+})
+
+async function handleExternal(msg, sender) {
+  const { allowFrom } = await getSettings()
+  const allowed = allowFrom.split(/[\s,]+/).filter(Boolean)
+  if (allowed.length && !allowed.includes(sender.id)) return { ok: false, error: 'sender not allowed' }
+  if (msg.applied === false) return { ok: true, ignored: true }
+  const generationId = typeof msg.generationId === 'string' ? msg.generationId.slice(0, 120) : ''
+  let url = typeof msg.url === 'string' ? msg.url : ''
+  let title = typeof msg.title === 'string' ? msg.title : ''
+  if (!/^https?:\/\//.test(url)) {
+    const tab = await jobTab(sender.tab?.id ?? -1)
+    url = tab?.url || ''
+    title = title || tab?.title || ''
+  }
+  if (!/^https?:\/\//.test(url)) return { ok: false, error: 'no job page url' }
+  if (generationId) {
+    const seenKey = `seen:${generationId}`
+    if ((await chrome.storage.session.get(seenKey))[seenKey]) return { ok: true, duplicate: true }
+    await chrome.storage.session.set({ [seenKey]: true })
+  }
+  const res = await send({ url, title, applied: true, ...(generationId ? { generation_id: generationId } : {}) })
+  return { ok: !!res, duplicate: !!res?.duplicate, queued: !res }
+}
 
 // first install: open the settings
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {

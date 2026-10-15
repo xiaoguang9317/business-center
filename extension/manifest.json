@@ -5,14 +5,34 @@
   "description": "__MSG_extDescription__",
   "version": "1.0.0",
   "default_locale": "en",
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_title": "__MSG_extName__",
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "options_page": "options.html",
-  "background": { "service_worker": "background.js", "type": "module" },
-  "permissions": ["webRequest", "storage", "tabs", "alarms"],
-  "optional_host_permissions": ["http://*/*", "https://*/*"]
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "webRequest",
+    "storage",
+    "tabs",
+    "alarms"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxxvd/s1nQp4rMjyhSKY0q/houoesSK08Bbba66A40IrvnMvyIqUbE1V8aoQ3DsyzU0QGoXBX/nAM8keOtIXgrMYjqD3asHyTGZ2+4WT844Esk2S58BmLwduADlqehlp8FDfRkJcwfMFX3joF2ZlXxwVyemeewda2r38rX0YcK4VVdp8pA55dfbiBzZEsf/NUXMi5k+x1smCZWN5j7HGVzsmClhwgmbbA3O1hF1Llxxl9+0XCRK5J+/um1Yf1ngoJoXOXLUqbFt6evUtUhqu+sJYDNS0sZ8ugGyeh+sGKHg1mIKmi97lFszjQuIKaZwnAO2RjWJnMoqih/ZGQ7H8gTQIDAQAB"
 }

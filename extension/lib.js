@@ -1,6 +1,6 @@
 // Shared helpers for the 天下 Job Tracker extension.
 
-export const DEFAULTS = { server: '', key: '', watch: '' }
+export const DEFAULTS = { server: '', key: '', watch: '', allowFrom: '' }
 
 export async function getSettings() {
   const s = await chrome.storage.sync.get(DEFAULTS)

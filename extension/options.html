@@ -39,11 +39,22 @@
       <input id="watch" type="url" placeholder="https://api.example.com" data-i18n-placeholder="optWatchPlaceholder">
       <div class="hint" data-i18n="optWatchHint"></div>
 
+      <label for="allowFrom" data-i18n="optAllow"></label>
+      <input id="allowFrom" placeholder="abcdefghijklmnopabcdefghijklmnop" autocomplete="off" spellcheck="false">
+      <div class="hint" data-i18n="optAllowHint"></div>
+
       <div class="actions">
         <button class="primary" type="submit" id="save" data-i18n="optSave"></button>
       </div>
       <div id="status" class="status" hidden><span class="dot"></span><span id="statusText"></span></div>
     </form>
+    <div class="card">
+      <b data-i18n="optToolTitle"></b>
+      <p class="hint" style="margin: 6px 0 8px" data-i18n="optToolText"></p>
+      <div class="row small"><span data-i18n="optMyId"></span> <code id="myId"></code> <button type="button" id="copyId" data-i18n="optCopy"></button></div>
+      <pre id="snippet" style="white-space: pre-wrap; margin: 10px 0 0; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); font: 12px/1.5 ui-monospace, Consolas, monospace"></pre>
+      <button type="button" id="copySnippet" style="margin-top: 8px" data-i18n="optCopyCode"></button>
+    </div>
   </main>
   <script type="module" src="options.js"></script>
 </body>

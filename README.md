@@ -162,6 +162,16 @@ Vercel serves the React app; the Go server and PostgreSQL run on a host that kee
 3. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the folder.
 4. In the extension's **Settings**, enter the Business Center address and the key (optionally your apply tool's API address to limit what it watches) and save; Chrome asks for permission once.
 
+**When the apply tool is itself an extension:** Chrome never lets one extension see another extension's network requests (nor debug it), so the tool hands each application over with one message after its outcome call. The Job Tracker has a fixed ID (pinned by `key` in its manifest), shown with a copy-ready snippet in its Settings:
+
+```js
+chrome.runtime.sendMessage('gnicjdcoclljmbcdiogjoomdlklpclfj', {
+  type: 'tianxia.applied', generationId, url: jobTab.url, title: jobTab.title, applied: true,
+}, () => void chrome.runtime.lastError)
+```
+
+`url`/`title` are optional (the active tab is used); `applied: false` is ignored; a repeated `generationId` is stored once. Settings can restrict hand-offs to the tool's extension ID.
+
 The extension authenticates with `Authorization: Bearer txk_…` against `POST /api/jobs/capture` (`{url, applied, title?, generation_id?}`) and `GET /api/jobs/capture/me`.
 
 ## How license keys work
