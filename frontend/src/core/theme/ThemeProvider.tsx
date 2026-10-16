@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { storage } from '@/core/lib/storage'
-import { NightSky } from '@/core/theme/NightSky'
+import { SmartCursor } from '@/core/theme/SmartCursor'
 import { ThemeContext, type Theme as Resolved, type ThemePref as Pref } from '@/core/theme/useTheme'
 
 const KEY = 'bc.theme' // keep in sync with public/theme-init.js
@@ -35,7 +35,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={{ theme, pref, setPref, toggle }}>
-      <NightSky />
+      <SmartCursor />
       {children}
     </ThemeContext.Provider>
   )

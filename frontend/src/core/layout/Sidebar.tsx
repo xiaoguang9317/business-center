@@ -33,19 +33,19 @@ export function Sidebar({ collapsed, onToggleCollapsed, onSearch, onNavigate }: 
 
       <nav className="side-scroll">
         <NavLink to="/" end className="side-link" title={collapsed ? t('shell.home') : undefined}>
-          <Home size={18} strokeWidth={1.8} />
+          <span className="side-ico"><Home size={16} strokeWidth={1.9} /></span>
           <span className="lbl-x">{t('shell.home')}</span>
         </NavLink>
 
         {modules.map((m) => (
           <div key={m.id} className="side-section">
             <div className="side-section-title" title={collapsed ? m.name : undefined}>
-              <span className="mod-dot" style={{ background: gradient(m.color) }}><m.icon /></span>
+              <span className="mod-dot" style={{ background: gradient(m.color) }}><m.icon strokeWidth={2.2} /></span>
               <span className="lbl-x">{m.name}</span>
             </div>
             {m.nav.map(({ to, label, icon: Icon, end }) => (
               <NavLink key={to} to={to} end={end} className="side-link" title={collapsed ? label : undefined}>
-                <Icon size={18} strokeWidth={1.8} />
+                <span className="side-ico"><Icon size={16} strokeWidth={1.9} /></span>
                 <span className="lbl-x">{label}</span>
               </NavLink>
             ))}

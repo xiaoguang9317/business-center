@@ -39,7 +39,7 @@
   --radius-sm: 10px;
   --font: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
-  /* cursors: plain here; the night sky (night-sky.css) swaps in its own */
+  /* cursors: plain here; dark mode (dark.css) swaps in its own pointer images */
   --cursor-default: default;
   --cursor-pointer: pointer;
   --cursor-auto: auto;
@@ -47,16 +47,17 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #080A10;
-  --bg-grad: radial-gradient(1100px 600px at 100% -10%, rgba(74, 139, 230, .14) 0%, transparent 60%);
-  --surface: #12141B;
-  --surface-2: #181B24;
-  --surface-3: #20242F;
-  --border: #232733;
-  --border-strong: #343948;
-  --text: #ECEEF4;
-  --text-2: #A7ADBD;
-  --muted: #6F7689;
+  /* plain smart dark: a refined neutral charcoal, a barely visible top light, solid surfaces */
+  --bg: #0E1013;
+  --bg-grad: linear-gradient(180deg, rgba(255, 255, 255, .035) 0, rgba(255, 255, 255, 0) 340px);
+  --surface: #15171B;
+  --surface-2: #1B1E23;
+  --surface-3: #23262C;
+  --border: #24272D;
+  --border-strong: #33373F;
+  --text: #ECEDEF;
+  --text-2: #A9ADB6;
+  --muted: #737883;
   --accent: #6EA8FF;
   --accent-hover: #8DBBFF;
   --accent-soft: rgba(110, 168, 255, .14);
