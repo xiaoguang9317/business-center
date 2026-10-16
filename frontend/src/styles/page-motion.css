@@ -1,0 +1,126 @@
+/*
+ * Page motion: every page enters in a short choreography — the header, then
+ * each section, then the cards in its grids and the rows of its lists, while
+ * charts draw their lines and bars grow. The page is keyed by its path
+ * (AppShell), so this replays on every navigation. The cascade is scoped to
+ * .pm-enter, which the page has only while it enters — a card that later
+ * moves (e.g. a ticket dragged to another column) doesn't replay it.
+ *
+ * Only opacity and transform move, with fill-mode "backwards": nothing stays
+ * applied after the entrance, so hover transforms and fixed tooltips behave.
+ * Reduced motion: no movement and no waiting (see the end).
+ */
+:root {
+  --pm-ease: cubic-bezier(.2, .8, .2, 1);
+  --pm-step: .07s;    /* between page sections */
+  --pm-card: .05s;    /* between cards in a grid */
+  --pm-row: .028s;    /* between rows in a list */
+}
+
+@layer components {
+  /* ---- header: title, subtitle, then the buttons slide in ---- */
+  .pm-enter .page-head h1 { animation: pm-rise .5s var(--pm-ease) backwards; }
+  .pm-enter .page-head p { animation: pm-rise .5s .06s var(--pm-ease) backwards; }
+  .pm-enter .page-head .actions { animation: pm-slide .5s .1s var(--pm-ease) backwards; }
+
+  /* ---- sections, one after another ---- */
+  .pm-enter > :not(.page-head, .skeleton) { animation: pm-rise .6s var(--pm-ease) backwards; animation-delay: calc(.06s + var(--pm-i, 0) * var(--pm-step)); }
+  .pm-enter > :nth-child(2) { --pm-i: 1; }
+  .pm-enter > :nth-child(3) { --pm-i: 2; }
+  .pm-enter > :nth-child(4) { --pm-i: 3; }
+  .pm-enter > :nth-child(5) { --pm-i: 4; }
+  .pm-enter > :nth-child(6) { --pm-i: 5; }
+  .pm-enter > :nth-child(7) { --pm-i: 6; }
+  .pm-enter > :nth-child(8) { --pm-i: 7; }
+  .pm-enter > :nth-child(9) { --pm-i: 8; }
+  .pm-enter > :nth-child(10) { --pm-i: 9; }
+  .pm-enter > :nth-child(n + 11) { --pm-i: 10; }
+
+  /* ---- cards in grids ---- */
+  .pm-enter .stats > :not(.skeleton),
+  .pm-enter .kpis > :not(.skeleton),
+  .pm-enter .jobs-kpis > :not(.skeleton),
+  .pm-enter .jobs-grid > :not(.skeleton),
+  .pm-enter .home-grid > :not(.skeleton),
+  .pm-enter .apps > :not(.skeleton),
+  .pm-enter .tk-periods > :not(.skeleton),
+  .pm-enter .tk-board > :not(.skeleton),
+  .pm-enter .jprof-grid > :not(.skeleton),
+  .pm-enter .people-grid > :not(.skeleton),
+  .pm-enter .products > :not(.skeleton),
+  .pm-enter .roles > :not(.skeleton),
+  .pm-enter .sess-cards > :not(.skeleton) {
+    animation: pm-card .55s var(--pm-ease) backwards;
+    animation-delay: calc(.12s + var(--pm-i, 0) * var(--pm-step) + var(--pm-j, 0) * var(--pm-card));
+  }
+  .pm-enter :is(.stats, .kpis, .jobs-kpis, .jobs-grid, .home-grid, .apps, .tk-periods, .tk-board, .jprof-grid, .people-grid, .products, .roles, .sess-cards) > :nth-child(2) { --pm-j: 1; }
+  .pm-enter :is(.stats, .kpis, .jobs-kpis, .jobs-grid, .home-grid, .apps, .tk-periods, .tk-board, .jprof-grid, .people-grid, .products, .roles, .sess-cards) > :nth-child(3) { --pm-j: 2; }
+  .pm-enter :is(.stats, .kpis, .jobs-kpis, .jobs-grid, .home-grid, .apps, .tk-periods, .tk-board, .jprof-grid, .people-grid, .products, .roles, .sess-cards) > :nth-child(4) { --pm-j: 3; }
+  .pm-enter :is(.stats, .kpis, .jobs-kpis, .jobs-grid, .home-grid, .apps, .tk-periods, .tk-board, .jprof-grid, .people-grid, .products, .roles, .sess-cards) > :nth-child(5) { --pm-j: 4; }
+  .pm-enter :is(.stats, .kpis, .jobs-kpis, .jobs-grid, .home-grid, .apps, .tk-periods, .tk-board, .jprof-grid, .people-grid, .products, .roles, .sess-cards) > :nth-child(6) { --pm-j: 5; }
+  .pm-enter :is(.stats, .kpis, .jobs-kpis, .jobs-grid, .home-grid, .apps, .tk-periods, .tk-board, .jprof-grid, .people-grid, .products, .roles, .sess-cards) > :nth-child(7) { --pm-j: 6; }
+  .pm-enter :is(.stats, .kpis, .jobs-kpis, .jobs-grid, .home-grid, .apps, .tk-periods, .tk-board, .jprof-grid, .people-grid, .products, .roles, .sess-cards) > :nth-child(8) { --pm-j: 7; }
+  .pm-enter :is(.stats, .kpis, .jobs-kpis, .jobs-grid, .home-grid, .apps, .tk-periods, .tk-board, .jprof-grid, .people-grid, .products, .roles, .sess-cards) > :nth-child(n + 9) { --pm-j: 8; }
+
+  /* ---- rows of tables and lists ---- */
+  .pm-enter .t tbody > *,
+  .pm-enter .tk-cards > *,
+  .pm-enter .jrecent > *,
+  .pm-enter .sess-list > *,
+  .pm-enter .mail-list > *,
+  .pm-enter .access-list > *,
+  .pm-enter .activity > * {
+    animation: pm-row .45s var(--pm-ease) backwards;
+    animation-delay: calc(.18s + var(--pm-i, 0) * var(--pm-step) + var(--pm-j, 0) * var(--pm-card) + var(--pm-r, 0) * var(--pm-row));
+  }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(2) { --pm-r: 1; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(3) { --pm-r: 2; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(4) { --pm-r: 3; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(5) { --pm-r: 4; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(6) { --pm-r: 5; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(7) { --pm-r: 6; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(8) { --pm-r: 7; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(9) { --pm-r: 8; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(10) { --pm-r: 9; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(11) { --pm-r: 10; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(12) { --pm-r: 11; }
+  .pm-enter :is(.t tbody, .tk-cards, .jrecent, .sess-list, .mail-list, .access-list, .activity) > :nth-child(n + 13) { --pm-r: 12; }
+
+  /* ---- charts: lines draw, bars grow, the donut turns in, progress fills ---- */
+  .lchart .line { stroke-dasharray: 4000; animation: pm-draw 1.4s .35s cubic-bezier(.4, 0, .2, 1) backwards; }
+  .chart .bar { transform-box: fill-box; transform-origin: 50% 100%; animation: pm-grow-y .7s .3s var(--pm-ease) backwards; }
+  .jbars .bar { transform-origin: 0 50%; animation: pm-grow-x .8s .3s var(--pm-ease) backwards; }
+  .jbars li:nth-child(2) .bar { animation-delay: .36s; }
+  .jbars li:nth-child(3) .bar { animation-delay: .42s; }
+  .jbars li:nth-child(4) .bar { animation-delay: .48s; }
+  .jbars li:nth-child(n + 5) .bar { animation-delay: .54s; }
+  .donut svg { animation: pm-turn .9s .25s var(--pm-ease) backwards; }
+  .tk-progress-bar i { transform-origin: 0 50%; animation: pm-grow-x .9s .3s var(--pm-ease) backwards; }
+  .tk-ring { animation: pm-turn .8s .2s var(--pm-ease) backwards; }
+
+  /* ---- sign-in, registration and the other public pages ---- */
+  .auth-form > * { animation: pm-rise .55s var(--pm-ease) backwards; }
+  .auth-form > :nth-child(2) { animation-delay: .05s; }
+  .auth-form > :nth-child(3) { animation-delay: .1s; }
+  .auth-form > :nth-child(4) { animation-delay: .15s; }
+  .auth-form > :nth-child(5) { animation-delay: .2s; }
+  .auth-form > :nth-child(n + 6) { animation-delay: .25s; }
+  .auth-art > * { animation: pm-rise .8s .1s var(--pm-ease) backwards; }
+  .auth-art > :nth-child(2) { animation-delay: .22s; }
+  .auth-art > :nth-child(n + 3) { animation-delay: .34s; }
+}
+
+@keyframes pm-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pm-slide { from { opacity: 0; transform: translateX(16px); } }
+@keyframes pm-card { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+@keyframes pm-row { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pm-draw { from { stroke-dashoffset: 4000; } to { stroke-dashoffset: 0; } }
+@keyframes pm-grow-y { from { transform: scaleY(0); } }
+@keyframes pm-grow-x { from { transform: scaleX(0); } }
+@keyframes pm-turn { from { opacity: 0; transform: rotate(-35deg) scale(.86); } }
+
+/* reduced motion: everything is simply there — no movement, no staggered waits */
+@media (prefers-reduced-motion: reduce) {
+  .page *, .page, .auth-form > *, .auth-art > * { animation-delay: 0s !important; }
+  .lchart .line { stroke-dasharray: none; }
+}

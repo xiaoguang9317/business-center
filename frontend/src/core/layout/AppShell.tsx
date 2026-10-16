@@ -13,6 +13,25 @@ import { Sidebar } from './Sidebar'
 import { UserMenu } from './UserMenu'
 
 const COLLAPSE_KEY = 'bc.sidebar.collapsed'
+// longest page entrance (styles/page-motion.css), after which .pm-enter goes
+const ENTRANCE_MS = 2200
+
+/**
+ * The routed page. Re-mounted per path, it carries .pm-enter while it enters,
+ * so the entrance plays on every navigation but not when content changes later.
+ */
+function PageView() {
+  const [entering, setEntering] = useState(true)
+  useEffect(() => {
+    const id = window.setTimeout(() => setEntering(false), ENTRANCE_MS)
+    return () => window.clearTimeout(id)
+  }, [])
+  return (
+    <main className={cn('page', entering && 'pm-enter')}>
+      <Outlet />
+    </main>
+  )
+}
 
 /** Signed-in layout: sidebar, top bar (breadcrumbs, search, user menu) and the page. */
 export function AppShell() {
@@ -70,9 +89,7 @@ export function AppShell() {
             <UserMenu />
           </div>
         </header>
-        <main className="page" key={location.pathname}>
-          <Outlet />
-        </main>
+        <PageView key={location.pathname} />
       </div>
 
       {palette && <CommandPalette onClose={() => setPalette(false)} />}

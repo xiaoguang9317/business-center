@@ -42,7 +42,7 @@
   .app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .22s ease; }
   .app.collapsed { grid-template-columns: var(--side-w-collapsed) minmax(0, 1fr); }
   .main-col { min-width: 0; display: flex; flex-direction: column; }
-  .page { width: 100%; max-width: 1360px; margin: 0 auto; padding: 28px 32px 72px; animation: slideUp .3s ease; }
+  .page { width: 100%; max-width: 1360px; margin: 0 auto; padding: 28px 32px 72px; } /* entrance: styles/page-motion.css */
 
   /* ---------- sidebar ---------- */
   .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: var(--side-bg); color: var(--side-text); border-right: 1px solid var(--side-border); overflow: hidden; z-index: 40; }
