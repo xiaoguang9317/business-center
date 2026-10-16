@@ -1,4 +1,4 @@
-/** Small helpers shared by the module's hand-drawn SVG charts. */
+/** Small helpers shared by the hand-drawn SVG charts (KPI sparklines, module charts). */
 
 /**
  * A smooth line through the points (monotone cubic, like d3.curveMonotoneX):

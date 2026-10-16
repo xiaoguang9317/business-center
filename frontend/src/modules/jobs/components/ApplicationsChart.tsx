@@ -7,7 +7,7 @@ import { nf } from '@/core/lib/format'
 import { personColor } from '@/core/lib/palette'
 import { EmptyState } from '@/ui/display'
 import { useT } from '@/modules/jobs/i18n'
-import { areaPath, smoothPath } from '@/modules/jobs/lib/chart'
+import { areaPath, smoothPath } from '@/core/lib/chart'
 import type { Series } from '@/modules/jobs/types'
 
 const H = 260

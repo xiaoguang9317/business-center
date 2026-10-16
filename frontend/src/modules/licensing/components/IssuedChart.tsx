@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { cn } from '@/core/lib/cn'
 import { intlLocale } from '@/core/i18n/locale'
 import { useT } from '@/modules/licensing/i18n'
@@ -13,6 +13,7 @@ const dayLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(int
 /** Single-series bar chart (licenses per day) with hover tooltip. */
 export function IssuedChart({ data }: { data: Day[] }) {
   const host = useRef<HTMLDivElement>(null)
+  const gid = `issued-${useId().replace(/:/g, '')}`
   const [width, setWidth] = useState(600)
   const [hover, setHover] = useState<number | null>(null)
   const t = useT()
@@ -41,6 +42,12 @@ export function IssuedChart({ data }: { data: Day[] }) {
   return (
     <div ref={host} className={cn('chart', hover !== null && 'hovering')} onMouseLeave={() => setHover(null)}>
       <svg viewBox={`0 0 ${width} ${H}`} width={width} height={H} role="img" aria-label={t('chart.aria')}>
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+            <stop className="bar-top" offset="0" />
+            <stop className="bar-end" offset="1" />
+          </linearGradient>
+        </defs>
         {ticks.map((v) => (
           <g key={v}>
             <line className="gridline" x1={PAD.l} x2={width - PAD.r} y1={y(v)} y2={y(v)} />
@@ -58,6 +65,7 @@ export function IssuedChart({ data }: { data: Day[] }) {
             bar = (
               <path
                 className={cn('bar', hover === i && 'on')}
+                fill={`url(#${gid})`}
                 d={`M${x},${base} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + bw - r} Q${x + bw},${yt} ${x + bw},${yt + r} V${base} Z`}
               />
             )

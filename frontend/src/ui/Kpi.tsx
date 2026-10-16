@@ -1,6 +1,7 @@
 import { ArrowUpRight, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { areaPath, smoothPath } from '@/core/lib/chart'
 
 /** Headline number card. Pass `to` to make it a link, `spark` for a trend line. */
 export function Kpi({ icon: Icon, label, value, hint, spark, to }: {
@@ -38,17 +39,28 @@ export function KpiSkeleton() {
 }
 
 /** Tiny single-series trend line (decorative; the value is in the card). */
+/** A small trend: a smooth line over a soft wash, drawn in on mount, its latest point pulsing. */
 function Sparkline({ data }: { data: number[] }) {
+  const gid = `spark-${useId().replace(/:/g, '')}`
   const w = 96
   const h = 32
   const max = Math.max(...data, 1)
   const step = w / (data.length - 1)
-  const pts = data.map((v, i) => [i * step, h - 2 - (v / max) * (h - 4)] as const)
-  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const pts = data.map((v, i) => [i * step, h - 4 - (v / max) * (h - 8)] as const)
+  const line = smoothPath(pts)
+  const [ex, ey] = pts[pts.length - 1]
   return (
     <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <path d={`${line} L${w},${h} L0,${h} Z`} className="spark-area" />
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop className="spark-wash-top" offset="0" />
+          <stop className="spark-wash-end" offset="1" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath(line, 0, w, h)} className="spark-area" fill={`url(#${gid})`} />
       <path d={line} className="spark-line" />
+      <circle className="spark-halo" cx={ex} cy={ey} r={3} />
+      <circle className="spark-dot" cx={ex} cy={ey} r={3} />
     </svg>
   )
 }

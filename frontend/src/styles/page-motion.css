@@ -33,7 +33,6 @@
   .jbars[data-pm="in"] li:nth-child(3) .bar { animation-delay: calc(var(--pm-d, 0ms) + .22s); }
   .jbars[data-pm="in"] li:nth-child(4) .bar { animation-delay: calc(var(--pm-d, 0ms) + .28s); }
   .jbars[data-pm="in"] li:nth-child(n + 5) .bar { animation-delay: calc(var(--pm-d, 0ms) + .34s); }
-  .donut[data-pm="in"] svg { animation: pm-turn .9s calc(var(--pm-d, 0ms) + .05s) var(--pm-ease) backwards; }
   .tk-progress[data-pm="in"] .tk-progress-bar i { transform-origin: 0 50%; animation: pm-grow-x .9s calc(var(--pm-d, 0ms) + .1s) var(--pm-ease) backwards; }
   .card[data-pm="in"] .tk-ring { animation: pm-turn .8s calc(var(--pm-d, 0ms) + .1s) var(--pm-ease) backwards; }
 

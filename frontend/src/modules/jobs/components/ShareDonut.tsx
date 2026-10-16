@@ -43,7 +43,7 @@ export function ShareDonut({ series, dim }: { series: Series[]; dim?: boolean })
       <div className={cn('donut', hover && 'hovering')}>
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={t('donut.aria', { total: nf.format(total) })}>
           <g transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
-            {arcs.map((a) => (
+            {arcs.map((a, k) => (
               <circle
                 key={a.id}
                 className={cn('seg', hover === a.id && 'on')}
@@ -53,7 +53,7 @@ export function ShareDonut({ series, dim }: { series: Series[]; dim?: boolean })
                 strokeWidth={THICK}
                 strokeDasharray={`${a.len} ${C}`}
                 strokeDashoffset={a.offset}
-                style={{ '--c': personColor(a.color) } as CSSProperties}
+                style={{ '--c': personColor(a.color), '--i': k, '--t': `${THICK}px` } as CSSProperties}
                 onPointerEnter={() => setHover(a.id)}
                 onPointerLeave={() => setHover(null)}
               />
