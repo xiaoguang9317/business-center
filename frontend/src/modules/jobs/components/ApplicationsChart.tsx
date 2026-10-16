@@ -1,5 +1,5 @@
 import { LineChart } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { Link } from 'react-router'
 import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
@@ -7,7 +7,7 @@ import { nf } from '@/core/lib/format'
 import { personColor } from '@/core/lib/palette'
 import { EmptyState } from '@/ui/display'
 import { useT } from '@/modules/jobs/i18n'
-import { smoothPath } from '@/modules/jobs/lib/chart'
+import { areaPath, smoothPath } from '@/modules/jobs/lib/chart'
 import type { Series } from '@/modules/jobs/types'
 
 const H = 260
@@ -34,6 +34,7 @@ function niceScale(max: number) {
 export function ApplicationsChart({ dates, series, dim }: { dates: string[]; series: Series[]; dim?: boolean }) {
   const t = useT()
   const host = useRef<HTMLDivElement>(null)
+  const uid = useId().replace(/:/g, '')
   const [width, setWidth] = useState(640)
   const [hidden, setHidden] = useState<Set<string>>(() => new Set())
   const [hover, setHover] = useState<number | null>(null)
@@ -146,15 +147,32 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
             </text>
           ))}
 
-          {hover !== null && <line className="cross" x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={base} />}
+          {/* the crosshair glides between days (transform transition) */}
+          <line className={cn('cross', hover !== null && 'on')} x1={0} x2={0} y1={PAD.t} y2={base} style={{ transform: `translateX(${x(hover ?? n - 1)}px)` }} />
 
+          {/* soft washes first, under every line */}
           {visible.map((s) => {
-            const d = smoothPath(s.applied.map((v, i) => [x(i), y(v)] as const))
+            const gid = `${uid}-${s.profile_id}`
+            return (
+              <g key={s.profile_id} style={{ '--c': personColor(s.color) } as CSSProperties}>
+                <defs>
+                  <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+                    <stop className="wash-top" offset="0" />
+                    <stop className="wash-end" offset="1" />
+                  </linearGradient>
+                </defs>
+                <path className="area" fill={`url(#${gid})`} d={areaPath(smoothPath(s.applied.map((v, i) => [x(i), y(v)] as const)), x(0), x(n - 1), base)} />
+              </g>
+            )
+          })}
+          {visible.map((s) => {
             const style = { '--c': personColor(s.color) } as CSSProperties
             const at = hover ?? n - 1
             return (
               <g key={s.profile_id} style={style}>
-                <path className="line" d={d} />
+                <path className="line" d={smoothPath(s.applied.map((v, i) => [x(i), y(v)] as const))} />
+                {/* the latest day pulses; on hover the dot glides to the hovered day */}
+                {hover === null && <circle className="halo" cx={x(at)} cy={y(s.applied[at])} r={4} />}
                 <circle className="dot" cx={x(at)} cy={y(s.applied[at])} r={4} />
               </g>
             )

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Clock, Globe } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
@@ -9,7 +9,7 @@ import { Button } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
 import { hourlyQuery, viewerTimeZone } from '@/modules/jobs/api'
-import { smoothPath } from '@/modules/jobs/lib/chart'
+import { areaPath, smoothPath } from '@/modules/jobs/lib/chart'
 import { REGIONS, isRegion, regionLabel } from '@/modules/jobs/lib/regions'
 import { useT } from '@/modules/jobs/i18n'
 import type { HourlyLineKey, HourlyStats, Region } from '@/modules/jobs/types'
@@ -232,8 +232,12 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h)
 function HourLines({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Measure; dim?: boolean; zoneLabel: string }) {
   const t = useT()
   const host = useRef<HTMLDivElement>(null)
+  const uid = useId().replace(/:/g, '')
   const [width, setWidth] = useState(720)
   const [hover, setHover] = useState<number | null>(null)
+  // the last hovered hour: dots and crosshair fade out there (and glide on from there), not from midnight
+  const [at, setAt] = useState(0)
+  if (hover !== null && hover !== at) setAt(hover)
   const [hidden, setHidden] = useState<Set<HourlyLineKey>>(() => new Set())
   const empty = d.lines.applied.total === 0
 
@@ -341,13 +345,28 @@ function HourLines({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Me
             </text>
           ))}
 
-          {hover !== null && <line className="cross" x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={base} />}
+          {/* the crosshair glides between hours (transform transition) */}
+          <line className={cn('cross', hover !== null && 'on')} x1={0} x2={0} y1={PAD.t} y2={base} style={{ transform: `translateX(${x(at)}px)` }} />
 
+          {/* soft washes first, under every line */}
+          {visible.map((k) => (
+            <g key={k} style={lineColor(k)}>
+              <defs>
+                <linearGradient id={`${uid}-${k}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop className="wash-top" offset="0" />
+                  <stop className="wash-end" offset="1" />
+                </linearGradient>
+              </defs>
+              <path className="area" fill={`url(#${uid}-${k})`} d={areaPath(smoothPath(HOURS.map((h) => [x(h), y(val(k, h))] as const)), x(0), x(23), base)} />
+            </g>
+          ))}
           {visible.map((k) => (
             <path key={k} className="line" style={lineColor(k)} d={smoothPath(HOURS.map((h) => [x(h), y(val(k, h))] as const))} />
           ))}
-          {hover !== null &&
-            visible.map((k) => <circle key={k} className="dot" style={lineColor(k)} cx={x(hover)} cy={y(val(k, hover))} r={4} />)}
+          {/* dots glide with the crosshair; they're kept mounted so they can move */}
+          {visible.map((k) => (
+            <circle key={k} className={cn('dot', hover === null && 'off')} style={lineColor(k)} cx={x(at)} cy={y(val(k, at))} r={4} />
+          ))}
 
           {lead && hover === null && val(lead, peak) > 0 && (
             <text className="peak" x={x(peak)} y={y(val(lead, peak)) - 8} textAnchor={peak === 0 ? 'start' : peak === 23 ? 'end' : 'middle'}>

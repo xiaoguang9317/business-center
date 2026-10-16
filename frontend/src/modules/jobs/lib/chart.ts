@@ -31,3 +31,10 @@ export function smoothPath(pts: readonly (readonly [number, number])[]): string 
   }
   return d
 }
+
+/** The area under a line path, closed along the baseline (for the soft wash under each line). */
+export function areaPath(line: string, x0: number, x1: number, base: number): string {
+  if (!line) return ''
+  const f = (v: number) => v.toFixed(1)
+  return `${line} L${f(x1)},${f(base)} L${f(x0)},${f(base)} Z`
+}
