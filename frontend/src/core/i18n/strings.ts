@@ -47,15 +47,14 @@ export const { t, useT } = defineMessages({
   'cmd.open': 'open',
   'cmd.close': 'close',
 
-  // idle lock
-  'lock.warn': 'Locking in {seconds}s due to inactivity — move the mouse or press a key to stay.',
+  // screen lock
   'lock.label': 'Screen locked',
   'lock.locked': '{app} is locked',
   'lock.password': 'Password',
   'lock.unlock': 'Unlock',
   'lock.wrong': 'Wrong password.',
   'lock.notYou': 'Not {user}? Sign out',
-  'lock.foot': 'Locked after {minutes} minutes of inactivity. Unsaved work is kept.',
+  'lock.foot': 'Unsaved work is kept while the screen is locked.',
 
   // access
   'noAccess.title': 'No access',
@@ -139,14 +138,13 @@ export const { t, useT } = defineMessages({
   'cmd.open': '打开',
   'cmd.close': '关闭',
 
-  'lock.warn': '由于长时间未操作，将在 {seconds} 秒后锁屏——移动鼠标或按任意键即可保持登录。',
   'lock.label': '屏幕已锁定',
   'lock.locked': '{app}已锁定',
   'lock.password': '密码',
   'lock.unlock': '解锁',
   'lock.wrong': '密码错误。',
   'lock.notYou': '不是 {user}？退出登录',
-  'lock.foot': '{minutes} 分钟未操作后自动锁屏。未保存的工作不会丢失。',
+  'lock.foot': '锁屏期间，未保存的工作不会丢失。',
 
   'noAccess.title': '无权访问',
   'noAccess.heading': '您无权访问此页面',

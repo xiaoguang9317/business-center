@@ -525,14 +525,14 @@ func emptyStages() map[string]int {
 	return out
 }
 
-// stats feeds the dashboard for the last ?days (7–365): applications per
+// stats feeds the dashboard for the last ?days (1 = today … 365): applications per
 // profile per day (by the day they were applied), where those applications
 // stand now, today / this week, and where they came from. tz_offset is
 // JavaScript's getTimezoneOffset, so days match the viewer.
 func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	days := 30
-	if v, err := strconv.Atoi(q.Get("days")); err == nil && v >= 7 && v <= 365 {
+	if v, err := strconv.Atoi(q.Get("days")); err == nil && v >= 1 && v <= 365 {
 		days = v
 	}
 	offsetMin := 0
@@ -543,13 +543,16 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().In(loc)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
 	start := today.AddDate(0, 0, -(days - 1))
-	startUTC := time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, time.UTC) // day keys from the DB are UTC dates
+	// "this week" always needs 7 days, even when the range is shorter (today)
+	span := max(days, 7)
+	from := today.AddDate(0, 0, -(span - 1))
+	fromUTC := time.Date(from.Year(), from.Month(), from.Day(), 0, 0, 0, 0, time.UTC) // day keys from the DB are UTC dates
 
 	ps, ids, ok := m.filteredProfiles(w, r)
 	if !ok {
 		return
 	}
-	counts, err := m.store.DailyCounts(r.Context(), start, offsetMin, ids)
+	counts, err := m.store.DailyCounts(r.Context(), from, offsetMin, ids)
 	if err != nil {
 		httpx.StoreError(w, err, "stats")
 		return
@@ -584,8 +587,18 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			continue
 		}
-		d := int(c.Day.Sub(startUTC).Hours() / 24)
-		if d < 0 || d >= days {
+		d := int(c.Day.Sub(fromUTC).Hours() / 24) // 0 … span-1, today = span-1
+		if d < 0 || d >= span {
+			continue
+		}
+		if d == span-1 {
+			totals.Today += c.Count
+		}
+		if d >= span-7 {
+			totals.Week += c.Count
+		}
+		d -= span - days // position inside the chosen range
+		if d < 0 {
 			continue
 		}
 		s := &series[i]
@@ -594,12 +607,6 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 		s.Stages[c.Stage] += c.Count
 		totals.Total += c.Count
 		totals.Stages[c.Stage] += c.Count
-		if d == days-1 {
-			totals.Today += c.Count
-		}
-		if d >= days-7 {
-			totals.Week += c.Count
-		}
 	}
 	httpx.JSON(w, 200, map[string]any{"days": days, "dates": dates, "series": series, "totals": totals, "sources": sources})
 }

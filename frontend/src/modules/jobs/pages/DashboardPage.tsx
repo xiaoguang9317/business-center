@@ -21,7 +21,7 @@ import { STAGES, interviews, responseRate, stageLabel } from '@/modules/jobs/lib
 import { P } from '@/modules/jobs/permissions'
 import type { Stats } from '@/modules/jobs/types'
 
-const RANGES = ['7', '30', '90'] as const
+const RANGES = ['1', '7', '30', '90'] as const // '1' = today
 type Range = (typeof RANGES)[number]
 
 export function DashboardPage() {
@@ -30,6 +30,9 @@ export function DashboardPage() {
   const [params, setParams] = useSearchParams()
   const range: Range = (RANGES as readonly string[]).includes(params.get('days') ?? '') ? (params.get('days') as Range) : '30'
   const days = Number(range)
+  // the range in subtitles: "last 30 days" / "in the last 30 days", or "today"
+  const last = days === 1 ? t('when.today') : t('when.lastN', { n: days })
+  const inLast = days === 1 ? t('when.today') : t('when.inLastN', { n: days })
   const profiles = useQuery(profilesQuery)
   const stats = useQuery(statsQuery(days, { region: '', profile: '' }))
   const s = stats.data
@@ -93,7 +96,7 @@ export function DashboardPage() {
     <>
       {header}
       <div className="jobs-bar">
-        <Segmented label={t('dash.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: t('dash.days', { n: r }) }))} />
+        <Segmented label={t('dash.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: r === '1' ? t('dash.today') : t('dash.days', { n: r }) }))} />
       </div>
       {!s ? (
         <div className="jobs-kpis">
@@ -109,7 +112,7 @@ export function DashboardPage() {
         <Card className="mb-4">
           <EmptyState
             icon={Puzzle}
-            title={t('dash.noAppsTitle', { n: days })}
+            title={t('dash.noAppsTitle', { when: inLast })}
             action={<LinkButton variant="primary" to="/jobs/profiles"><Puzzle size={15} /> {t('apps.setupExtension')}</LinkButton>}
           >
             {t.rich('dash.noAppsBody', { a: profilesLink })}
@@ -119,13 +122,13 @@ export function DashboardPage() {
 
       <div className="jobs-grid">
         <Card>
-          <CardHeader title={t('chart.title')} subtitle={t('chart.subtitle', { n: days })} />
+          <CardHeader title={t('chart.title')} subtitle={t('chart.subtitle', { when: last })} />
           <div className="pt-3 pb-2">
             {s ? <ApplicationsChart dates={s.dates} series={s.series} dim={dim} /> : <div className="h-[300px] px-5"><Skeleton className="h-full!" /></div>}
           </div>
         </Card>
         <Card>
-          <CardHeader title={t('donut.title')} subtitle={t('donut.subtitle', { n: days })} />
+          <CardHeader title={t('donut.title')} subtitle={t('donut.subtitle', { when: inLast })} />
           {s ? <ShareDonut series={s.series} dim={dim} /> : <div className="h-[220px] p-5"><Skeleton className="h-full!" /></div>}
         </Card>
       </div>
@@ -136,7 +139,7 @@ export function DashboardPage() {
         <Card>
           <CardHeader
             title={t('funnel.title')}
-            subtitle={t('funnel.subtitle', { n: days })}
+            subtitle={t('funnel.subtitle', { when: inLast })}
             action={
               s && (
                 <select className="select jfunnel-profile" aria-label={t('filter.profile')} value={pipeProfile} onChange={(e) => setPipeProfile(e.target.value)}>
@@ -153,14 +156,14 @@ export function DashboardPage() {
           )}
         </Card>
         <Card>
-          <CardHeader title={t('sources.title')} subtitle={t('sources.subtitle', { n: days })} />
+          <CardHeader title={t('sources.title')} subtitle={t('sources.subtitle', { when: last })} />
           {s ? <SourceBars sources={s.sources ?? []} total={s.totals.total} dim={dim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
         </Card>
       </div>
 
       <div className="jobs-grid">
         <Card>
-          <CardHeader title={t('byProfile.title')} subtitle={t('byProfile.subtitle', { n: days })} />
+          <CardHeader title={t('byProfile.title')} subtitle={t('byProfile.subtitle', { when: inLast })} />
           {!s ? (
             <div className="p-5"><Skeleton /><Skeleton className="mt-3" /></div>
           ) : (
@@ -217,7 +220,7 @@ function Kpis({ s, days }: { s: Stats; days: number }) {
   const share = (v: number) => (tot.total > 0 ? t('kpi.ofTotal', { rate: Math.round((v / tot.total) * 100) }) : t('kpi.inPeriod'))
   return (
     <div className="jobs-kpis">
-      <Stat icon={Send} label={t('kpi.total')} value={nf.format(tot.total)}>{t('kpi.totalHint', { n: days })}</Stat>
+      <Stat icon={Send} label={t('kpi.total')} value={nf.format(tot.total)}>{t('kpi.totalHint', { when: days === 1 ? t('when.today') : t('when.lastN', { n: days }) })}</Stat>
       <Stat icon={BriefcaseBusiness} label={t('kpi.today')} value={nf.format(tot.today)}>{t('kpi.todayHint')}</Stat>
       <Stat icon={CalendarDays} label={t('kpi.week')} value={nf.format(tot.week)}>{t('kpi.weekHint')}</Stat>
       <Stat icon={CalendarCheck} label={t('kpi.interviews')} value={nf.format(interviews(st))}>{share(interviews(st))}</Stat>

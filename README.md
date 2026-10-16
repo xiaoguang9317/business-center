@@ -104,7 +104,7 @@ Vercel serves the React app; the Go server and PostgreSQL run on a host that kee
 - **Command palette (`Ctrl K`):** jump to any page or run an action. It only lists what your roles allow.
 - **Sidebar:** grouped by module, collapsible to icons; on mobile it becomes a slide-out drawer.
 - **Themes:** light and dark, from the user menu or the palette.
-- **Auto-lock:** after 5 minutes without activity (any tab), the screen locks and asks for your password. Unsaved work stays open underneath, and reloading doesn't unlock it. You can also lock manually from the user menu or the palette. Change the timeout with `IDLE_LOCK_MINUTES` in `frontend/src/app/config.ts`.
+- **Screen lock:** lock the screen from the user menu or the command palette; it asks for your password to unlock (it doesn't lock by itself). Unsaved work stays open underneath, and reloading doesn't unlock it.
 - **Shortcuts:** `Ctrl K` palette · `/` focus search · `Esc` close dialogs.
 
 ## Call Manager

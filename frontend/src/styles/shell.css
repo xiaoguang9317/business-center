@@ -221,7 +221,6 @@
 
 /* ---------- idle lock ---------- */
 @layer components {
-  .idle-warn { position: fixed; z-index: 80; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; padding: 11px 16px; border-radius: 12px; background: var(--text); color: var(--bg); font-size: 13.5px; font-weight: 500; box-shadow: var(--shadow-lg); animation: toastIn .3s ease; max-width: calc(100vw - 32px); }
   #lock-root { position: relative; z-index: 1000; }
   .lock-screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; padding: 24px; color: #fff; isolation: isolate; overflow: hidden;
     background: radial-gradient(900px 600px at 15% 10%, rgba(74, 139, 230, .45), transparent 60%), radial-gradient(800px 600px at 90% 90%, rgba(169, 200, 245, .16), transparent 60%), #0A0B12; animation: fade .3s ease; }

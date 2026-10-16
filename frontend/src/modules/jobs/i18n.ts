@@ -57,16 +57,21 @@ export const { t, useT } = defineMessages({
   'dash.subtitle': 'Applications recorded by the browser extension or added by hand, per day, per profile and per source.',
   'dash.range': 'Period',
   'dash.days': '{n} days',
+  'dash.today': 'Today',
+  // {when} in the texts below: the chosen range
+  'when.lastN': 'last {n} days',
+  'when.inLastN': 'in the last {n} days',
+  'when.today': 'today',
   'dash.loadFailed': 'Couldn’t load the dashboard',
   'dash.noProfiles': 'No profiles yet',
   'dash.noProfilesBody': 'Create a profile for each candidate, then connect the 天下 Job Tracker browser extension to it — applications then show up here automatically.',
   'dash.createProfile': 'Create a profile',
-  'dash.noAppsTitle': 'No applications in the last {n} days',
+  'dash.noAppsTitle': 'No applications {when}',
   'dash.noAppsBody': 'Applications are recorded by the 天下 Job Tracker Chrome extension whenever the apply tool reports an outcome. Create a key for a profile under <a>Profiles</a> and follow the setup steps.',
 
   // KPIs
   'kpi.total': 'Applications',
-  'kpi.totalHint': 'last {n} days',
+  'kpi.totalHint': '{when}',
   'kpi.today': 'Today',
   'kpi.todayHint': 'applications today',
   'kpi.week': 'This week',
@@ -81,8 +86,8 @@ export const { t, useT } = defineMessages({
 
   // line chart
   'chart.title': 'Applications per day',
-  'chart.subtitle': 'One line per profile · last {n} days',
-  'chart.aria': 'Line chart: applications per day for each profile over the last {n} days',
+  'chart.subtitle': 'One line per profile · {when}',
+  'chart.aria': 'Line chart: applications per day for each profile {when}',
   'chart.caption': 'Applications per day by profile',
   'chart.date': 'Date',
   'chart.total': 'Total',
@@ -138,14 +143,14 @@ export const { t, useT } = defineMessages({
 
   // donut
   'donut.title': 'Share by profile',
-  'donut.subtitle': 'Applications in the last {n} days',
+  'donut.subtitle': 'Applications {when}',
   'donut.aria': 'Donut chart: each profile’s share of {total} applications',
   'donut.total': 'applications',
   'donut.empty': 'Nothing to compare yet',
 
   // funnel
   'funnel.title': 'Pipeline',
-  'funnel.subtitle': 'How far the last {n} days’ applications got',
+  'funnel.subtitle': 'How far applications {when} got',
   'funnel.empty': 'No applications in this period',
   'funnel.applied': 'Applied',
   'funnel.interview': 'Reached interview',
@@ -157,7 +162,7 @@ export const { t, useT } = defineMessages({
 
   // sources
   'sources.title': 'By source',
-  'sources.subtitle': 'Job boards, ATS and other sites · last {n} days',
+  'sources.subtitle': 'Job boards, ATS and other sites · {when}',
   'sources.empty': 'No sources yet',
   'sources.emptyBody': 'The source is detected from the job page address the extension sends.',
   'sources.open': 'Show applications from {name}',
@@ -165,7 +170,7 @@ export const { t, useT } = defineMessages({
 
   // per-profile table
   'byProfile.title': 'By profile',
-  'byProfile.subtitle': 'Current stage of the last {n} days’ applications',
+  'byProfile.subtitle': 'Current stage of applications {when}',
   'th.profile': 'Profile',
   'th.total': 'Total',
   'th.stage': 'Stage',
@@ -357,15 +362,19 @@ export const { t, useT } = defineMessages({
   'dash.subtitle': '由浏览器扩展记录或手动添加的投递，按天、按档案、按来源统计。',
   'dash.range': '时间范围',
   'dash.days': '近 {n} 天',
+  'dash.today': '今天',
+  'when.lastN': '近 {n} 天',
+  'when.inLastN': '近 {n} 天',
+  'when.today': '今天',
   'dash.loadFailed': '无法加载监控面板',
   'dash.noProfiles': '还没有求职档案',
   'dash.noProfilesBody': '为每位候选人创建档案，再为档案连接“天下 Job Tracker”浏览器扩展，之后投递记录会自动显示在这里。',
   'dash.createProfile': '创建档案',
-  'dash.noAppsTitle': '近 {n} 天没有投递记录',
+  'dash.noAppsTitle': '{when}没有投递记录',
   'dash.noAppsBody': '每当投递工具上报结果时，“天下 Job Tracker”Chrome 扩展都会自动记录投递。请在<a>求职档案</a>中为档案创建密钥，并按步骤完成设置。',
 
   'kpi.total': '投递',
-  'kpi.totalHint': '近 {n} 天',
+  'kpi.totalHint': '{when}',
   'kpi.today': '今日',
   'kpi.todayHint': '今日投递',
   'kpi.week': '本周',
@@ -379,8 +388,8 @@ export const { t, useT } = defineMessages({
   'kpi.inPeriod': '本时间段内',
 
   'chart.title': '每日投递',
-  'chart.subtitle': '每条线代表一个档案 · 近 {n} 天',
-  'chart.aria': '折线图：近 {n} 天每个档案的每日投递数',
+  'chart.subtitle': '每条线代表一个档案 · {when}',
+  'chart.aria': '折线图：{when}每个档案的每日投递数',
   'chart.caption': '各档案每日投递数',
   'chart.date': '日期',
   'chart.total': '合计',
@@ -435,13 +444,13 @@ export const { t, useT } = defineMessages({
   'hourly.loadFailed': '无法加载按小时统计',
 
   'donut.title': '各档案占比',
-  'donut.subtitle': '近 {n} 天的投递',
+  'donut.subtitle': '{when}的投递',
   'donut.aria': '环形图：各档案在 {total} 条投递中的占比',
   'donut.total': '条投递',
   'donut.empty': '暂无可比较的数据',
 
   'funnel.title': '投递进展',
-  'funnel.subtitle': '近 {n} 天的投递推进到了哪一步',
+  'funnel.subtitle': '{when}的投递推进到了哪一步',
   'funnel.empty': '该时间段内没有投递记录',
   'funnel.applied': '已投递',
   'funnel.interview': '进入面试',
@@ -452,14 +461,14 @@ export const { t, useT } = defineMessages({
   'funnel.fromPrev': '占上一步的 {rate}',
 
   'sources.title': '按来源',
-  'sources.subtitle': '招聘网站、ATS 和其他网站 · 近 {n} 天',
+  'sources.subtitle': '招聘网站、ATS 和其他网站 · {when}',
   'sources.empty': '暂无来源数据',
   'sources.emptyBody': '来源根据扩展发送的职位页面地址自动识别。',
   'sources.open': '查看来自 {name} 的投递',
   'sources.more': '另有 {count} 个来源，共 {n} 条投递',
 
   'byProfile.title': '按档案统计',
-  'byProfile.subtitle': '近 {n} 天投递的当前阶段',
+  'byProfile.subtitle': '{when}投递的当前阶段',
   'th.profile': '档案',
   'th.total': '合计',
   'th.stage': '阶段',

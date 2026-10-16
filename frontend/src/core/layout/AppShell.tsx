@@ -8,8 +8,8 @@ import { Button } from '@/ui/Button'
 import { hasOpenOverlay } from '@/ui/overlayStack'
 import { Breadcrumbs } from './Breadcrumbs'
 import { CommandPalette } from './CommandPalette'
-import { IdleLock } from './IdleLock'
 import { usePageMotion } from './pageMotion'
+import { ScreenLock } from './ScreenLock'
 import { Sidebar } from './Sidebar'
 import { UserMenu } from './UserMenu'
 
@@ -88,7 +88,7 @@ export function AppShell() {
       </div>
 
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
-      <IdleLock />
+      <ScreenLock />
     </div>
   )
 }

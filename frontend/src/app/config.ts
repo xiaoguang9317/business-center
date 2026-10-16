@@ -24,5 +24,3 @@ export const brand = defineMessages({
   'fact.secure': '默认安全',
 })
 
-/** Lock the screen after this many minutes without mouse/keyboard/touch activity. */
-export const IDLE_LOCK_MINUTES = 5

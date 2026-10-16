@@ -127,7 +127,7 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
           width={width}
           height={H}
           role="img"
-          aria-label={t('chart.aria', { n })}
+          aria-label={t('chart.aria', { when: n === 1 ? t('when.today') : t('when.inLastN', { n }) })}
           tabIndex={0}
           onPointerMove={(e) => setHover(indexAt(e))}
           onPointerLeave={() => setHover(null)}

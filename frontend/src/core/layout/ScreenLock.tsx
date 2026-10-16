@@ -1,10 +1,10 @@
-import { ArrowRight, Lock, LogOut, Timer } from 'lucide-react'
+import { ArrowRight, Lock, LogOut } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { APP_NAME, IDLE_LOCK_MINUTES, brand } from '@/app/config'
+import { APP_NAME, brand } from '@/app/config'
 import { BrandIcon } from '@/app/BrandIcon'
 import { api, ApiError } from '@/core/api/client'
-import { lastActivity, lockScreen, markActivity, unlockScreen, useLocked } from '@/core/auth/lock'
+import { unlockScreen, useLocked } from '@/core/auth/lock'
 import { useAuth } from '@/core/auth/useAuth'
 import { LanguageSwitch } from '@/core/i18n/LanguageSwitch'
 import { intlLocale } from '@/core/i18n/locale'
@@ -12,42 +12,15 @@ import { useT } from '@/core/i18n/strings'
 import { initials } from '@/core/lib/format'
 import { Button } from '@/ui/Button'
 
-const IDLE_MS = IDLE_LOCK_MINUTES * 60_000
-const WARN_MS = 30_000
-const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const
-
 /**
- * Locks the screen after IDLE_LOCK_MINUTES without activity in any tab, and
- * renders the lock screen while locked. The app stays mounted underneath
- * (made inert) so unsaved work survives. The session stays valid while
- * locked, so the password alone unlocks (no second factor); if the session
- * ended meanwhile, the user is sent to the normal sign-in.
+ * The lock screen, shown while the screen is locked by hand (user menu or
+ * command palette). The app stays mounted underneath (made inert) so unsaved
+ * work survives. The session stays valid while locked, so the password alone
+ * unlocks (no second factor); if the session ended meanwhile, the user is
+ * sent to the normal sign-in. There is no automatic lock after inactivity.
  */
-export function IdleLock() {
+export function ScreenLock() {
   const locked = useLocked()
-  const [warnLeft, setWarnLeft] = useState<number | null>(null)
-  const t = useT()
-
-  // record activity; check the idle deadline every second
-  useEffect(() => {
-    if (locked) return
-    const onActivity = () => markActivity()
-    for (const ev of ACTIVITY_EVENTS) window.addEventListener(ev, onActivity, { passive: true })
-    if (!lastActivity()) markActivity(true)
-    const tick = setInterval(() => {
-      const idle = Date.now() - lastActivity()
-      if (idle >= IDLE_MS) {
-        setWarnLeft(null)
-        lockScreen()
-      } else {
-        setWarnLeft(idle >= IDLE_MS - WARN_MS ? Math.ceil((IDLE_MS - idle) / 1000) : null)
-      }
-    }, 1000)
-    return () => {
-      for (const ev of ACTIVITY_EVENTS) window.removeEventListener(ev, onActivity)
-      clearInterval(tick)
-    }
-  }, [locked])
 
   // while locked, make everything else unreachable by mouse and keyboard
   useEffect(() => {
@@ -57,16 +30,7 @@ export function IdleLock() {
     return () => others.forEach((el) => (el.inert = false))
   }, [locked])
 
-  if (locked) return createPortal(<LockScreen />, lockRoot())
-  if (warnLeft !== null) {
-    return (
-      <div className="idle-warn" role="status">
-        <Timer size={16} />
-        {t('lock.warn', { seconds: warnLeft })}
-      </div>
-    )
-  }
-  return null
+  return locked ? createPortal(<LockScreen />, lockRoot()) : null
 }
 
 function lockRoot() {
@@ -159,7 +123,7 @@ function LockScreen() {
           <LogOut size={14} /> {t('lock.notYou', { user: user.username })}
         </button>
       </form>
-      <p className="lock-foot">{t('lock.foot', { minutes: IDLE_LOCK_MINUTES })}</p>
+      <p className="lock-foot">{t('lock.foot')}</p>
     </div>
   )
 }
