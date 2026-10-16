@@ -1,5 +1,5 @@
 import { Menu, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useT } from '@/core/i18n/strings'
 import { cn } from '@/core/lib/cn'
@@ -9,25 +9,20 @@ import { hasOpenOverlay } from '@/ui/overlayStack'
 import { Breadcrumbs } from './Breadcrumbs'
 import { CommandPalette } from './CommandPalette'
 import { IdleLock } from './IdleLock'
+import { usePageMotion } from './pageMotion'
 import { Sidebar } from './Sidebar'
 import { UserMenu } from './UserMenu'
 
 const COLLAPSE_KEY = 'bc.sidebar.collapsed'
-// longest page entrance (styles/page-motion.css), after which .pm-enter goes
-const ENTRANCE_MS = 2200
-
 /**
- * The routed page. Re-mounted per path, it carries .pm-enter while it enters,
- * so the entrance plays on every navigation but not when content changes later.
+ * The routed page, re-mounted per path. Its parts animate in as they come
+ * into view (usePageMotion), so off-screen tables and charts wait their turn.
  */
 function PageView() {
-  const [entering, setEntering] = useState(true)
-  useEffect(() => {
-    const id = window.setTimeout(() => setEntering(false), ENTRANCE_MS)
-    return () => window.clearTimeout(id)
-  }, [])
+  const ref = useRef<HTMLElement>(null)
+  usePageMotion(ref)
   return (
-    <main className={cn('page', entering && 'pm-enter')}>
+    <main ref={ref} className="page">
       <Outlet />
     </main>
   )
