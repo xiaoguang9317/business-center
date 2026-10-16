@@ -22,8 +22,9 @@ license_key/
 │           ├── calls/             Call Manager: Google/Outlook calendars, Gmail/Outlook/IMAP mail, schedule, interviews
 │           ├── identity/          sign-in, registration, account, users, roles, route guard
 │           ├── jobs/              Job Applications: profiles, applications from the browser extension, monitoring
-│           └── licensing/         products, licenses, verification, signing key
-│               └── keys/          Ed25519 + key format (pure, unit-tested)
+│           ├── licensing/         products, licenses, verification, signing key
+│           │   └── keys/          Ed25519 + key format (pure, unit-tested)
+│           └── tickets/           Ticket Management: each user's daily / weekly / monthly / yearly tickets
 ├── extension/                     Chrome extension "天下 Job Tracker" (MV3; zipped into the frontend's public/downloads at build)
 └── frontend/src/
     ├── main.tsx
@@ -43,7 +44,8 @@ license_key/
     │   ├── home/                  business overview (built from module widgets)
     │   ├── calls/                 module.tsx · permissions.ts · types.ts · api/ · pages/ · components/ · lib/ · calls.css
     │   ├── identity/              module.tsx · permissions.ts · types.ts · api/ · pages/ · components/
-    │   └── licensing/             module.tsx · permissions.ts · types.ts · api/ · pages/ · components/ · lib/
+    │   ├── licensing/             module.tsx · permissions.ts · types.ts · api/ · pages/ · components/ · lib/
+    │   └── tickets/               module.tsx · permissions.ts · types.ts · api/ · pages/ · components/ · lib/ · tickets.css
     └── styles/                    theme.css (tokens) · components.css · shell.css
 ```
 

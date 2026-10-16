@@ -23,7 +23,7 @@ import (
 	"businesscenter/internal/modules/jobs"
 	"businesscenter/internal/modules/licensing"
 	"businesscenter/internal/modules/licensing/keys"
-	"businesscenter/internal/modules/timetrack"
+	"businesscenter/internal/modules/tickets"
 	"businesscenter/internal/platform"
 	"businesscenter/internal/platform/authz"
 	"businesscenter/internal/platform/config"
@@ -88,7 +88,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 		licensing.Permissions,
 		calls.Permissions,
 		jobs.Permissions,
-		timetrack.Permissions,
+		tickets.Permissions,
 		identity.Permissions,
 	)
 
@@ -138,7 +138,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 
 	jobsMod := jobs.New(db, jobsMail{callsMod}, cfg.AppURL)
 
-	modules := []platform.Module{identityMod, licensingMod, callsMod, jobsMod, timetrack.New(db)}
+	modules := []platform.Module{identityMod, licensingMod, callsMod, jobsMod, tickets.New(db)}
 
 	// ---- http ----
 	httpx.TrustProxy = cfg.TrustProxy
