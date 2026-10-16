@@ -69,5 +69,6 @@ func (m *Module) Routes(r *httpx.Router) {
 	r.Private("GET /api/jobs/applications", m.listApplications, PermView)
 	r.Private("POST /api/jobs/applications", m.createApplication, PermManage)
 	r.Private("PATCH /api/jobs/applications/{id}", m.updateApplication, PermManage)
+	r.Private("GET /api/jobs/applications/{id}/history", m.applicationHistory, PermView)
 	r.Private("DELETE /api/jobs/applications/{id}", m.deleteApplication, PermManage)
 }

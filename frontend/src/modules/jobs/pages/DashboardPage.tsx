@@ -19,7 +19,7 @@ import { StageFunnel } from '@/modules/jobs/components/StageFunnel'
 import { useT } from '@/modules/jobs/i18n'
 import { STAGES, interviews, responseRate, stageLabel } from '@/modules/jobs/lib/stages'
 import { P } from '@/modules/jobs/permissions'
-import type { Stats } from '@/modules/jobs/types'
+import type { RejectedStep, Stats } from '@/modules/jobs/types'
 
 const RANGES = ['1', '7', '30', '90'] as const // '1' = today
 type Range = (typeof RANGES)[number]
@@ -40,6 +40,9 @@ export function DashboardPage() {
   const qPipe = params.get('pprofile') ?? ''
   const pipeSeries = s?.series.find((x) => x.profile_id === qPipe)
   const pipeProfile = pipeSeries ? qPipe : ''
+  // rejections by step, for the pipeline's profile (or everyone)
+  const rejectedBy: Partial<Record<RejectedStep | '', number>> = {}
+  for (const x of s?.rejected_steps ?? []) if (!pipeProfile || x.profile_id === pipeProfile) rejectedBy[x.step] = (rejectedBy[x.step] ?? 0) + x.count
   const setPipeProfile = (v: string) =>
     setParams((p) => {
       const n = new URLSearchParams(p)
@@ -150,7 +153,7 @@ export function DashboardPage() {
             }
           />
           {s ? (
-            <StageFunnel stages={pipeSeries ? pipeSeries.stages : s.totals.stages} total={pipeSeries ? pipeSeries.total : s.totals.total} dim={dim} />
+            <StageFunnel stages={pipeSeries ? pipeSeries.stages : s.totals.stages} total={pipeSeries ? pipeSeries.total : s.totals.total} dim={dim} rejectedBy={rejectedBy} />
           ) : (
             <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>
           )}

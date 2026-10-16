@@ -125,6 +125,56 @@
   .jfunnel .bar.f-rejected { background: var(--st-rejected); }
   .jfunnel-rej { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-strong); }
   .jfunnel-rej .lbl { color: var(--bad); }
+  /* rejections by step, indented under the Rejected bar */
+  /* same columns as the bars above (.jbars li); only the label is indented, with a guide */
+  .jfunnel-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .jfunnel-steps li { font-size: 12.5px; }
+  .jfunnel-steps .lbl { position: relative; padding-left: 16px; color: var(--text-2); }
+  .jfunnel-steps .lbl::before { content: ""; position: absolute; left: 4px; top: -9px; width: 7px; height: 16px; border-left: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); border-bottom-left-radius: 4px; }
+  .jfunnel-steps .track { height: 10px; }
+  .jfunnel-steps .bar { opacity: .75; }
+
+  /* under the stage: where a rejection happened, or ATS score · industry */
+  .jstage-meta { margin-top: 4px; font-size: 11.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .jstage-meta.is-rej { color: var(--bad); }
+
+  /* the rejection-step picker */
+  .jsteps { display: flex; flex-direction: column; gap: 8px; }
+  .jstep { all: unset; box-sizing: border-box; display: flex; align-items: flex-start; gap: 12px; padding: 11px 13px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface); cursor: var(--cursor-pointer); transition: border-color .15s, background .15s; }
+  .jstep:hover { border-color: var(--border-strong); }
+  .jstep:focus-visible { box-shadow: var(--focus); }
+  .jstep.on { border-color: color-mix(in srgb, var(--bad) 55%, var(--border)); background: var(--bad-soft); }
+  .jstep-n { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 650; color: var(--text-2); background: var(--surface-2); }
+  .jstep.on .jstep-n { color: #fff; background: var(--bad); }
+  .jstep-txt { display: flex; flex-direction: column; min-width: 0; }
+  .jstep-txt b { font-weight: 600; font-size: 13.5px; }
+  .jstep-txt span { font-size: 12.5px; color: var(--muted); }
+
+  /* ATS score: the number with a small meter (strong / fair / weak, also named in the hint) */
+  .jats { display: flex; align-items: center; gap: 10px; }
+  .jats .input { width: 96px; flex: none; }
+  .jats-meter { flex: 1; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+  .jats-meter i { display: block; height: 100%; width: var(--v); border-radius: inherit; background: var(--muted); transition: width .3s var(--pm-ease, ease), background .3s; }
+  .jats-meter.is-strong i { background: var(--good); }
+  .jats-meter.is-fair i { background: var(--warn); }
+  .jats-meter.is-weak i { background: var(--bad); }
+
+  /* an application's history: a small vertical timeline */
+  .jhist { list-style: none; margin: 0; padding: 2px 0 0; }
+  .jhist li { --st: var(--accent); position: relative; display: flex; gap: 12px; padding: 0 0 12px; }
+  .jhist li::before { content: ""; position: absolute; left: 5px; top: 14px; bottom: 0; width: 2px; border-radius: 1px; background: var(--border); }
+  .jhist li.last { padding-bottom: 0; }
+  .jhist li.last::before { display: none; }
+  .jhist-dot { width: 12px; height: 12px; flex: none; margin-top: 3px; border-radius: 50%; background: var(--st); box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px color-mix(in srgb, var(--st) 35%, transparent); }
+  .jhist-main { display: flex; flex-direction: column; min-width: 0; }
+  .jhist-main b { font-size: 13px; font-weight: 600; }
+  .jhist-main span { font-size: 12px; color: var(--muted); }
+  .jhist .stage-applied { --st: var(--st-applied); }
+  .jhist .stage-interview { --st: var(--st-interview); }
+  .jhist .stage-tech { --st: var(--st-tech); }
+  .jhist .stage-final { --st: var(--st-final); }
+  .jhist .stage-offer { --st: var(--st-offer); }
+  .jhist .stage-rejected { --st: var(--st-rejected); }
   .jsources .kind { flex: none; padding: 0 5px; border-radius: 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: var(--text-2); background: var(--surface-2); }
   .jsources .k-board .kind { color: var(--accent); background: var(--accent-soft); }
   .jsources .k-other .kind { background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); }

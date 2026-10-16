@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -364,6 +365,10 @@ func (m *Module) listApplications(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 400, "unknown stage")
 		return
 	}
+	if f.RejectedStep = q.Get("rstep"); f.RejectedStep != "" && !validStep(f.RejectedStep) {
+		httpx.Error(w, 400, "unknown rejection step")
+		return
+	}
 	if v, err := strconv.Atoi(q.Get("limit")); err == nil && v > 0 && v <= 200 {
 		f.Limit = v
 	}
@@ -399,6 +404,39 @@ type appBody struct {
 	Source     string     `json:"source"`
 	OccurredAt *time.Time `json:"occurred_at"` // RFC 3339
 	Timezone   string     `json:"timezone"`    // zone the time belongs to, e.g. "Asia/Shanghai"
+	// optional; on PATCH a field that's left out keeps its value, null clears it
+	RejectedStep optString `json:"rejected_step"` // application | intro | tech | final (with stage "rejected")
+	ATSScore     optInt    `json:"ats_score"`     // 0–100
+	Industry     *string   `json:"industry"`      // an industry key, "" = none
+}
+
+// optString / optInt tell "left out" (Set false) apart from null (Set, nil).
+type optString struct {
+	Set bool
+	V   *string
+}
+
+func (o *optString) UnmarshalJSON(b []byte) error {
+	o.Set = true
+	if string(b) == "null" {
+		o.V = nil
+		return nil
+	}
+	return json.Unmarshal(b, &o.V)
+}
+
+type optInt struct {
+	Set bool
+	V   *int
+}
+
+func (o *optInt) UnmarshalJSON(b []byte) error {
+	o.Set = true
+	if string(b) == "null" {
+		o.V = nil
+		return nil
+	}
+	return json.Unmarshal(b, &o.V)
 }
 
 func (m *Module) readApp(w http.ResponseWriter, r *http.Request, existing *Application) (AppInput, bool) {
@@ -424,6 +462,7 @@ func (m *Module) readApp(w http.ResponseWriter, r *http.Request, existing *Appli
 			a.Source = existing.Source
 		}
 		a.OccurredAt, a.TZ = existing.OccurredAt, existing.AppliedTZ
+		a.RejectedStep, a.ATSScore, a.Industry = existing.RejectedStep, existing.ATSScore, existing.Industry
 	} else {
 		if a.Stage == "" {
 			a.Stage = string(stageApplied)
@@ -439,6 +478,28 @@ func (m *Module) readApp(w http.ResponseWriter, r *http.Request, existing *Appli
 	if in.Timezone != "" || a.TZ == "" {
 		a.TZ = cleanZone(in.Timezone, a.OccurredAt)
 	}
+	if in.ATSScore.Set {
+		a.ATSScore = in.ATSScore.V
+	}
+	if in.Industry != nil {
+		a.Industry = strings.TrimSpace(*in.Industry)
+	}
+	// where a rejection happened: as given, or — when it's just been rejected —
+	// the step matching the stage it was at; cleared once it's no longer rejected
+	if a.Stage == string(stageRejected) {
+		switch {
+		case in.RejectedStep.Set:
+			a.RejectedStep = in.RejectedStep.V
+		case existing == nil:
+			step := stepApplication
+			a.RejectedStep = &step
+		case existing.Stage != string(stageRejected):
+			step := stepAt(stage(existing.Stage))
+			a.RejectedStep = &step
+		}
+	} else {
+		a.RejectedStep = nil
+	}
 	switch {
 	case !httpx.ValidUUID(a.ProfileID) || !m.store.ProfileExists(r.Context(), a.ProfileID):
 		httpx.Error(w, 400, "choose a profile")
@@ -451,6 +512,15 @@ func (m *Module) readApp(w http.ResponseWriter, r *http.Request, existing *Appli
 		return a, false
 	case len(a.Company) > 200 || len(a.Title) > 300 || len(a.Source) > 60:
 		httpx.Error(w, 400, "company, title or source is too long")
+		return a, false
+	case a.RejectedStep != nil && !validStep(*a.RejectedStep):
+		httpx.Error(w, 400, "unknown rejection step")
+		return a, false
+	case a.ATSScore != nil && (*a.ATSScore < 0 || *a.ATSScore > 100):
+		httpx.Error(w, 400, "the ATS score must be between 0 and 100")
+		return a, false
+	case !validIndustry(a.Industry):
+		httpx.Error(w, 400, "unknown industry")
 		return a, false
 	}
 	return a, true
@@ -485,12 +555,35 @@ func (m *Module) updateApplication(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a, err := m.store.UpdateApplication(r.Context(), id, in)
+	by := authz.FromContext(r.Context()).ID
+	a, err := m.store.UpdateApplication(r.Context(), id, existing, in, &by)
 	if err != nil {
 		httpx.StoreError(w, err, "application")
 		return
 	}
 	httpx.JSON(w, 200, a)
+}
+
+// applicationHistory lists an application's stage changes, oldest first.
+func (m *Module) applicationHistory(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !httpx.ValidUUID(id) {
+		httpx.Error(w, 404, "application not found")
+		return
+	}
+	if _, err := m.store.Application(r.Context(), id); err != nil {
+		httpx.StoreError(w, err, "application")
+		return
+	}
+	events, err := m.store.History(r.Context(), id)
+	if err != nil {
+		httpx.StoreError(w, err, "history")
+		return
+	}
+	if events == nil {
+		events = []Event{}
+	}
+	httpx.JSON(w, 200, events)
 }
 
 func (m *Module) deleteApplication(w http.ResponseWriter, r *http.Request) {
@@ -565,6 +658,14 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 	if sources == nil {
 		sources = []SourceCount{}
 	}
+	rejectedSteps, err := m.store.RejectedSteps(r.Context(), start, ids)
+	if err != nil {
+		httpx.StoreError(w, err, "stats")
+		return
+	}
+	if rejectedSteps == nil {
+		rejectedSteps = []RejectedStepCount{}
+	}
 
 	dates := make([]string, days)
 	for i := range dates {
@@ -608,7 +709,7 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 		totals.Total += c.Count
 		totals.Stages[c.Stage] += c.Count
 	}
-	httpx.JSON(w, 200, map[string]any{"days": days, "dates": dates, "series": series, "totals": totals, "sources": sources})
+	httpx.JSON(w, 200, map[string]any{"days": days, "dates": dates, "series": series, "totals": totals, "sources": sources, "rejected_steps": rejectedSteps})
 }
 
 // filteredProfiles applies the dashboard's ?region= and ?profile= filters.

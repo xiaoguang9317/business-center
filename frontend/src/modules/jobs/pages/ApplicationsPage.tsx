@@ -12,9 +12,10 @@ import { Card, EmptyState, Skeleton } from '@/ui/display'
 import { Modal } from '@/ui/Overlay'
 import { applicationsQuery, profilesQuery, statsQuery, useDeleteApplication, useSetStage, type ApplicationFilters } from '@/modules/jobs/api'
 import { ApplicationForm } from '@/modules/jobs/components/ApplicationForm'
-import { AppliedTime, ProfileName, SourceBadge, StagePill, StageSelect } from '@/modules/jobs/components/bits'
+import { AppliedTime, ProfileName, SourceBadge, StageMeta, StagePill, StageSelect } from '@/modules/jobs/components/bits'
+import { InterviewDialog, RejectDialog } from '@/modules/jobs/components/StageDialogs'
 import { useT } from '@/modules/jobs/i18n'
-import { STAGES, appWhat, isStage, sourceText, stageLabel } from '@/modules/jobs/lib/stages'
+import { STAGES, STEPS, appWhat, isStage, isStep, sourceText, stageLabel, stepLabel } from '@/modules/jobs/lib/stages'
 import { P } from '@/modules/jobs/permissions'
 import type { Application, SourceKind } from '@/modules/jobs/types'
 
@@ -32,6 +33,9 @@ export function ApplicationsPage() {
   const [creating, setCreating] = useSearchFlag('new')
   const [editing, setEditing] = useState<Application | null>(null)
   const [removing, setRemoving] = useState<Application | null>(null)
+  // choosing "Rejected" asks where; choosing "Interview" asks for the ATS score and industry
+  const [rejecting, setRejecting] = useState<Application | null>(null)
+  const [interviewing, setInterviewing] = useState<Application | null>(null)
   const [search, setSearch] = useState(params.get('q') ?? '')
   const profiles = useQuery(profilesQuery)
   const sourceStats = useQuery(statsQuery(90))
@@ -39,6 +43,8 @@ export function ApplicationsPage() {
   const profile = params.get('profile') ?? ''
   const stageParam = params.get('stage')
   const stage = isStage(stageParam) ? stageParam : ''
+  const rstepParam = params.get('rstep')
+  const rstep = stage === 'rejected' && isStep(rstepParam) ? rstepParam : ''
   const source = params.get('source') ?? ''
   const q = params.get('q') ?? ''
   const page = Math.max(0, Number(params.get('page')) || 0)
@@ -55,13 +61,13 @@ export function ApplicationsPage() {
     }, { replace: true })
 
   const filters: ApplicationFilters = useMemo(
-    () => ({ profile: profile || undefined, stage, source: source || undefined, q: q || undefined, limit: PAGE, offset: page * PAGE }),
-    [profile, stage, source, q, page],
+    () => ({ profile: profile || undefined, stage, rstep: rstep || undefined, source: source || undefined, q: q || undefined, limit: PAGE, offset: page * PAGE }),
+    [profile, stage, rstep, source, q, page],
   )
   const list = useQuery(applicationsQuery(filters))
   const rows = list.data?.items
   const total = list.data?.total ?? 0
-  const filtered = !!(profile || stage || source || q || page)
+  const filtered = !!(profile || stage || rstep || source || q || page)
 
   // source names from the stats (last 90 days) and the loaded rows; "Other" is one filter value
   const sources = useMemo(() => {
@@ -72,8 +78,11 @@ export function ApplicationsPage() {
     return [...m.values()]
   }, [sourceStats.data, rows, source])
 
-  const changeStage = (a: Application, next: Application['stage']) =>
+  const changeStage = (a: Application, next: Application['stage']) => {
+    if (next === 'rejected') return setRejecting(a)
+    if (next === 'interview') return setInterviewing(a)
     setStage.mutate({ id: a.id, stage: next }, { onError: (e) => toast(t('apps.stageFailed', { message: e.message }), 'err') })
+  }
 
   return (
     <>
@@ -101,9 +110,20 @@ export function ApplicationsPage() {
             <option value="">{t('apps.anyProfile')}</option>
             {profiles.data?.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
           </select>
-          <select className="select" aria-label={t('th.stage')} value={stage} onChange={(e) => set({ stage: e.target.value })}>
+          <select
+            className="select"
+            aria-label={t('th.stage')}
+            value={rstep ? `rejected:${rstep}` : stage}
+            onChange={(e) => {
+              const [s, step] = e.target.value.split(':')
+              set({ stage: s, rstep: step ?? '' })
+            }}
+          >
             <option value="">{t('apps.anyStage')}</option>
             {STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}
+            <optgroup label={t('apps.rejectedAt')}>
+              {STEPS.map((s) => <option key={s} value={`rejected:${s}`}>{t('apps.rejectedAtStep', { step: stepLabel(s) })}</option>)}
+            </optgroup>
           </select>
           <select className="select" aria-label={t('th.source')} value={source} onChange={(e) => set({ source: e.target.value })}>
             <option value="">{t('apps.anySource')}</option>
@@ -151,6 +171,7 @@ export function ApplicationsPage() {
                       >
                         <td onClick={manage ? (e) => e.stopPropagation() : undefined}>
                           {manage ? <StageSelect stage={a.stage} label={t('apps.stageAria', { what })} onChange={(s) => s !== a.stage && changeStage(a, s)} /> : <StagePill stage={a.stage} />}
+                          <StageMeta application={a} />
                         </td>
                         <td className="max-w-[360px]">
                           {href ? (
@@ -201,6 +222,8 @@ export function ApplicationsPage() {
         )}
       </Card>
 
+      {rejecting && <RejectDialog application={rejecting} onClose={() => setRejecting(null)} />}
+      {interviewing && <InterviewDialog application={interviewing} onClose={() => setInterviewing(null)} />}
       {creating && <ApplicationForm defaultProfile={profile || undefined} onClose={() => setCreating(false)} />}
       {editing && <ApplicationForm key={editing.id} application={editing} onClose={() => setEditing(null)} />}
       {removing && <DeleteApplication application={removing} onClose={() => setRemoving(null)} />}

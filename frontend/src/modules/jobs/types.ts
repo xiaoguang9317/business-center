@@ -2,6 +2,14 @@ export type Provider = 'google' | 'microsoft' | 'imap'
 export type Stage = 'applied' | 'interview' | 'tech' | 'final' | 'offer' | 'rejected'
 export type StageCounts = Record<Stage, number>
 
+/** Where a rejected application was turned down: application review, intro interview, technical interview, final round. */
+export type RejectedStep = 'application' | 'intro' | 'tech' | 'final'
+
+/** Industry a resume was matched to (keys; labels in i18n). */
+export type Industry =
+  | 'software' | 'fintech' | 'ecommerce' | 'data_ai' | 'cloud' | 'cybersecurity' | 'healthcare' | 'gaming'
+  | 'education' | 'media' | 'telecom' | 'consulting' | 'manufacturing' | 'logistics' | 'energy' | 'government' | 'other'
+
 /** Where an application came from: a job board, an ATS, another site, a manual entry or (older) an email. */
 export type SourceKind = 'board' | 'ats' | 'other' | 'manual' | 'mail'
 
@@ -86,6 +94,22 @@ export type Application = {
   subject: string
   from: string
   created_at: string
+  /** where a rejected application was turned down (null: not rejected, or not recorded) */
+  rejected_step: RejectedStep | null
+  /** the resume's ATS score, 0–100 */
+  ats_score: number | null
+  /** matched industry ("" = not set) */
+  industry: Industry | ''
+}
+
+/** One step in an application's history. */
+export type AppEvent = {
+  from_stage: Stage | null
+  to_stage: Stage
+  rejected_step: RejectedStep | null
+  at: string
+  /** who changed it ("" = the browser extension or unknown) */
+  by: string
 }
 
 export type ApplicationInput = {
@@ -97,6 +121,9 @@ export type ApplicationInput = {
   occurred_at?: string
   /** zone the time belongs to */
   timezone?: string
+  rejected_step?: RejectedStep | null
+  ats_score?: number | null
+  industry?: Industry | ''
 }
 
 export type ApplicationPage = { items: Application[]; total: number }
@@ -121,6 +148,8 @@ export type Stats = {
   totals: { total: number; today: number; week: number; stages: StageCounts }
   /** sorted by count */
   sources: SourceCount[]
+  /** rejected applications per profile and step ("" = not recorded) */
+  rejected_steps: { profile_id: string; step: RejectedStep | ''; count: number }[]
 }
 
 /** The three lines of the hourly chart; each is placed at the hour the application was made. */

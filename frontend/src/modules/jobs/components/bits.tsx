@@ -6,7 +6,7 @@ import { personColor } from '@/core/lib/palette'
 import { useT } from '@/modules/jobs/i18n'
 import { appliedZoneLabel } from '@/modules/jobs/lib/applied'
 import { isRegion, regionLabel } from '@/modules/jobs/lib/regions'
-import { STAGES, stageLabel } from '@/modules/jobs/lib/stages'
+import { STAGES, industryLabel, stageLabel, stepLabel } from '@/modules/jobs/lib/stages'
 import type { Application, SourceKind, Stage } from '@/modules/jobs/types'
 
 export function StagePill({ stage }: { stage: Stage }) {
@@ -23,6 +23,16 @@ export function StageSelect({ stage, label, onChange, disabled }: { stage: Stage
       <ChevronDown aria-hidden="true" />
     </span>
   )
+}
+
+/** Under the stage: where a rejection happened, or the resume's ATS score and matched industry. */
+export function StageMeta({ application: a }: { application: Application }) {
+  const t = useT()
+  if (a.stage === 'rejected') {
+    return a.rejected_step ? <div className="jstage-meta is-rej">{t('hist.at', { step: stepLabel(a.rejected_step) })}</div> : null
+  }
+  const parts = [a.ats_score !== null ? t('ats.short', { n: a.ats_score }) : '', a.industry ? industryLabel(a.industry) : ''].filter(Boolean)
+  return parts.length ? <div className="jstage-meta">{parts.join(' · ')}</div> : null
 }
 
 const KIND_ICON: Record<SourceKind, LucideIcon> = { board: Megaphone, ats: Building2, other: Globe, manual: PenLine, mail: Mail }

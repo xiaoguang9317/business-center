@@ -190,21 +190,27 @@ type Application struct {
 	Subject     string    `json:"subject"`        // older, mail-detected entries
 	From        string    `json:"from"`
 	CreatedAt   time.Time `json:"created_at"`
+	// RejectedStep is where a rejected application was turned down
+	// (application | intro | tech | final); nil when not rejected or unknown.
+	RejectedStep *string `json:"rejected_step"`
+	ATSScore     *int    `json:"ats_score"` // the resume's ATS score, 0–100
+	Industry     string  `json:"industry"`  // matched industry key ("" = not set)
 }
 
 const appCols = `a.id, a.profile_id, p.full_name, p.color, a.stage, a.company, a.title, a.source, a.source_kind, a.url, a.domain, a.tld,
-	a.occurred_at, a.applied_tz, a.subject, a.from_addr, a.created_at`
+	a.occurred_at, a.applied_tz, a.subject, a.from_addr, a.created_at, a.rejected_step, a.ats_score, a.industry`
 
 func scanApp(r pgx.Row) (Application, error) {
 	var a Application
 	err := r.Scan(&a.ID, &a.ProfileID, &a.ProfileName, &a.Color, &a.Stage, &a.Company, &a.Title, &a.Source, &a.SourceKind, &a.URL, &a.Domain, &a.TLD,
-		&a.OccurredAt, &a.AppliedTZ, &a.Subject, &a.From, &a.CreatedAt)
+		&a.OccurredAt, &a.AppliedTZ, &a.Subject, &a.From, &a.CreatedAt, &a.RejectedStep, &a.ATSScore, &a.Industry)
 	a.AppliedAt, a.AppliedOff = localTime(a.OccurredAt, a.AppliedTZ)
 	return a, database.MapErr(err)
 }
 
 type AppFilter struct {
 	ProfileID, Stage, Query, Source string
+	RejectedStep                    string // only applications turned down at this step
 	From, To                        *time.Time
 	Limit, Offset                   int
 }
@@ -214,13 +220,13 @@ func (s *Store) Applications(ctx context.Context, f AppFilter) ([]Application, i
 		WHERE ($1 = '' OR a.profile_id::text = $1) AND ($2 = '' OR a.stage = $2)
 		  AND ($3 = '' OR a.company ILIKE '%' || $3 || '%' OR a.title ILIKE '%' || $3 || '%' OR a.domain ILIKE '%' || $3 || '%' OR a.subject ILIKE '%' || $3 || '%')
 		  AND ($4::timestamptz IS NULL OR a.occurred_at >= $4) AND ($5::timestamptz IS NULL OR a.occurred_at < $5)
-		  AND ($6 = '' OR a.source = $6)`
-	args := []any{f.ProfileID, f.Stage, f.Query, f.From, f.To, f.Source}
+		  AND ($6 = '' OR a.source = $6) AND ($7 = '' OR a.rejected_step = $7)`
+	args := []any{f.ProfileID, f.Stage, f.Query, f.From, f.To, f.Source, f.RejectedStep}
 	var total int
 	if err := s.db.QueryRow(ctx, `SELECT count(*)`+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := s.db.Query(ctx, `SELECT `+appCols+where+` ORDER BY a.occurred_at DESC LIMIT $7 OFFSET $8`, append(args, f.Limit, f.Offset)...)
+	rows, err := s.db.Query(ctx, `SELECT `+appCols+where+` ORDER BY a.occurred_at DESC LIMIT $8 OFFSET $9`, append(args, f.Limit, f.Offset)...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -236,24 +242,91 @@ type AppInput struct {
 	ProfileID, Stage, Company, Title, Source string
 	OccurredAt                               time.Time
 	TZ                                       string
+	RejectedStep                             *string // only with Stage "rejected"
+	ATSScore                                 *int
+	Industry                                 string
 }
 
+// CreateApplication adds an application by hand and records its first stage.
 func (s *Store) CreateApplication(ctx context.Context, in AppInput, by *string) (Application, error) {
 	var id string
-	err := s.db.QueryRow(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, source_kind, occurred_at, applied_tz, created_by)
-		VALUES ($1, $2, $3, $4, $5, 'manual', $6, $7, $8) RETURNING id`, in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, in.TZ, by).Scan(&id)
+	err := database.InTx(ctx, s.db, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `INSERT INTO job_applications (profile_id, stage, company, title, source, source_kind, occurred_at, applied_tz, created_by, rejected_step, ats_score, industry)
+			VALUES ($1, $2, $3, $4, $5, 'manual', $6, $7, $8, $9, $10, $11) RETURNING id`,
+			in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, in.TZ, by, in.RejectedStep, in.ATSScore, in.Industry).Scan(&id); err != nil {
+			return database.MapErr(err)
+		}
+		// the history starts with the application itself; a later stage is a second step
+		if err := addEvent(ctx, tx, id, nil, string(stageApplied), nil, in.OccurredAt, by); err != nil {
+			return err
+		}
+		if in.Stage != string(stageApplied) {
+			from := string(stageApplied)
+			return addEvent(ctx, tx, id, &from, in.Stage, in.RejectedStep, time.Now(), by)
+		}
+		return nil
+	})
 	if err != nil {
-		return Application{}, database.MapErr(err)
-	}
-	return s.Application(ctx, id)
-}
-
-func (s *Store) UpdateApplication(ctx context.Context, id string, in AppInput) (Application, error) {
-	if err := database.ExecOne(ctx, s.db, `UPDATE job_applications SET profile_id = $2, stage = $3, company = $4, title = $5, source = $6, occurred_at = $7,
-		applied_tz = $8 WHERE id = $1`, id, in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, in.TZ); err != nil {
 		return Application{}, err
 	}
 	return s.Application(ctx, id)
+}
+
+// UpdateApplication saves an application; a stage change (or a new rejection
+// step) is added to its history.
+func (s *Store) UpdateApplication(ctx context.Context, id string, prev Application, in AppInput, by *string) (Application, error) {
+	err := database.InTx(ctx, s.db, func(tx pgx.Tx) error {
+		if err := database.ExecOne(ctx, tx, `UPDATE job_applications SET profile_id = $2, stage = $3, company = $4, title = $5, source = $6, occurred_at = $7,
+			applied_tz = $8, rejected_step = $9, ats_score = $10, industry = $11 WHERE id = $1`,
+			id, in.ProfileID, in.Stage, in.Company, in.Title, in.Source, in.OccurredAt, in.TZ, in.RejectedStep, in.ATSScore, in.Industry); err != nil {
+			return err
+		}
+		stepChanged := in.Stage == string(stageRejected) && ptrStr(in.RejectedStep) != ptrStr(prev.RejectedStep)
+		if in.Stage != prev.Stage || stepChanged {
+			return addEvent(ctx, tx, id, &prev.Stage, in.Stage, in.RejectedStep, time.Now(), by)
+		}
+		return nil
+	})
+	if err != nil {
+		return Application{}, err
+	}
+	return s.Application(ctx, id)
+}
+
+func ptrStr(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+func addEvent(ctx context.Context, tx pgx.Tx, appID string, from *string, to string, step *string, at time.Time, by *string) error {
+	_, err := tx.Exec(ctx, `INSERT INTO job_application_events (application_id, from_stage, to_stage, rejected_step, at, created_by) VALUES ($1, $2, $3, $4, $5, $6)`,
+		appID, from, to, step, at, by)
+	return err
+}
+
+// Event is one step in an application's history.
+type Event struct {
+	FromStage    *string   `json:"from_stage"`
+	ToStage      string    `json:"to_stage"`
+	RejectedStep *string   `json:"rejected_step"`
+	At           time.Time `json:"at"`
+	By           string    `json:"by"` // who changed it ("" = the browser extension or unknown)
+}
+
+// History lists an application's stage changes, oldest first.
+func (s *Store) History(ctx context.Context, id string) ([]Event, error) {
+	rows, err := s.db.Query(ctx, `SELECT e.from_stage, e.to_stage, e.rejected_step, e.at, COALESCE(NULLIF(u.name, ''), u.username, '')
+		FROM job_application_events e LEFT JOIN users u ON u.id = e.created_by
+		WHERE e.application_id = $1 ORDER BY e.at, e.id`, id)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Event, error) {
+		var e Event
+		return e, r.Scan(&e.FromStage, &e.ToStage, &e.RejectedStep, &e.At, &e.By)
+	})
 }
 
 func (s *Store) DeleteApplication(ctx context.Context, id string) error {
@@ -291,6 +364,9 @@ func (s *Store) AddCapture(ctx context.Context, c Capture) (Application, bool, e
 	}
 	if err != nil {
 		return Application{}, false, database.MapErr(err)
+	}
+	if _, err := s.db.Exec(ctx, `INSERT INTO job_application_events (application_id, to_stage, at) VALUES ($1, 'applied', $2)`, id, c.AppliedAt); err != nil {
+		return Application{}, false, err
 	}
 	a, err := s.Application(ctx, id)
 	return a, false, err
@@ -330,6 +406,26 @@ func (s *Store) DailyCounts(ctx context.Context, from time.Time, offsetMin int, 
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (DayCount, error) {
 		var d DayCount
 		return d, r.Scan(&d.ProfileID, &d.Day, &d.Stage, &d.Count)
+	})
+}
+
+// RejectedStepCount: rejected applications per profile and step ("" = step unknown).
+type RejectedStepCount struct {
+	ProfileID string `json:"profile_id"`
+	Step      string `json:"step"`
+	Count     int    `json:"count"`
+}
+
+// RejectedSteps counts rejected applications since from by profile and the step they were turned down at.
+func (s *Store) RejectedSteps(ctx context.Context, from time.Time, ids []string) ([]RejectedStepCount, error) {
+	rows, err := s.db.Query(ctx, `SELECT profile_id, COALESCE(rejected_step, ''), count(*) FROM job_applications
+		WHERE stage = 'rejected' AND occurred_at >= $1 AND ($2::uuid[] IS NULL OR profile_id = ANY($2)) GROUP BY 1, 2`, from, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (RejectedStepCount, error) {
+		var c RejectedStepCount
+		return c, r.Scan(&c.ProfileID, &c.Step, &c.Count)
 	})
 }
 

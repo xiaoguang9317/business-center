@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, qs } from '@/core/api/client'
 import type {
+  AppEvent,
   Application,
   ApplicationInput,
   HourlyStats,
@@ -59,7 +60,7 @@ export const mailboxesQuery = queryOptions({
   queryFn: ({ signal }) => api<Mailbox[]>('/api/jobs/mailboxes', { signal }),
 })
 
-export type ApplicationFilters = { profile?: string; stage?: Stage | ''; source?: string; q?: string; limit?: number; offset?: number }
+export type ApplicationFilters = { profile?: string; stage?: Stage | ''; rstep?: string; source?: string; q?: string; limit?: number; offset?: number }
 
 export const applicationsQuery = (f: ApplicationFilters) =>
   queryOptions({
@@ -110,17 +111,28 @@ export function useDeleteApplication() {
   })
 }
 
-/** Changes just the stage (the main workflow), optimistically in every loaded list. */
+/** An application's stage changes, oldest first. */
+export const historyQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['jobs', 'history', id],
+    queryFn: ({ signal }) => api<AppEvent[]>(`/api/jobs/applications/${id}/history`, { signal }),
+  })
+
+/** What a stage change can carry: where a rejection happened, or the interview details. */
+export type StageExtra = Pick<ApplicationInput, 'rejected_step' | 'ats_score' | 'industry'>
+
+/** Changes the stage (the main workflow), optimistically in every loaded list. */
 export function useSetStage() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, stage }: { id: string; stage: Stage }) => api<Application>(`/api/jobs/applications/${id}`, { method: 'PATCH', body: { stage } }),
-    onMutate: async ({ id, stage }) => {
+    mutationFn: ({ id, stage, ...extra }: { id: string; stage: Stage } & StageExtra) =>
+      api<Application>(`/api/jobs/applications/${id}`, { method: 'PATCH', body: { stage, ...extra } }),
+    onMutate: async ({ id, stage, ...extra }) => {
       const key = ['jobs', 'applications']
       await qc.cancelQueries({ queryKey: key })
       const prev = qc.getQueriesData<ApplicationPage>({ queryKey: key })
       qc.setQueriesData<ApplicationPage>({ queryKey: key }, (old) =>
-        old ? { ...old, items: old.items.map((a) => (a.id === id ? { ...a, stage } : a)) } : old,
+        old ? { ...old, items: old.items.map((a) => (a.id === id ? ({ ...a, stage, ...extra } as Application) : a)) } : old,
       )
       return { prev }
     },

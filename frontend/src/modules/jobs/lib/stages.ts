@@ -1,5 +1,5 @@
 import { t } from '@/modules/jobs/i18n'
-import type { SourceKind, Stage, StageCounts } from '@/modules/jobs/types'
+import type { Industry, RejectedStep, SourceKind, Stage, StageCounts } from '@/modules/jobs/types'
 
 /** In pipeline order; "rejected" can happen at any point and comes last. */
 export const STAGES: Stage[] = ['applied', 'interview', 'tech', 'final', 'offer', 'rejected']
@@ -36,3 +36,25 @@ export function sourceText(s: { name: string; kind: SourceKind; tld?: string }) 
   if (s.kind === 'manual' && (!s.name || s.name === 'Manual')) return t('source.manual')
   return s.name
 }
+
+/** Rejection steps, in pipeline order. */
+export const STEPS: RejectedStep[] = ['application', 'intro', 'tech', 'final']
+
+export const stepLabel = (s: RejectedStep) => t(`step.${s}`)
+
+export const isStep = (s: string | null | undefined): s is RejectedStep => !!s && (STEPS as string[]).includes(s)
+
+/** The rejection step that matches the stage an application was at (mirrors the server). */
+export function stepAt(s: Stage): RejectedStep {
+  if (s === 'interview') return 'intro'
+  if (s === 'tech') return 'tech'
+  if (s === 'final' || s === 'offer') return 'final'
+  return 'application'
+}
+
+export const INDUSTRIES: Industry[] = [
+  'software', 'fintech', 'ecommerce', 'data_ai', 'cloud', 'cybersecurity', 'healthcare', 'gaming',
+  'education', 'media', 'telecom', 'consulting', 'manufacturing', 'logistics', 'energy', 'government', 'other',
+]
+
+export const industryLabel = (i: Industry) => t(`industry.${i}`)
