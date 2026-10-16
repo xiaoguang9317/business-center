@@ -96,10 +96,11 @@ export function TicketsPage() {
         <div className="tk-bar">
           <Segmented<Period> label={t('page.period')} value={period} onChange={(p) => go(p)} options={PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) }))} />
           <div className="tk-nav">
+            {/* back to the current period, left of the arrows so they never shift */}
+            {start !== current && <Button size="sm" className="tk-nav-today" onClick={() => go(period)}>{t(`current.${period}`)}</Button>}
             <Button variant="ghost" size="sm" icon aria-label={t('nav.prev')} title={t('nav.prev')} onClick={() => go(period, toISODate(shift(period, parseDay(start), -1)))}><ChevronLeft size={16} /></Button>
             <span className="tk-nav-label" title={periodRange(period, start)}>{periodLabel(period, start)}</span>
             <Button variant="ghost" size="sm" icon aria-label={t('nav.next')} title={t('nav.next')} onClick={() => go(period, toISODate(shift(period, parseDay(start), 1)))}><ChevronRight size={16} /></Button>
-            {start !== current && <Button size="sm" onClick={() => go(period)}>{t(`current.${period}`)}</Button>}
           </div>
         </div>
 

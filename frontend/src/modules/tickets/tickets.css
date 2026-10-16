@@ -22,6 +22,7 @@
   /* period bar, progress, carry-over, quick add */
   .tk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
   .tk-nav { display: flex; align-items: center; gap: 4px; }
+  .tk-nav-today { margin-right: 6px; }
   .tk-nav-label { min-width: 120px; text-align: center; font-weight: 600; font-size: 14px; white-space: nowrap; }
   .tk-progress { display: flex; align-items: center; gap: 12px; padding: 12px 18px 0; }
   .tk-progress-bar { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
