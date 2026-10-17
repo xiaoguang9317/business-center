@@ -40,6 +40,10 @@ export function DashboardPage() {
   const qPipe = params.get('pprofile') ?? ''
   const pipeSeries = s?.series.find((x) => x.profile_id === qPipe)
   const pipeProfile = pipeSeries ? qPipe : ''
+  // the pipeline's profile also scopes "By source": that profile's own stats (only fetched when one is picked)
+  const pipeStats = useQuery({ ...statsQuery(days, { region: '', profile: pipeProfile }), enabled: !!pipeProfile })
+  const srcStats = pipeProfile ? (pipeStats.data ?? s) : s
+  const srcDim = !!pipeProfile && (!pipeStats.data || pipeStats.isPlaceholderData)
   // rejections by step, for the pipeline's profile (or everyone)
   const rejectedBy: Partial<Record<RejectedStep | '', number>> = {}
   for (const x of s?.rejected_steps ?? []) if (!pipeProfile || x.profile_id === pipeProfile) rejectedBy[x.step] = (rejectedBy[x.step] ?? 0) + x.count
@@ -159,8 +163,11 @@ export function DashboardPage() {
           )}
         </Card>
         <Card>
-          <CardHeader title={t('sources.title')} subtitle={t('sources.subtitle', { when: last })} />
-          {s ? <SourceBars sources={s.sources ?? []} total={s.totals.total} dim={dim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
+          <CardHeader
+            title={t('sources.title')}
+            subtitle={pipeSeries ? t('sources.subtitleProfile', { when: last, name: pipeSeries.full_name }) : t('sources.subtitle', { when: last })}
+          />
+          {srcStats ? <SourceBars sources={srcStats.sources ?? []} total={srcStats.totals.total} dim={dim || srcDim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
         </Card>
       </div>
 

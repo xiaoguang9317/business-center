@@ -163,6 +163,7 @@ export const { t, useT } = defineMessages({
   // sources
   'sources.title': 'By source',
   'sources.subtitle': 'Job boards, ATS and other sites · {when}',
+  'sources.subtitleProfile': 'Job boards, ATS and other sites · {when} · {name}',
   'sources.empty': 'No sources yet',
   'sources.emptyBody': 'The source is detected from the job page address the extension sends.',
   'sources.open': 'Show applications from {name}',
@@ -513,6 +514,7 @@ export const { t, useT } = defineMessages({
 
   'sources.title': '按来源',
   'sources.subtitle': '招聘网站、ATS 和其他网站 · {when}',
+  'sources.subtitleProfile': '招聘网站、ATS 和其他网站 · {when} · {name}',
   'sources.empty': '暂无来源数据',
   'sources.emptyBody': '来源根据扩展发送的职位页面地址自动识别。',
   'sources.open': '查看来自 {name} 的投递',
