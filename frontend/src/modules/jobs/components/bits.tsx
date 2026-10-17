@@ -29,6 +29,7 @@ export function StageSelect({ stage, label, onChange, disabled }: { stage: Stage
 export function StageMeta({ application: a }: { application: Application }) {
   const t = useT()
   if (a.stage === 'rejected') {
+    if (a.auto_rejected) return <div className="jstage-meta is-rej" title={t('auto.title')}>{t('auto.short')}</div>
     return a.rejected_step ? <div className="jstage-meta is-rej">{t('hist.at', { step: stepLabel(a.rejected_step) })}</div> : null
   }
   const parts = [a.ats_score !== null ? t('ats.short', { n: a.ats_score }) : '', a.industry ? industryLabel(a.industry) : ''].filter(Boolean)

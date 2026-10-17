@@ -20,7 +20,7 @@ export function StageFunnel({ stages, total, dim, rejectedBy }: {
   total: number
   dim?: boolean
   /** rejected applications per step ('' = not recorded) */
-  rejectedBy?: Partial<Record<RejectedStep | '', number>>
+  rejectedBy?: Partial<Record<RejectedStep | '' | 'no_response', number>>
 }) {
   const t = useT()
   if (total === 0) return <EmptyState icon={Filter} title={t('funnel.empty')} className="py-12!" />
@@ -53,12 +53,12 @@ export function StageFunnel({ stages, total, dim, rejectedBy }: {
       </div>
       {rejected > 0 && rejectedBy && (
         <ol className="jfunnel-steps" aria-label={t('funnel.rejectedBy')}>
-          {[...STEPS, ''].map((s) => {
-            const v = rejectedBy[s as RejectedStep | ''] ?? 0
-            if (!v && s === '') return null
+          {[...STEPS, 'no_response', ''].map((s) => {
+            const v = rejectedBy[s as RejectedStep | '' | 'no_response'] ?? 0
+            if (!v && (s === '' || s === 'no_response')) return null
             return (
               <li key={s || 'unknown'}>
-                <span className="lbl">{s ? stepLabel(s as RejectedStep) : t('funnel.stepUnknown')}</span>
+                <span className="lbl">{s === 'no_response' ? t('auto.bucket') : s ? stepLabel(s as RejectedStep) : t('funnel.stepUnknown')}</span>
                 <span className="track"><span className="bar f-rejected" style={{ '--w': `${(v / rejected) * 100}%` } as CSSProperties} /></span>
                 <span className="val"><b>{nf.format(v)}</b><span className="pct">{pct(v / rejected)}</span></span>
               </li>

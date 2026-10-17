@@ -361,6 +361,12 @@ export const { t, useT } = defineMessages({
   'apps.rejectedAtStep': 'Rejected · {step}',
   'funnel.rejectedBy': 'Rejections by step',
   'funnel.stepUnknown': 'Step not recorded',
+
+  // automatic rejection after two months without a response
+  'auto.short': 'No response for 2 months',
+  'auto.title': 'Rejected automatically: still “Applied” two months after applying',
+  'auto.by': 'automatically',
+  'auto.bucket': 'No response (auto)',
 }, {
   'module.name': '求职投递',
   'module.description': '候选人档案、由“天下 Job Tracker”浏览器扩展自动记录的投递，以及每日投递监控面板。',
@@ -700,4 +706,9 @@ export const { t, useT } = defineMessages({
   'apps.rejectedAtStep': '被拒 · {step}',
   'funnel.rejectedBy': '按环节统计被拒',
   'funnel.stepUnknown': '未记录环节',
+
+  'auto.short': '2 个月无回复',
+  'auto.title': '已自动标记为被拒：投递两个月后仍为“已投递”',
+  'auto.by': '自动',
+  'auto.bucket': '无回复（自动）',
 })

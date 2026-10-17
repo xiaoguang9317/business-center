@@ -128,11 +128,11 @@ export function AppHistory({ id }: { id: string }) {
           <span className="jhist-main">
             <b>
               {stageLabel(e.to_stage)}
-              {e.to_stage === 'rejected' && e.rejected_step && <> · {t('hist.at', { step: stepLabel(e.rejected_step) })}</>}
+              {e.to_stage === 'rejected' && (e.auto ? <> · {t('auto.short')}</> : e.rejected_step && <> · {t('hist.at', { step: stepLabel(e.rejected_step) })}</>)}
             </b>
             <span>
               {fmtDateTime(e.at)}
-              {e.by && <> · {e.by}</>}
+              {e.auto ? <> · {t('auto.by')}</> : e.by && <> · {e.by}</>}
               {!e.from_stage && <> · {t('hist.created')}</>}
             </span>
           </span>

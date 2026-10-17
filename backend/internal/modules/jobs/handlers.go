@@ -355,6 +355,7 @@ func (m *Module) capture(w http.ResponseWriter, r *http.Request) {
 // ---- applications ----
 
 func (m *Module) listApplications(w http.ResponseWriter, r *http.Request) {
+	m.sweep(r.Context())
 	q := r.URL.Query()
 	f := AppFilter{ProfileID: q.Get("profile"), Stage: q.Get("stage"), Query: strings.TrimSpace(q.Get("q")), Source: q.Get("source"), Limit: 50}
 	if f.ProfileID != "" && !httpx.ValidUUID(f.ProfileID) {
@@ -365,7 +366,7 @@ func (m *Module) listApplications(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 400, "unknown stage")
 		return
 	}
-	if f.RejectedStep = q.Get("rstep"); f.RejectedStep != "" && !validStep(f.RejectedStep) {
+	if f.RejectedStep = q.Get("rstep"); f.RejectedStep != "" && f.RejectedStep != "no_response" && !validStep(f.RejectedStep) {
 		httpx.Error(w, 400, "unknown rejection step")
 		return
 	}
@@ -623,6 +624,7 @@ func emptyStages() map[string]int {
 // stand now, today / this week, and where they came from. tz_offset is
 // JavaScript's getTimezoneOffset, so days match the viewer.
 func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
+	m.sweep(r.Context())
 	q := r.URL.Query()
 	days := 30
 	if v, err := strconv.Atoi(q.Get("days")); err == nil && v >= 1 && v <= 365 {
@@ -769,6 +771,7 @@ func newLine() *hourlyLine { return &hourlyLine{Sum: make([]int, 24), Avg: make(
 //	&region=US|EU|ASIA|LATAM — also picks the time zone (US Eastern, EET,
 //	Brasília, Beijing); without a region, &tz=<IANA> (the viewer's zone).
 func (m *Module) hourly(w http.ResponseWriter, r *http.Request) {
+	m.sweep(r.Context())
 	q := r.URL.Query()
 	region := strings.ToUpper(q.Get("region"))
 	if region != "" && !validRegion(region) {

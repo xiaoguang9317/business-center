@@ -9,6 +9,8 @@ package jobs
 
 import (
 	"context"
+	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"businesscenter/internal/platform/authz"
@@ -42,6 +44,36 @@ type Module struct {
 	mail   MailSource
 	appURL string
 	limit  *httpx.Limiter
+
+	lastSweep atomic.Int64 // unix nanos of the last auto-reject run
+}
+
+const (
+	// an application with no response this long is rejected automatically
+	autoRejectAfterMonths = 2
+	// how often (per server instance) the check runs; it runs while the app is
+	// used, so it also works where there's no background process (Vercel)
+	sweepEvery = 10 * time.Minute
+)
+
+// sweep rejects stale applications, at most once per sweepEvery.
+func (m *Module) sweep(ctx context.Context) {
+	now := time.Now()
+	last := m.lastSweep.Load()
+	if now.UnixNano()-last < int64(sweepEvery) || !m.lastSweep.CompareAndSwap(last, now.UnixNano()) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	n, err := m.store.AutoReject(ctx, now.AddDate(0, -autoRejectAfterMonths, 0))
+	if err != nil {
+		slog.Warn("auto-reject stale applications", "err", err)
+		m.lastSweep.Store(last) // try again on the next request
+		return
+	}
+	if n > 0 {
+		slog.Info("auto-rejected applications with no response", "count", n, "months", autoRejectAfterMonths)
+	}
 }
 
 func New(db *database.DB, mail MailSource, appURL string) *Module {

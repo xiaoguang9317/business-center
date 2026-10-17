@@ -45,7 +45,7 @@ export function ApplicationsPage() {
   const stageParam = params.get('stage')
   const stage = isStage(stageParam) ? stageParam : ''
   const rstepParam = params.get('rstep')
-  const rstep = stage === 'rejected' && isStep(rstepParam) ? rstepParam : ''
+  const rstep = stage === 'rejected' && (isStep(rstepParam) || rstepParam === 'no_response') ? rstepParam : ''
   const source = params.get('source') ?? ''
   const q = params.get('q') ?? ''
   const page = Math.max(0, Number(params.get('page')) || 0)
@@ -126,6 +126,7 @@ export function ApplicationsPage() {
             {STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}
             <optgroup label={t('apps.rejectedAt')}>
               {STEPS.map((s) => <option key={s} value={`rejected:${s}`}>{t('apps.rejectedAtStep', { step: stepLabel(s) })}</option>)}
+              <option value="rejected:no_response">{t('apps.rejectedAtStep', { step: t('auto.bucket') })}</option>
             </optgroup>
           </select>
           <select className="select" aria-label={t('th.source')} value={source} onChange={(e) => set({ source: e.target.value })}>

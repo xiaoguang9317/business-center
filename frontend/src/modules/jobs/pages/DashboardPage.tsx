@@ -45,7 +45,7 @@ export function DashboardPage() {
   const srcStats = pipeProfile ? (pipeStats.data ?? s) : s
   const srcDim = !!pipeProfile && (!pipeStats.data || pipeStats.isPlaceholderData)
   // rejections by step, for the pipeline's profile (or everyone)
-  const rejectedBy: Partial<Record<RejectedStep | '', number>> = {}
+  const rejectedBy: Partial<Record<RejectedStep | '' | 'no_response', number>> = {}
   for (const x of s?.rejected_steps ?? []) if (!pipeProfile || x.profile_id === pipeProfile) rejectedBy[x.step] = (rejectedBy[x.step] ?? 0) + x.count
   const setPipeProfile = (v: string) =>
     setParams((p) => {

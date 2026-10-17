@@ -100,6 +100,8 @@ export type Application = {
   ats_score: number | null
   /** matched industry ("" = not set) */
   industry: Industry | ''
+  /** rejected automatically after two months without a response */
+  auto_rejected: boolean
 }
 
 /** One step in an application's history. */
@@ -110,6 +112,8 @@ export type AppEvent = {
   at: string
   /** who changed it ("" = the browser extension or unknown) */
   by: string
+  /** rejected automatically (no response for two months) */
+  auto: boolean
 }
 
 export type ApplicationInput = {
@@ -149,7 +153,7 @@ export type Stats = {
   /** sorted by count */
   sources: SourceCount[]
   /** rejected applications per profile and step ("" = not recorded) */
-  rejected_steps: { profile_id: string; step: RejectedStep | ''; count: number }[]
+  rejected_steps: { profile_id: string; step: RejectedStep | '' | 'no_response'; count: number }[]
 }
 
 /** The three lines of the hourly chart; each is placed at the hour the application was made. */
