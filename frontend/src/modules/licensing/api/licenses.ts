@@ -3,13 +3,15 @@ import { api, qs } from '@/core/api/client'
 import type { License, LicenseFilters, NewLicense, Page } from '@/modules/licensing/types'
 
 export const PAGE_SIZE = 15
+/** Rows-per-page choices (the server allows up to 100). */
+export const PAGE_SIZES = [15, 50, 100]
 
 export const licensesQuery = (f: LicenseFilters) =>
   queryOptions({
     queryKey: ['licenses', 'list', f],
     queryFn: ({ signal }) =>
       api<Page<License>>(
-        `/api/licenses${qs({ q: f.q, state: f.state, product: f.product, limit: PAGE_SIZE, offset: ((f.page ?? 1) - 1) * PAGE_SIZE })}`,
+        `/api/licenses${qs({ q: f.q, state: f.state, product: f.product, limit: f.size ?? PAGE_SIZE, offset: ((f.page ?? 1) - 1) * (f.size ?? PAGE_SIZE) })}`,
         { signal },
       ),
     placeholderData: keepPreviousData,

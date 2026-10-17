@@ -1,18 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ChevronLeft, ChevronRight, KeyRound, Plus, Search } from 'lucide-react'
+import { AlertTriangle, KeyRound, Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageHeader } from '@/core/layout/PageHeader'
 import { Button, LinkButton } from '@/ui/Button'
+import { Pager } from '@/ui/Pager'
 import { Card, CopyButton, EmptyState, Skeleton } from '@/ui/display'
 import { StatusPill } from '@/modules/licensing/components/StatusPill'
 import { Segmented } from '@/ui/inputs'
 import { productsQuery } from '@/modules/licensing/api/products'
-import { fmtDate, nf } from '@/core/lib/format'
+import { fmtDate } from '@/core/lib/format'
 import type { LicenseState } from '@/modules/licensing/types'
 import { P } from '@/modules/licensing/permissions'
 import { useCan } from '@/core/auth/useAuth'
-import { licensesQuery, PAGE_SIZE } from '@/modules/licensing/api/licenses'
+import { licensesQuery, PAGE_SIZE, PAGE_SIZES } from '@/modules/licensing/api/licenses'
 import { LicenseDrawer } from '@/modules/licensing/components/LicenseDrawer'
 import { useT } from '@/modules/licensing/i18n'
 
@@ -24,13 +25,15 @@ export function LicensesPage() {
   const state = (params.get('state') ?? '') as LicenseState | ''
   const product = params.get('product') ?? ''
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1)
+  const sizeParam = Number(params.get('size'))
+  const size = PAGE_SIZES.includes(sizeParam) ? sizeParam : PAGE_SIZE
   const openId = params.get('id')
 
   const [search, setSearch] = useState(q)
   const can = useCan()
   const t = useT()
   const products = useQuery(productsQuery)
-  const list = useQuery(licensesQuery({ q, state, product, page }))
+  const list = useQuery(licensesQuery({ q, state, product, page, size }))
 
   /** Update URL params; filters reset paging. */
   const update = (patch: Record<string, string | null>, keepPage = false) => {
@@ -62,7 +65,6 @@ export function LicensesPage() {
   }
 
   const data = list.data
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
   const filtered = !!(q || state || product)
   const stateOptions = STATES.map((v) => ({ value: v, label: t(v ? `state.${v}` : 'state.all') }))
 
@@ -157,19 +159,14 @@ export function LicensesPage() {
                 </tbody>
               </table>
             </div>
-            <div className="pager">
-              <span>
-                {t('licenses.showing', { from: (page - 1) * PAGE_SIZE + 1, to: Math.min(page * PAGE_SIZE, data.total), total: nf.format(data.total) })}
-              </span>
-              <div className="btns">
-                <Button size="sm" disabled={page <= 1} onClick={() => update({ page: page - 1 > 1 ? String(page - 1) : null }, true)}>
-                  <ChevronLeft size={15} /> {t('licenses.prev')}
-                </Button>
-                <Button size="sm" disabled={page >= pages} onClick={() => update({ page: String(page + 1) }, true)}>
-                  {t('licenses.next')} <ChevronRight size={15} />
-                </Button>
-              </div>
-            </div>
+            <Pager
+              page={page}
+              total={data.total}
+              size={size}
+              sizes={PAGE_SIZES}
+              onPage={(p) => update({ page: p > 1 ? String(p) : null }, true)}
+              onSize={(n) => update({ size: n === PAGE_SIZE ? null : String(n) })}
+            />
           </>
         )}
       </Card>

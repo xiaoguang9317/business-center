@@ -97,6 +97,18 @@ export const { t, useT } = defineMessages({
   'notFound.heading': 'Nothing here',
   'notFound.body': "The page you were looking for doesn't exist or has moved.",
   'notFound.action': 'Go to dashboard',
+
+  // pagination (ui/Pager)
+  'pager.label': 'Pagination',
+  'pager.range': '{from}–{to} of {total}',
+  'pager.perPage': 'Rows per page',
+  'pager.first': 'First page',
+  'pager.prev': 'Previous page',
+  'pager.next': 'Next page',
+  'pager.last': 'Last page',
+  'pager.page': 'Page {n}',
+  'pager.goTo': 'Go to',
+  'pager.goToAria': 'Go to page (1–{pages})',
 }, {
   'common.cancel': '取消',
   'common.confirm': '确认',
@@ -180,6 +192,17 @@ export const { t, useT } = defineMessages({
   'notFound.heading': '这里什么都没有',
   'notFound.body': '您要查找的页面不存在或已被移动。',
   'notFound.action': '返回工作台',
+
+  'pager.label': '分页',
+  'pager.range': '第 {from}–{to} 条，共 {total} 条',
+  'pager.perPage': '每页行数',
+  'pager.first': '第一页',
+  'pager.prev': '上一页',
+  'pager.next': '下一页',
+  'pager.last': '最后一页',
+  'pager.page': '第 {n} 页',
+  'pager.goTo': '跳至',
+  'pager.goToAria': '跳到第几页（1–{pages}）',
 })
 
 const BUILT_IN_ROLES = ['admin', 'user'] as const

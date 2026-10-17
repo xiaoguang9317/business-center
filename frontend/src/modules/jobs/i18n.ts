@@ -208,9 +208,6 @@ export const { t, useT } = defineMessages({
   'apps.editAria': 'Edit the application at {what}',
   'apps.deleteAria': 'Delete the application at {what}',
   'apps.untitled': '(no title)',
-  'pager.range': '{from}–{to} of {total}',
-  'pager.prev': 'Previous',
-  'pager.next': 'Next',
 
   // application form
   'app.newTitle': 'Add an application',
@@ -556,9 +553,6 @@ export const { t, useT } = defineMessages({
   'apps.editAria': '编辑 {what} 的投递记录',
   'apps.deleteAria': '删除 {what} 的投递记录',
   'apps.untitled': '（无职位名称）',
-  'pager.range': '第 {from}–{to} 条，共 {total} 条',
-  'pager.prev': '上一页',
-  'pager.next': '下一页',
 
   'app.newTitle': '添加投递记录',
   'app.editTitle': '编辑投递记录',

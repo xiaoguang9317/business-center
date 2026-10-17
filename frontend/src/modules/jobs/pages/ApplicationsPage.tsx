@@ -5,11 +5,11 @@ import { useSearchParams } from 'react-router'
 import { useCan } from '@/core/auth/useAuth'
 import { useSearchFlag } from '@/core/hooks/useSearchFlag'
 import { PageHeader } from '@/core/layout/PageHeader'
-import { nf } from '@/core/lib/format'
 import { useToast } from '@/core/toast/useToast'
 import { Button, LinkButton } from '@/ui/Button'
 import { Card, EmptyState, Skeleton } from '@/ui/display'
 import { Modal } from '@/ui/Overlay'
+import { Pager } from '@/ui/Pager'
 import { applicationsQuery, profilesQuery, statsQuery, useDeleteApplication, useSetStage, type ApplicationFilters } from '@/modules/jobs/api'
 import { ApplicationForm } from '@/modules/jobs/components/ApplicationForm'
 import { AppliedTime, ProfileName, SourceBadge, StageMeta, StagePill, StageSelect } from '@/modules/jobs/components/bits'
@@ -19,7 +19,8 @@ import { STAGES, STEPS, appWhat, isStage, isStep, sourceText, stageLabel, stepLa
 import { P } from '@/modules/jobs/permissions'
 import type { Application, SourceKind } from '@/modules/jobs/types'
 
-const PAGE = 25
+const SIZES = [25, 50, 100, 200]
+const DEFAULT_SIZE = 25
 
 const senderName = (from: string) => from.replace(/<[^>]*>/, '').replace(/"/g, '').trim() || from
 
@@ -48,6 +49,8 @@ export function ApplicationsPage() {
   const source = params.get('source') ?? ''
   const q = params.get('q') ?? ''
   const page = Math.max(0, Number(params.get('page')) || 0)
+  const sizeParam = Number(params.get('size'))
+  const size = SIZES.includes(sizeParam) ? sizeParam : DEFAULT_SIZE
 
   const set = (patch: Record<string, string>) =>
     setParams((p) => {
@@ -61,8 +64,8 @@ export function ApplicationsPage() {
     }, { replace: true })
 
   const filters: ApplicationFilters = useMemo(
-    () => ({ profile: profile || undefined, stage, rstep: rstep || undefined, source: source || undefined, q: q || undefined, limit: PAGE, offset: page * PAGE }),
-    [profile, stage, rstep, source, q, page],
+    () => ({ profile: profile || undefined, stage, rstep: rstep || undefined, source: source || undefined, q: q || undefined, limit: size, offset: page * size }),
+    [profile, stage, rstep, source, q, page, size],
   )
   const list = useQuery(applicationsQuery(filters))
   const rows = list.data?.items
@@ -209,15 +212,17 @@ export function ApplicationsPage() {
                 </tbody>
               </table>
             </div>
-            {total > PAGE || page > 0 ? (
-              <div className="pager">
-                <span>{t('pager.range', { from: nf.format(page * PAGE + 1), to: nf.format(Math.min(total, page * PAGE + rows.length)), total: nf.format(total) })}</span>
-                <div className="btns">
-                  <Button size="sm" disabled={page === 0} onClick={() => set({ page: page > 1 ? String(page - 1) : '' })}>{t('pager.prev')}</Button>
-                  <Button size="sm" disabled={(page + 1) * PAGE >= total} onClick={() => set({ page: String(page + 1) })}>{t('pager.next')}</Button>
-                </div>
-              </div>
-            ) : null}
+            <Pager
+              page={page + 1}
+              total={total}
+              size={size}
+              sizes={SIZES}
+              onPage={(p) => {
+                set({ page: p > 1 ? String(p - 1) : '' })
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+              onSize={(n) => set({ size: n === DEFAULT_SIZE ? '' : String(n) })}
+            />
           </>
         )}
       </Card>

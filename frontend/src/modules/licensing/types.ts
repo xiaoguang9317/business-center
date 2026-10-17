@@ -48,6 +48,8 @@ export type LicenseFilters = {
   state?: LicenseState | ''
   product?: string
   page?: number
+  /** rows per page */
+  size?: number
 }
 
 export type NewLicense = {

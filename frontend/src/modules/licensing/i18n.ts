@@ -146,9 +146,6 @@ export const { t, useT } = defineMessages({
   'licenses.empty': 'No licenses yet',
   'licenses.emptyCreate': 'Generate your first Ed25519-signed license key in a few seconds.',
   'licenses.emptyView': 'Licenses issued by your team will show up here.',
-  'licenses.showing': 'Showing {from}–{to} of {total}',
-  'licenses.prev': 'Prev',
-  'licenses.next': 'Next',
 
   // products
   'products.subtitle': 'Each license is issued for exactly one product.',
@@ -390,9 +387,6 @@ export const { t, useT } = defineMessages({
   'licenses.empty': '暂无许可证',
   'licenses.emptyCreate': '几秒钟即可生成您的第一个 Ed25519 签名许可证密钥。',
   'licenses.emptyView': '团队签发的许可证会显示在这里。',
-  'licenses.showing': '第 {from}–{to} 条，共 {total} 条',
-  'licenses.prev': '上一页',
-  'licenses.next': '下一页',
 
   'products.subtitle': '每个许可证只对应一个产品。',
   'products.loadError': '无法加载产品',

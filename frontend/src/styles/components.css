@@ -258,8 +258,32 @@ table.t { width: 100%; border-collapse: collapse; }
 .t .mono { font-size: 13px; color: var(--text-2); letter-spacing: .03em; }
 .t .copy-mini { opacity: 0; transition: opacity .15s; }
 .t tr:hover .copy-mini, .copy-mini:focus-visible { opacity: 1; }
-.pager { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
-.pager .btns { display: flex; gap: 6px; }
+/* pagination: range + rows per page on the left; numbered pages, arrows and "go to" on the right */
+.pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding: 12px 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.pager-info { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.pager-size { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pager-size .select { width: auto; height: 32px; padding-top: 0; padding-bottom: 0; font-size: 13px; }
+.pager-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pager-pages { display: inline-flex; align-items: center; gap: 4px; }
+.pager-btn { all: unset; box-sizing: border-box; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 8px; display: inline-grid; place-items: center; color: var(--text-2); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: var(--cursor-pointer); transition: background .15s, color .15s, box-shadow .15s; }
+.pager-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.pager-btn:focus-visible { box-shadow: var(--focus); }
+.pager-btn:disabled { opacity: .35; cursor: not-allowed; }
+.pager-num.on { background: var(--accent); color: var(--accent-ink); font-weight: 650; box-shadow: 0 4px 12px -6px var(--accent); }
+.pager-gap { min-width: 20px; text-align: center; color: var(--muted); }
+.pager-jump { margin-left: 10px; }
+.pager-jump label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pager-jump .input { width: 64px; height: 32px; padding: 0 8px; font-size: 13px; text-align: center; }
+@media (max-width: 760px) {
+  .pager { justify-content: center; }
+  .pager-info { width: 100%; justify-content: space-between; }
+  .pager-jump { display: none; }
+  /* phones: first / last pages are already in the numbers; keep it to one row */
+  .pager-nav { gap: 2px; flex-wrap: nowrap; }
+  .pager-pages { gap: 2px; }
+  .pager-btn { min-width: 30px; height: 30px; padding: 0 6px; }
+  .pager-btn.pager-edge { display: none; }
+}
 
 .skeleton { background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%); background-size: 200% 100%; animation: shimmer 1.3s infinite; border-radius: 6px; height: 14px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
