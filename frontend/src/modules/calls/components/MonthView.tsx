@@ -9,7 +9,7 @@ import { useT } from '@/modules/calls/i18n'
 
 const MAX_PER_CELL = 3
 
-/** Month grid (6 weeks, Monday first). Days with many events collapse to "+N more". */
+/** Month grid (6 weeks, Sunday first). Days with many events collapse to "+N more". */
 export function MonthView({ month, tz, events, onSelect, onDay, onSlot }: {
   month: Civil // any day in the month
   tz: string

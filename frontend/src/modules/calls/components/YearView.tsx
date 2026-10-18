@@ -6,8 +6,8 @@ import type { ScheduleEvent } from '@/modules/calls/types'
 import { useT } from '@/modules/calls/i18n'
 
 /** Busy-ness steps: 0, 1–2, 3–4, 5–7, 8+ events. */
-/** A Monday-to-Sunday week, for the weekday initials. */
-const WEEK = Array.from({ length: 7 }, (_, i): Civil => ({ y: 2024, m: 1, d: 1 + i }))
+/** A Sunday-to-Saturday week (Jan 7–13, 2024), for the weekday initials. */
+const WEEK = Array.from({ length: 7 }, (_, i): Civil => ({ y: 2024, m: 1, d: 7 + i }))
 
 const level = (n: number) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : n <= 7 ? 3 : 4)
 

@@ -145,7 +145,7 @@ export function SessionsPage() {
                       <td className="mono">{s.ip || '—'}</td>
                       <td className="sub">{fmtDateTime(s.created_at)}</td>
                       <td className="sub" title={fmtDateTime(s.last_seen_at)}>{relTime(s.last_seen_at)}</td>
-                      <td className="sub">{fmtDateTime(s.expires_at)}</td>
+                      <td className="sub">{s.expires_at ? fmtDateTime(s.expires_at) : t('sessions.never')}</td>
                       <td>{rowActions(s)}</td>
                     </tr>
                   ))}
@@ -166,7 +166,7 @@ export function SessionsPage() {
                     <dt>{t('sessions.col.created')}</dt>
                     <dd>{fmtDateTime(s.created_at)}</dd>
                     <dt>{t('sessions.col.expires')}</dt>
-                    <dd>{fmtDateTime(s.expires_at)}</dd>
+                    <dd>{s.expires_at ? fmtDateTime(s.expires_at) : t('sessions.never')}</dd>
                   </dl>
                 </li>
               ))}

@@ -13,11 +13,10 @@ const issuer = "business-center"
 
 type TokenManager struct {
 	secret []byte
-	ttl    time.Duration
 }
 
-func NewTokenManager(secret string, ttl time.Duration) *TokenManager {
-	return &TokenManager{secret: []byte(secret), ttl: ttl}
+func NewTokenManager(secret string) *TokenManager {
+	return &TokenManager{secret: []byte(secret)}
 }
 
 type Claims struct {
@@ -30,21 +29,18 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-// TTL is how long a session token is valid.
-func (m *TokenManager) TTL() time.Duration { return m.ttl }
-
-// Issue returns a signed session token expiring at exp.
-func (m *TokenManager) Issue(userID, username, sessionID string, tokenVersion int, exp time.Time) (string, error) {
+// Issue returns a signed session token. It has no expiry: the session it
+// names (checked on every request) is what ends it.
+func (m *TokenManager) Issue(userID, username, sessionID string, tokenVersion int) (string, error) {
 	now := time.Now()
 	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
 		Username:     username,
 		TokenVersion: tokenVersion,
 		SessionID:    sessionID,
 		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   userID,
-			Issuer:    issuer,
-			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(exp),
+			Subject:  userID,
+			Issuer:   issuer,
+			IssuedAt: jwt.NewNumericDate(now),
 		},
 	})
 	return tok.SignedString(m.secret)
@@ -73,7 +69,6 @@ func (m *TokenManager) parse(tok string, opts ...jwt.ParserOption) (*Claims, err
 	opts = append([]jwt.ParserOption{
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithIssuer(issuer),
-		jwt.WithExpirationRequired(),
 	}, opts...)
 	if _, err := jwt.ParseWithClaims(tok, c, func(*jwt.Token) (any, error) { return m.secret, nil }, opts...); err != nil {
 		return nil, err
@@ -96,7 +91,7 @@ func (m *TokenManager) IssueMFATicket(userID string, tokenVersion int) (string, 
 
 // ParseMFATicket validates a ticket from IssueMFATicket.
 func (m *TokenManager) ParseMFATicket(tok string) (*Claims, error) {
-	return m.parse(tok, jwt.WithAudience(audienceMFA))
+	return m.parse(tok, jwt.WithAudience(audienceMFA), jwt.WithExpirationRequired())
 }
 
 func HashPassword(pw string) (string, error) {

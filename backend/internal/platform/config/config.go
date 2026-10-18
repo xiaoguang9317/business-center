@@ -5,14 +5,12 @@ import (
 	"bufio"
 	"os"
 	"strings"
-	"time"
 )
 
 type Config struct {
 	Addr           string
 	DatabaseURL    string
 	JWTSecret      string
-	JWTTTL         time.Duration
 	AdminUsername  string
 	AdminPassword  string
 	SigningKey     string // base64 Ed25519 seed; overrides SigningKeyFile
@@ -73,15 +71,10 @@ func Serverless() bool { return os.Getenv("VERCEL") != "" }
 
 func Load() Config {
 	loadDotEnv(".env")
-	ttl, err := time.ParseDuration(get("JWT_TTL", "12h"))
-	if err != nil {
-		ttl = 12 * time.Hour
-	}
 	c := Config{
 		Addr:           listenAddr(),
 		DatabaseURL:    get("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/license_key?sslmode=disable"),
 		JWTSecret:      os.Getenv("JWT_SECRET"),
-		JWTTTL:         ttl,
 		AdminUsername:  get("ADMIN_USERNAME", "guang"),
 		AdminPassword:  get("ADMIN_PASSWORD", "weilechenggong"),
 		SigningKey:     os.Getenv("SIGNING_KEY"),

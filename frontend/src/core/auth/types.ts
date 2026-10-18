@@ -19,7 +19,8 @@ export type User = {
 
 export type LoginResponse = {
   token: string
-  expires_at: string
+  /** null: sessions don't expire */
+  expires_at: string | null
   user: User
 }
 

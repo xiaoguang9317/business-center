@@ -1,4 +1,4 @@
-// Local-time date helpers for the schedule (weeks start on Monday).
+// Local-time date helpers for the schedule (weeks start on Sunday).
 
 import { intlLocale } from '@/core/i18n/locale'
 import { t } from '@/modules/calls/i18n'
@@ -15,7 +15,7 @@ export function addDays(d: Date, n: number) {
 
 export function startOfWeek(d: Date) {
   const s = startOfDay(d)
-  return addDays(s, -((s.getDay() + 6) % 7))
+  return addDays(s, -s.getDay())
 }
 
 export const sameDay = (a: Date, b: Date) =>

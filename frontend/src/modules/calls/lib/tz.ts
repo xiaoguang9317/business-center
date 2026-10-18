@@ -64,8 +64,8 @@ export function addMonthsC(c: Civil, n: number): Civil {
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: Math.min(c.d, last) }
 }
 
-/** 0 = Monday … 6 = Sunday. */
-export const weekdayC = (c: Civil) => (new Date(Date.UTC(c.y, c.m - 1, c.d)).getUTCDay() + 6) % 7
+/** 0 = Sunday … 6 = Saturday (weeks start on Sunday). */
+export const weekdayC = (c: Civil) => new Date(Date.UTC(c.y, c.m - 1, c.d)).getUTCDay()
 export const startOfWeekC = (c: Civil) => addDaysC(c, -weekdayC(c))
 export const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate()
 export const sameC = (a: Civil, b: Civil) => a.y === b.y && a.m === b.m && a.d === b.d

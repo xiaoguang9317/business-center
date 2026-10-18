@@ -230,7 +230,6 @@ Call Manager public endpoints (used by the invite link): `GET /api/calls/connect
 | `ADDR` | `:8080` |
 | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/license_key?sslmode=disable` |
 | `JWT_SECRET` | random per start (sessions end on restart). **Set it.** |
-| `JWT_TTL` | `12h` |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `guang` / `weilechenggong` (only used when no user exists) |
 | `ALLOW_REGISTRATION` | `true` |
 | `SIGNING_KEY` / `SIGNING_KEY_FILE` | — / `data/ed25519.seed` |

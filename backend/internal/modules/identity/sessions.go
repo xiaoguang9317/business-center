@@ -25,7 +25,7 @@ type Session struct {
 	Name         string     `json:"name"`
 	CreatedAt    time.Time  `json:"created_at"`
 	LastSeenAt   time.Time  `json:"last_seen_at"`
-	ExpiresAt    time.Time  `json:"expires_at"`
+	ExpiresAt    *time.Time `json:"expires_at"` // nil = never (sessions don't expire)
 	IP           string     `json:"ip"`
 	UserAgent    string     `json:"user_agent"`
 	Current      bool       `json:"current"`
@@ -41,12 +41,14 @@ func scanSession(r pgx.Row) (Session, error) {
 	return s, database.MapErr(err)
 }
 
-func (s *Store) CreateSession(ctx context.Context, userID string, tokenVersion int, ip, userAgent string, expires time.Time) (string, error) {
-	// tidy up long-dead sessions now and then
-	s.db.Exec(ctx, `DELETE FROM user_sessions WHERE expires_at < now() - interval '7 days'`)
+// CreateSession starts a session. It doesn't expire: it lasts until it's
+// signed out, revoked, the password changes or the user is deactivated.
+func (s *Store) CreateSession(ctx context.Context, userID string, tokenVersion int, ip, userAgent string) (string, error) {
+	// tidy up long-dead sessions now and then (signed out, or from before sessions stopped expiring)
+	s.db.Exec(ctx, `DELETE FROM user_sessions WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '30 days'`)
 	var id string
-	err := s.db.QueryRow(ctx, `INSERT INTO user_sessions (user_id, token_version, ip, user_agent, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		userID, tokenVersion, ip, userAgent, expires).Scan(&id)
+	err := s.db.QueryRow(ctx, `INSERT INTO user_sessions (user_id, token_version, ip, user_agent) VALUES ($1, $2, $3, $4) RETURNING id`,
+		userID, tokenVersion, ip, userAgent).Scan(&id)
 	return id, database.MapErr(err)
 }
 
@@ -63,7 +65,7 @@ func (s *Store) TouchSession(ctx context.Context, id string) {
 // the user's current token version, user still active. userID "" = everyone.
 func (s *Store) ActiveSessions(ctx context.Context, userID string) ([]Session, error) {
 	rows, err := s.db.Query(ctx, `SELECT `+sessionCols+` FROM user_sessions s JOIN users u ON u.id = s.user_id
-		WHERE s.revoked_at IS NULL AND s.expires_at > now() AND s.token_version = u.token_version AND u.active
+		WHERE s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at > now()) AND s.token_version = u.token_version AND u.active
 		  AND ($1 = '' OR s.user_id::text = $1)
 		ORDER BY s.last_seen_at DESC`, userID)
 	if err != nil {
@@ -95,29 +97,27 @@ func currentSession(r *http.Request) string {
 	return id
 }
 
-// issue creates a session for u and returns its token.
-func (m *Module) issue(r *http.Request, u User) (string, time.Time, error) {
-	exp := time.Now().Add(m.tokens.TTL())
+// issue creates a session for u and returns its token (no expiry).
+func (m *Module) issue(r *http.Request, u User) (string, error) {
 	ua := r.UserAgent()
 	if len(ua) > 400 {
 		ua = ua[:400]
 	}
-	sid, err := m.store.CreateSession(r.Context(), u.ID, u.TokenVersion, httpx.ClientIP(r), ua, exp)
+	sid, err := m.store.CreateSession(r.Context(), u.ID, u.TokenVersion, httpx.ClientIP(r), ua)
 	if err != nil {
-		return "", exp, err
+		return "", err
 	}
-	tok, err := m.tokens.Issue(u.ID, u.Username, sid, u.TokenVersion, exp)
-	return tok, exp, err
+	return m.tokens.Issue(u.ID, u.Username, sid, u.TokenVersion)
 }
 
 // session issues a token for u and writes the standard login response.
 func (m *Module) session(w http.ResponseWriter, r *http.Request, code int, u User) {
-	tok, exp, err := m.issue(r, u)
+	tok, err := m.issue(r, u)
 	if err != nil {
 		httpx.Error(w, 500, "could not issue token")
 		return
 	}
-	httpx.JSON(w, code, map[string]any{"token": tok, "expires_at": exp, "user": u})
+	httpx.JSON(w, code, map[string]any{"token": tok, "expires_at": nil, "user": u})
 }
 
 // checkSession validates the token's session for the guard and keeps
@@ -130,7 +130,7 @@ func (m *Module) checkSession(ctx context.Context, c *security.Claims) error {
 	if err != nil {
 		return err
 	}
-	if s.UserID != c.Subject || s.RevokedAt != nil || time.Now().After(s.ExpiresAt) || s.TokenVersion != c.TokenVersion {
+	if s.UserID != c.Subject || s.RevokedAt != nil || (s.ExpiresAt != nil && time.Now().After(*s.ExpiresAt)) || s.TokenVersion != c.TokenVersion {
 		return errors.New("session ended")
 	}
 	if time.Since(s.LastSeenAt) > time.Minute {

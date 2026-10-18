@@ -28,7 +28,8 @@ export type Session = {
   name: string
   created_at: string
   last_seen_at: string
-  expires_at: string
+  /** null = never (sessions last until signed out or revoked) */
+  expires_at: string | null
   ip: string
   user_agent: string
   /** the session making the request (this browser) */

@@ -80,7 +80,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 		cfg.JWTSecret = base64.StdEncoding.EncodeToString(b)
 		slog.Warn("JWT_SECRET not set — using a random secret; sessions end when the server restarts")
 	}
-	tokens := security.NewTokenManager(cfg.JWTSecret, cfg.JWTTTL)
+	tokens := security.NewTokenManager(cfg.JWTSecret)
 
 	// Every permission any module declares. Order = display order in the UI.
 	catalog := authz.NewCatalog(

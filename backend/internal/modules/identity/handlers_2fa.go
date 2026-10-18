@@ -163,12 +163,12 @@ func (m *Module) twoFactorEnable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("two-factor authentication enabled", "username", u.Username)
-	tok, exp, err := m.issue(r, u)
+	tok, err := m.issue(r, u)
 	if err != nil {
 		httpx.Error(w, 500, "could not issue token")
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"token": tok, "expires_at": exp, "user": u, "recovery_codes": codes})
+	httpx.JSON(w, 200, map[string]any{"token": tok, "expires_at": nil, "user": u, "recovery_codes": codes})
 }
 
 // twoFactorDisable needs the password and a current code (or recovery code).
