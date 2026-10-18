@@ -29,13 +29,6 @@
   .tgrid .hours .h span sup { font-size: 9px; margin-left: 1px; color: var(--muted); }
 
   /* ---------- zone clocks + dialog ---------- */
-  .zone-clocks { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
-  .zclock { display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: baseline; padding: 7px 12px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface); }
-  .zclock .zname { grid-column: 1 / -1; font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-  .zclock b { font-size: 17px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .zclock .zmeta { font-size: 12px; color: var(--muted); }
-  .zclock.primary { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); background: var(--accent-soft); }
-  .zclock.primary .zname { color: var(--accent); }
   .tz-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; }
   .tz-row > svg { margin-top: 3px; }
   .tz-convert { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: -6px; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); font-size: 12.5px; color: var(--text-2); }
@@ -97,9 +90,6 @@
     .tgrid .hours .h span { right: 4px; font-size: 10px; }
     .month-grid { grid-auto-rows: minmax(84px, 1fr); }
     .mchip .t { display: none; }
-    .zone-clocks { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .zclock { flex: none; padding: 5px 10px; }
-    .zclock b { font-size: 15px; }
   }
   @media (max-width: 560px) {
     /* phone month: dots per event, tap the day for details */

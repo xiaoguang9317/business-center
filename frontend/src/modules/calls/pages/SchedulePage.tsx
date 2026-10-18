@@ -18,7 +18,6 @@ import { MonthView } from '@/modules/calls/components/MonthView'
 import { TimeGrid } from '@/modules/calls/components/TimeGrid'
 import { TimeZoneDialog } from '@/modules/calls/components/TimeZoneDialog'
 import { YearView } from '@/modules/calls/components/YearView'
-import { ZoneClocks } from '@/modules/calls/components/ZoneClocks'
 import { personColor } from '@/modules/calls/lib/people'
 import { addDaysC, addMonthsC, civilOf, fmtC, keyC, parseC, startOfWeekC, tzAbbr, zoned, type Civil } from '@/modules/calls/lib/tz'
 import { useTzSettings } from '@/modules/calls/lib/tzSettings'
@@ -150,62 +149,68 @@ export function SchedulePage() {
           <Segmented label={t('sched.view')} value={view} onChange={(v) => update({ view: v })} options={VIEWS.map((v) => ({ value: v, label: t(`view.${v}`) }))} />
         </div>
 
-        {zones.extra.length > 0 && <ZoneClocks zones={zones} />}
+        {/* people on the left (show / hide each calendar), the calendar on the right */}
+        <div className={cn('sched-layout', !people.data?.length && 'no-side')}>
+          {!!people.data?.length && (
+            <aside className="sched-side" role="group" aria-label={t('sched.showCalendars')}>
+              <div className="sched-side-title">{t('nav.calendars')}</div>
+              {people.data.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={cn('sched-person', p.status === 'error' && 'error')}
+                  aria-pressed={!hidden.includes(p.id)}
+                  title={p.status === 'error' ? localizeServerError(p.last_error) : p.email}
+                  onClick={() => togglePerson(p.id)}
+                  style={{ '--c': personColor(p.color) } as CSSProperties}
+                >
+                  <span className="pdot" />
+                  <span className="sp-txt">
+                    <b>{p.person_name}</b>
+                    {p.email && <span>{p.email}</span>}
+                  </span>
+                  {p.status === 'error' && <AlertTriangle size={13} className="sp-err" />}
+                </button>
+              ))}
+            </aside>
+          )}
+          <div className="sched-main">
+          {errors.length > 0 && (
+            <div className="sync-warn">
+              <AlertTriangle size={15} />
+              <span>
+                {t('sched.loadErr', { people: errors.map((e) => e.person).join(', ') })}{' '}
+                {can(P.Connections) && <Link to="/calls/calendars">{t('common.reconnect')}</Link>}
+              </span>
+            </div>
+          )}
+          {config.data && !(config.data.providers?.google ?? config.data.google_configured) && !config.data.providers?.microsoft && (
+            <div className="sync-warn text-text-2! bg-surface-2!">
+              <Info size={15} />
+              <span>
+                {t('sched.noProvider')}{' '}
+                {can(P.Settings) ? <Link to="/calls/integrations">{t('sched.setUp')}</Link> : can(P.Connections) && <Link to="/calls/calendars">{t('sched.setUp')}</Link>}
+              </span>
+            </div>
+          )}
 
-        {!!people.data?.length && (
-          <div className="sched-people" role="group" aria-label={t('sched.showCalendars')}>
-            {people.data.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={cn('person-chip', p.status === 'error' && 'error')}
-                aria-pressed={!hidden.includes(p.id)}
-                title={p.status === 'error' ? localizeServerError(p.last_error) : p.email}
-                onClick={() => togglePerson(p.id)}
-                style={{ '--c': personColor(p.color) } as CSSProperties}
-              >
-                <span className="pdot" />
-                {p.person_name}
-                {p.status === 'error' && <AlertTriangle size={13} className="text-bad" />}
-              </button>
-            ))}
+          {(view === 'day' || view === 'week') && (
+            <TimeGrid days={days} zones={zones} events={events} onSelect={setSelected} onSlot={canManage ? setSlot : undefined} />
+          )}
+          {view === 'month' && (
+            <MonthView
+              month={anchor}
+              tz={tz}
+              events={events}
+              onSelect={setSelected}
+              onDay={(d) => goto(d, 'day')}
+              onSlot={canManage ? (d) => setSlot(zoned(d, 9, 0, tz)) : undefined}
+            />
+          )}
+          {view === 'year' && <YearView year={anchor.y} tz={tz} events={events} onDay={(d) => goto(d, 'day')} />}
+          {view === 'agenda' && <AgendaView days={days} tz={tz} events={events} onSelect={setSelected} />}
           </div>
-        )}
-
-        {errors.length > 0 && (
-          <div className="sync-warn">
-            <AlertTriangle size={15} />
-            <span>
-              {t('sched.loadErr', { people: errors.map((e) => e.person).join(', ') })}{' '}
-              {can(P.Connections) && <Link to="/calls/calendars">{t('common.reconnect')}</Link>}
-            </span>
-          </div>
-        )}
-        {config.data && !(config.data.providers?.google ?? config.data.google_configured) && !config.data.providers?.microsoft && (
-          <div className="sync-warn text-text-2! bg-surface-2!">
-            <Info size={15} />
-            <span>
-              {t('sched.noProvider')}{' '}
-              {can(P.Settings) ? <Link to="/calls/integrations">{t('sched.setUp')}</Link> : can(P.Connections) && <Link to="/calls/calendars">{t('sched.setUp')}</Link>}
-            </span>
-          </div>
-        )}
-
-        {(view === 'day' || view === 'week') && (
-          <TimeGrid days={days} zones={zones} events={events} onSelect={setSelected} onSlot={canManage ? setSlot : undefined} />
-        )}
-        {view === 'month' && (
-          <MonthView
-            month={anchor}
-            tz={tz}
-            events={events}
-            onSelect={setSelected}
-            onDay={(d) => goto(d, 'day')}
-            onSlot={canManage ? (d) => setSlot(zoned(d, 9, 0, tz)) : undefined}
-          />
-        )}
-        {view === 'year' && <YearView year={anchor.y} tz={tz} events={events} onDay={(d) => goto(d, 'day')} />}
-        {view === 'agenda' && <AgendaView days={days} tz={tz} events={events} onSelect={setSelected} />}
+        </div>
       </Card>
 
       {tzOpen && <TimeZoneDialog onClose={() => setTzOpen(false)} />}
