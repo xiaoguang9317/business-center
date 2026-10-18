@@ -50,7 +50,7 @@ type Module struct {
 
 const (
 	// an application with no response this long is rejected automatically
-	autoRejectAfterMonths = 2
+	autoRejectAfter = 14 * 24 * time.Hour // two weeks
 	// how often (per server instance) the check runs; it runs while the app is
 	// used, so it also works where there's no background process (Vercel)
 	sweepEvery = 10 * time.Minute
@@ -65,14 +65,14 @@ func (m *Module) sweep(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	n, err := m.store.AutoReject(ctx, now.AddDate(0, -autoRejectAfterMonths, 0))
+	n, err := m.store.AutoReject(ctx, now.Add(-autoRejectAfter))
 	if err != nil {
 		slog.Warn("auto-reject stale applications", "err", err)
 		m.lastSweep.Store(last) // try again on the next request
 		return
 	}
 	if n > 0 {
-		slog.Info("auto-rejected applications with no response", "count", n, "months", autoRejectAfterMonths)
+		slog.Info("auto-rejected applications with no response", "count", n, "after", autoRejectAfter)
 	}
 }
 

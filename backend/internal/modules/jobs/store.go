@@ -195,7 +195,7 @@ type Application struct {
 	RejectedStep *string `json:"rejected_step"`
 	ATSScore     *int    `json:"ats_score"` // the resume's ATS score, 0–100
 	Industry     string  `json:"industry"`  // matched industry key ("" = not set)
-	// AutoRejected: rejected automatically after two months without a response
+	// AutoRejected: rejected automatically after two weeks without a response
 	AutoRejected bool `json:"auto_rejected"`
 }
 
@@ -338,7 +338,7 @@ type Event struct {
 	RejectedStep *string   `json:"rejected_step"`
 	At           time.Time `json:"at"`
 	By           string    `json:"by"`   // who changed it ("" = the browser extension or unknown)
-	Auto         bool      `json:"auto"` // rejected automatically (no response for two months)
+	Auto         bool      `json:"auto"` // rejected automatically (no response for two weeks)
 }
 
 // History lists an application's stage changes, oldest first.

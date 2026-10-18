@@ -362,9 +362,9 @@ export const { t, useT } = defineMessages({
   'funnel.rejectedBy': 'Rejections by step',
   'funnel.stepUnknown': 'Step not recorded',
 
-  // automatic rejection after two months without a response
-  'auto.short': 'No response for 2 months',
-  'auto.title': 'Rejected automatically: still “Applied” two months after applying',
+  // automatic rejection after two weeks without a response
+  'auto.short': 'No response for 2 weeks',
+  'auto.title': 'Rejected automatically: still “Applied” two weeks after applying',
   'auto.by': 'automatically',
   'auto.bucket': 'No response (auto)',
 }, {
@@ -707,8 +707,8 @@ export const { t, useT } = defineMessages({
   'funnel.rejectedBy': '按环节统计被拒',
   'funnel.stepUnknown': '未记录环节',
 
-  'auto.short': '2 个月无回复',
-  'auto.title': '已自动标记为被拒：投递两个月后仍为“已投递”',
+  'auto.short': '2 周无回复',
+  'auto.title': '已自动标记为被拒：投递两周后仍为“已投递”',
   'auto.by': '自动',
   'auto.bucket': '无回复（自动）',
 })

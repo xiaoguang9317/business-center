@@ -100,7 +100,7 @@ export type Application = {
   ats_score: number | null
   /** matched industry ("" = not set) */
   industry: Industry | ''
-  /** rejected automatically after two months without a response */
+  /** rejected automatically after two weeks without a response */
   auto_rejected: boolean
 }
 
@@ -112,7 +112,7 @@ export type AppEvent = {
   at: string
   /** who changed it ("" = the browser extension or unknown) */
   by: string
-  /** rejected automatically (no response for two months) */
+  /** rejected automatically (no response for two weeks) */
   auto: boolean
 }
 
