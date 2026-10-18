@@ -92,6 +92,12 @@ export const { t, useT } = defineMessages({
 
   'home.kpiLabel': 'Today’s tickets',
   'home.kpiHint': 'Week <b>{wd} / {wt}</b> · Month <b>{md} / {mt}</b>',
+  'img.label': 'Images',
+  'img.hint': 'Up to {n} images · PNG, JPEG, WebP or GIF, 1 MB each · you can also paste or drop them here',
+  'img.add': 'Add',
+  'img.remove': 'Remove image',
+  'img.open': 'Open image',
+  'img.tooMany': 'A ticket can have up to {n} images.',
 }, {
   'module.name': '任务管理',
   'module.description': '每日、每周、每月和每年的任务——规划要做的事和目标，然后逐一完成。',
@@ -182,4 +188,10 @@ export const { t, useT } = defineMessages({
 
   'home.kpiLabel': '今日任务',
   'home.kpiHint': '本周 <b>{wd} / {wt}</b> · 本月 <b>{md} / {mt}</b>',
+  'img.label': '图片',
+  'img.hint': '最多 {n} 张 · PNG、JPEG、WebP 或 GIF，每张最大 1 MB · 也可以直接粘贴或拖到这里',
+  'img.add': '添加',
+  'img.remove': '移除图片',
+  'img.open': '查看图片',
+  'img.tooMany': '每个任务最多 {n} 张图片。',
 })

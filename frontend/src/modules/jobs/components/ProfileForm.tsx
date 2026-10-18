@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCan } from '@/core/auth/useAuth'
@@ -13,6 +13,8 @@ import { mailboxesQuery, profilesQuery, useSaveProfile } from '@/modules/jobs/ap
 import { useT } from '@/modules/jobs/i18n'
 import { REGIONS, isRegion, regionLabel } from '@/modules/jobs/lib/regions'
 import type { Profile, Region } from '@/modules/jobs/types'
+import { PhotoPicker } from '@/ui/PhotoPicker'
+import { api } from '@/core/api/client'
 
 /** Create or edit a profile, its color and its mailboxes (jobs.manage). */
 export function ProfileForm({ profile: p, onClose }: { profile?: Profile; onClose: () => void }) {
@@ -30,6 +32,19 @@ export function ProfileForm({ profile: p, onClose }: { profile?: Profile; onClos
   const [color, setColor] = useState<number | undefined>(p?.color)
   const [picked, setPicked] = useState<string[]>(p?.mailboxes.map((m) => m.id) ?? [])
   const [touched, setTouched] = useState(false)
+  const qc = useQueryClient()
+  const [photo, setPhoto] = useState(p?.photo_id ?? null)
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const savePhoto = async (run: () => Promise<Profile>) => {
+    setPhotoBusy(true)
+    try {
+      setPhoto((await run()).photo_id)
+      await qc.invalidateQueries({ queryKey: ['jobs'] })
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
 
   const used = new Set((profiles.data ?? []).map((x) => x.color))
   const suggested = Array.from({ length: PERSON_SLOTS }, (_, i) => i).find((i) => !used.has(i)) ?? (profiles.data?.length ?? 0) % PERSON_SLOTS
@@ -45,7 +60,7 @@ export function ProfileForm({ profile: p, onClose }: { profile?: Profile; onClos
       onConfirm={async () => {
         setTouched(true)
         if (!name.trim() || !location) return false
-        await save.mutateAsync({
+        const saved = await save.mutateAsync({
           id: p?.id,
           full_name: name.trim(),
           location,
@@ -54,9 +69,26 @@ export function ProfileForm({ profile: p, onClose }: { profile?: Profile; onClos
           color: shownColor,
           mailbox_ids: picked,
         })
+        // a photo picked for a new profile goes up once the profile exists
+        if (!p && pendingPhoto) {
+          await api<Profile>(`/api/jobs/profiles/${saved.id}/photo`, { method: 'PUT', body: pendingPhoto }).catch((e: Error) => toast(e.message, 'err'))
+          await qc.invalidateQueries({ queryKey: ['jobs'] })
+        }
         toast(p ? t('pf.saved') : t('pf.created'))
       }}
     >
+      <Field label={t('pf.photo')}>
+        <PhotoPicker
+          name={name || '?'}
+          photoId={photo}
+          pending={pendingPhoto}
+          busy={photoBusy}
+          onPick={(file) =>
+            p ? savePhoto(() => api<Profile>(`/api/jobs/profiles/${p.id}/photo`, { method: 'PUT', body: file })) : setPendingPhoto(file)
+          }
+          onRemove={() => (p ? savePhoto(() => api<Profile>(`/api/jobs/profiles/${p.id}/photo`, { method: 'DELETE' })) : setPendingPhoto(null))}
+        />
+      </Field>
       <Field label={t('pf.fullName')} htmlFor="jp-name" error={touched && !name.trim() ? t('pf.nameRequired') : null}>
         <input id="jp-name" className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>

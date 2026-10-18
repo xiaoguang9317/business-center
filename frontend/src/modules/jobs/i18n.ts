@@ -367,6 +367,7 @@ export const { t, useT } = defineMessages({
   'auto.title': 'Rejected automatically: still “Applied” two weeks after applying',
   'auto.by': 'automatically',
   'auto.bucket': 'No response (auto)',
+  'pf.photo': 'Photo',
 }, {
   'module.name': '求职投递',
   'module.description': '候选人档案、由“天下 Job Tracker”浏览器扩展自动记录的投递，以及每日投递监控面板。',
@@ -711,4 +712,5 @@ export const { t, useT } = defineMessages({
   'auto.title': '已自动标记为被拒：投递两周后仍为“已投递”',
   'auto.by': '自动',
   'auto.bucket': '无回复（自动）',
+  'pf.photo': '照片',
 })

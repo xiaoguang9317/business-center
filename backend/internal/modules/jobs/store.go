@@ -45,12 +45,13 @@ type Profile struct {
 	Last30    int              `json:"last_30"`   // applications in the last 30 days
 	Stages    map[string]int   `json:"stages"`    // current stage → count (all time)
 	Extension *ExtensionKey    `json:"extension"` // nil = no key yet
+	PhotoID   *string          `json:"photo_id"`  // the candidate's photo (GET /api/images/{id}); nil = initials
 	CreatedAt time.Time        `json:"created_at"`
 }
 
 func (s *Store) Profiles(ctx context.Context) ([]Profile, error) {
 	rows, err := s.db.Query(ctx, `SELECT p.id, p.full_name, p.location, p.role, p.color, p.notes, p.created_at,
-		p.ext_token_created_at, p.ext_last_used_at,
+		p.ext_token_created_at, p.ext_last_used_at, p.photo_id,
 		count(a.id), count(a.id) FILTER (WHERE a.occurred_at > now() - interval '30 days')
 		FROM job_profiles p LEFT JOIN job_applications a ON a.profile_id = p.id
 		GROUP BY p.id ORDER BY lower(p.full_name)`)
@@ -60,7 +61,7 @@ func (s *Store) Profiles(ctx context.Context) ([]Profile, error) {
 	ps, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Profile, error) {
 		var p Profile
 		var keyAt, usedAt *time.Time
-		err := r.Scan(&p.ID, &p.FullName, &p.Location, &p.Role, &p.Color, &p.Notes, &p.CreatedAt, &keyAt, &usedAt, &p.Total, &p.Last30)
+		err := r.Scan(&p.ID, &p.FullName, &p.Location, &p.Role, &p.Color, &p.Notes, &p.CreatedAt, &keyAt, &usedAt, &p.PhotoID, &p.Total, &p.Last30)
 		if keyAt != nil {
 			p.Extension = &ExtensionKey{CreatedAt: *keyAt, LastUsedAt: usedAt}
 		}
@@ -499,4 +500,19 @@ func (s *Store) AppliedTimes(ctx context.Context, from, to time.Time, ids []stri
 		var a AppliedTime
 		return a, r.Scan(&a.ProfileID, &a.At, &a.TZ, &a.Stage)
 	})
+}
+
+// SetProfilePhoto sets (or with nil clears) a profile's photo and returns the previous one.
+func (s *Store) SetProfilePhoto(ctx context.Context, id string, imageID *string) (*string, error) {
+	var old *string
+	err := s.db.QueryRow(ctx, `WITH prev AS (SELECT photo_id FROM job_profiles WHERE id = $1)
+		UPDATE job_profiles SET photo_id = $2 WHERE id = $1 RETURNING (SELECT photo_id FROM prev)`, id, imageID).Scan(&old)
+	return old, database.MapErr(err)
+}
+
+// ProfilePhoto is a profile's photo id (nil: none, or no such profile).
+func (s *Store) ProfilePhoto(ctx context.Context, id string) *string {
+	var photo *string
+	s.db.QueryRow(ctx, `SELECT photo_id FROM job_profiles WHERE id = $1`, id).Scan(&photo)
+	return photo
 }

@@ -4,7 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useCan } from '@/core/auth/useAuth'
 import { useSearchFlag } from '@/core/hooks/useSearchFlag'
 import { PageHeader } from '@/core/layout/PageHeader'
-import { fmtDateTime, initials, nf, relTime } from '@/core/lib/format'
+import { fmtDateTime, nf, relTime } from '@/core/lib/format'
 import { personColor } from '@/core/lib/palette'
 import { useToast } from '@/core/toast/useToast'
 import { Button, LinkButton } from '@/ui/Button'
@@ -18,6 +18,7 @@ import { useT } from '@/modules/jobs/i18n'
 import { STAGES, stageLabel } from '@/modules/jobs/lib/stages'
 import { P } from '@/modules/jobs/permissions'
 import type { NewExtensionKey, Profile, ProfileMailbox } from '@/modules/jobs/types'
+import { Face } from '@/ui/Face'
 
 const EXTENSION_ZIP = '/downloads/tianxia-job-tracker.zip'
 
@@ -58,7 +59,7 @@ export function ProfilesPage() {
           {profiles.data.map((p) => (
             <article key={p.id} className="card jprof" style={{ '--c': personColor(p.color) } as CSSProperties}>
               <div className="head">
-                <span className="av" aria-hidden="true">{initials(p.full_name)}</span>
+                <span className="av" aria-hidden="true"><Face name={p.full_name} photoId={p.photo_id} /></span>
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate">{p.full_name}</h3>
                   <div className="meta">

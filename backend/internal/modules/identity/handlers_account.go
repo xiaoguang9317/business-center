@@ -4,6 +4,7 @@ import (
 	"businesscenter/internal/platform/authz"
 	"businesscenter/internal/platform/database"
 	"businesscenter/internal/platform/httpx"
+	"businesscenter/internal/platform/images"
 	"businesscenter/internal/platform/security"
 
 	"errors"
@@ -150,6 +151,46 @@ func (m *Module) updateProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, err := m.store.UserByID(r.Context(), me.ID)
+	if err != nil {
+		httpx.StoreError(w, err, "user")
+		return
+	}
+	httpx.JSON(w, 200, u)
+}
+
+// setAvatar uploads the signed-in user's picture (the request body, up to 1 MB).
+func (m *Module) setAvatar(w http.ResponseWriter, r *http.Request) {
+	me := m.me(r)
+	data, mime, ok := images.Read(w, r, me.ID)
+	if !ok {
+		return
+	}
+	id, err := m.images.Put(r.Context(), data, mime, &me.ID)
+	if err != nil {
+		httpx.StoreError(w, err, "image")
+		return
+	}
+	m.saveAvatar(w, r, me.ID, &id)
+}
+
+// clearAvatar removes the signed-in user's picture (initials are shown again).
+func (m *Module) clearAvatar(w http.ResponseWriter, r *http.Request) {
+	m.saveAvatar(w, r, m.me(r).ID, nil)
+}
+
+func (m *Module) saveAvatar(w http.ResponseWriter, r *http.Request, userID string, imageID *string) {
+	old, err := m.store.SetAvatar(r.Context(), userID, imageID)
+	if err != nil {
+		if imageID != nil {
+			m.images.Delete(r.Context(), *imageID)
+		}
+		httpx.StoreError(w, err, "user")
+		return
+	}
+	if old != nil {
+		m.images.Delete(r.Context(), *old)
+	}
+	u, err := m.store.UserByID(r.Context(), userID)
 	if err != nil {
 		httpx.StoreError(w, err, "user")
 		return

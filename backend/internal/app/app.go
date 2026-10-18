@@ -29,6 +29,7 @@ import (
 	"businesscenter/internal/platform/config"
 	"businesscenter/internal/platform/database"
 	"businesscenter/internal/platform/httpx"
+	"businesscenter/internal/platform/images"
 	"businesscenter/internal/platform/security"
 	"businesscenter/internal/platform/settings"
 	"businesscenter/migrations"
@@ -149,6 +150,8 @@ func Run(ctx context.Context, cfg config.Config) error {
 		m.Routes(router)
 		slog.Info("module loaded", "module", m.Name())
 	}
+	// uploaded images, by their unguessable id (see platform/images)
+	mux.HandleFunc("GET /api/images/{id}", images.New(db).Serve)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { httpx.Error(w, 404, "no such endpoint") })
 	mux.Handle("/", web.Handler())
 

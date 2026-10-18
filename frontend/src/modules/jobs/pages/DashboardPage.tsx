@@ -192,7 +192,7 @@ export function DashboardPage() {
                     return (
                       <tr key={x.profile_id} className="cursor-default!">
                         <td className="max-w-[220px]">
-                          <Link to={`/jobs/applications?profile=${x.profile_id}`} className="jobs-plain"><ProfileName name={x.full_name} color={x.color} /></Link>
+                          <Link to={`/jobs/applications?profile=${x.profile_id}`} className="jobs-plain"><ProfileName name={x.full_name} color={x.color} photoId={p?.photo_id} /></Link>
                           {p && (
                             <div className="sub jobs-profmeta">
                               <RegionBadge region={p.location} />

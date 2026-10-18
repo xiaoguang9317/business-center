@@ -1,6 +1,7 @@
 package tickets
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -8,6 +9,7 @@ import (
 
 	"businesscenter/internal/platform/authz"
 	"businesscenter/internal/platform/httpx"
+	"businesscenter/internal/platform/images"
 )
 
 const (
@@ -184,11 +186,68 @@ func (m *Module) remove(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 404, "ticket not found")
 		return
 	}
+	t, _ := m.store.Get(r.Context(), userID(r), id)
 	if err := m.store.Delete(r.Context(), userID(r), id); err != nil {
 		httpx.StoreError(w, err, "ticket")
 		return
 	}
+	m.images.Delete(r.Context(), t.ImageIDs...)
 	httpx.NoContent(w)
+}
+
+// addImage attaches an image (the request body, up to 1 MB) to a ticket.
+func (m *Module) addImage(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !httpx.ValidUUID(id) {
+		httpx.Error(w, 404, "ticket not found")
+		return
+	}
+	uid := userID(r)
+	cur, err := m.store.Get(r.Context(), uid, id)
+	if err != nil {
+		httpx.StoreError(w, err, "ticket")
+		return
+	}
+	if len(cur.ImageIDs) >= MaxImages {
+		httpx.Error(w, 400, "a ticket can have at most 8 images")
+		return
+	}
+	data, mime, ok := images.Read(w, r, uid)
+	if !ok {
+		return
+	}
+	img, err := m.images.Put(r.Context(), data, mime, &uid)
+	if err != nil {
+		httpx.StoreError(w, err, "image")
+		return
+	}
+	t, err := m.store.AddImage(r.Context(), uid, id, img)
+	if err != nil {
+		m.images.Delete(r.Context(), img)
+		if errors.Is(err, ErrTooManyImages) {
+			httpx.Error(w, 400, "a ticket can have at most 8 images")
+			return
+		}
+		httpx.StoreError(w, err, "ticket")
+		return
+	}
+	httpx.JSON(w, 201, t)
+}
+
+// removeImage detaches an image from a ticket and deletes it.
+func (m *Module) removeImage(w http.ResponseWriter, r *http.Request) {
+	id, img := r.PathValue("id"), r.PathValue("image")
+	if !httpx.ValidUUID(id) || !httpx.ValidUUID(img) {
+		httpx.Error(w, 404, "ticket not found")
+		return
+	}
+	t, err := m.store.RemoveImage(r.Context(), userID(r), id, img)
+	if err != nil {
+		httpx.StoreError(w, err, "ticket")
+		return
+	}
+	m.images.Delete(r.Context(), img)
+	httpx.JSON(w, 200, t)
 }
 
 // carryOver: {period, start} — moves the previous period's unfinished tickets here.

@@ -169,6 +169,8 @@ func (m *Module) Routes(r *httpx.Router) {
 	r.Private("POST /api/calls/connections/self", m.fresh(m.connectSelf), PermConnections)
 	r.Private("POST /api/calls/connections/imap", m.fresh(m.addIMAP), PermConnections)
 	r.Private("PATCH /api/calls/connections/{id}", m.fresh(m.updateConnection), PermConnections)
+	r.Private("PUT /api/calls/connections/{id}/photo", m.setConnectionPhoto, PermConnections)
+	r.Private("DELETE /api/calls/connections/{id}/photo", m.clearConnectionPhoto, PermConnections)
 	r.Private("DELETE /api/calls/connections/{id}", m.fresh(m.deleteConnection), PermConnections)
 	r.Private("GET /api/calls/invites", m.fresh(m.listInvites), PermConnections)
 	r.Private("POST /api/calls/invites", m.fresh(m.createInvite), PermConnections)

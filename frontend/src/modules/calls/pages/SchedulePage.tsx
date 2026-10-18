@@ -25,6 +25,7 @@ import { P } from '@/modules/calls/permissions'
 import type { Interview, ScheduleEvent } from '@/modules/calls/types'
 import { useT } from '@/modules/calls/i18n'
 import { intlLocale } from '@/core/i18n/locale'
+import { imageUrl } from '@/core/lib/images'
 
 type View = 'day' | 'week' | 'month' | 'year' | 'agenda'
 const VIEWS: View[] = ['day', 'week', 'month', 'year', 'agenda']
@@ -164,7 +165,7 @@ export function SchedulePage() {
                   onClick={() => togglePerson(p.id)}
                   style={{ '--c': personColor(p.color) } as CSSProperties}
                 >
-                  <span className="pdot" />
+                  {p.photo_id ? <img className="sp-photo" src={imageUrl(p.photo_id)} alt="" loading="lazy" /> : <span className="pdot" />}
                   <span className="sp-txt">
                     <b>{p.person_name}</b>
                     {p.email && <span>{p.email}</span>}

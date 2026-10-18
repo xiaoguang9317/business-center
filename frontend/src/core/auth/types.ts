@@ -13,6 +13,8 @@ export type User = {
   is_admin: boolean
   /** authenticator-app codes are required at sign-in */
   two_factor: boolean
+  /** uploaded picture (imageUrl), null = initials */
+  avatar_id: string | null
   created_at: string
   updated_at: string
 }

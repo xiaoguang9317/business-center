@@ -206,9 +206,13 @@ func (m *Module) deleteUser(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 400, "you can't delete your own account")
 		return
 	}
+	gone, _ := m.store.UserByID(r.Context(), id)
 	if err := m.store.DeleteUser(r.Context(), id); err != nil {
 		userErr(w, err)
 		return
+	}
+	if gone.AvatarID != nil {
+		m.images.Delete(r.Context(), *gone.AvatarID)
 	}
 	httpx.NoContent(w)
 }

@@ -14,6 +14,8 @@ export type Ticket = {
   tag: string
   done_at: string | null
   created_at: string
+  /** attached images (imageUrl), in order */
+  image_ids: string[]
 }
 
 export type TicketInput = Pick<Ticket, 'period' | 'period_start' | 'title' | 'notes' | 'status' | 'priority' | 'tag'>

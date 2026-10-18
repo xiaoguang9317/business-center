@@ -17,6 +17,7 @@ import (
 	"businesscenter/internal/platform/authz"
 	"businesscenter/internal/platform/database"
 	"businesscenter/internal/platform/httpx"
+	"businesscenter/internal/platform/images"
 )
 
 const (
@@ -127,6 +128,61 @@ func (m *Module) updateConnection(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, 200, c)
 }
 
+// setConnectionPhoto uploads a person's photo (the request body, up to 1 MB).
+func (m *Module) setConnectionPhoto(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !httpx.ValidUUID(id) {
+		httpx.Error(w, 404, "calendar not found")
+		return
+	}
+	if _, err := m.store.Connection(r.Context(), id); err != nil {
+		httpx.StoreError(w, err, "calendar")
+		return
+	}
+	by := authz.FromContext(r.Context()).ID
+	data, mime, ok := images.Read(w, r, by)
+	if !ok {
+		return
+	}
+	img, err := images.New(m.store.db).Put(r.Context(), data, mime, &by)
+	if err != nil {
+		httpx.StoreError(w, err, "image")
+		return
+	}
+	m.saveConnectionPhoto(w, r, id, &img)
+}
+
+// clearConnectionPhoto removes a person's photo.
+func (m *Module) clearConnectionPhoto(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !httpx.ValidUUID(id) {
+		httpx.Error(w, 404, "calendar not found")
+		return
+	}
+	m.saveConnectionPhoto(w, r, id, nil)
+}
+
+func (m *Module) saveConnectionPhoto(w http.ResponseWriter, r *http.Request, id string, img *string) {
+	store := images.New(m.store.db)
+	old, err := m.store.SetConnectionPhoto(r.Context(), id, img)
+	if err != nil {
+		if img != nil {
+			store.Delete(r.Context(), *img)
+		}
+		httpx.StoreError(w, err, "calendar")
+		return
+	}
+	if old != nil {
+		store.Delete(r.Context(), *old)
+	}
+	c, err := m.store.Connection(r.Context(), id)
+	if err != nil {
+		httpx.StoreError(w, err, "calendar")
+		return
+	}
+	httpx.JSON(w, 200, c)
+}
+
 // deleteConnection removes the calendar and revokes the grant where the
 // provider supports it. Interviews linked to it keep the interviewer's name.
 func (m *Module) deleteConnection(w http.ResponseWriter, r *http.Request) {
@@ -145,6 +201,9 @@ func (m *Module) deleteConnection(w http.ResponseWriter, r *http.Request) {
 	if err := m.store.DeleteConnection(ctx, id); err != nil {
 		httpx.StoreError(w, err, "calendar")
 		return
+	}
+	if c.PhotoID != nil {
+		images.New(m.store.db).Delete(context.WithoutCancel(ctx), *c.PhotoID)
 	}
 	m.tok().forget(id)
 	if p, ok := m.provider(c.Provider); ok {

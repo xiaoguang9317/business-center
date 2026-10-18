@@ -469,6 +469,7 @@ export const { t, useT } = defineMessages({
   'imap.security': 'Security',
   'imap.outlookNote': 'Outlook.com, Hotmail and Microsoft 365 don’t accept passwords over IMAP — use Microsoft sign-in instead.',
   'imap.testing': 'Checking the sign-in with the mail server — this can take up to 15 seconds…',
+  'edit.photo': 'Photo',
 }, {
   'module.name': '通话管理',
   'module.description': '在一处管理 Google 和 Outlook 日历、共享邮箱以及面试安排。',
@@ -917,4 +918,5 @@ export const { t, useT } = defineMessages({
   'imap.security': '加密方式',
   'imap.outlookNote': 'Outlook.com、Hotmail 和 Microsoft 365 不支持通过 IMAP 使用密码登录——请改用 Microsoft 登录。',
   'imap.testing': '正在与邮件服务器验证登录信息，最多可能需要 15 秒…',
+  'edit.photo': '照片',
 })

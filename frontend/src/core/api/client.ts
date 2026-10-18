@@ -35,10 +35,15 @@ type Options = {
   ignoreUnauthorized?: boolean
 }
 
-/** JSON request against the Go API. Throws ApiError with the server's message (in the UI language when known). */
+/**
+ * JSON request against the Go API. Throws ApiError with the server's message
+ * (in the UI language when known). A Blob/File body is sent as-is, with its own
+ * type (image uploads).
+ */
 export async function api<T>(path: string, { method = 'GET', body, signal, ignoreUnauthorized }: Options = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const raw = body instanceof Blob
+  if (body !== undefined) headers['Content-Type'] = raw ? body.type || 'application/octet-stream' : 'application/json'
   const token = tokenStore.get()
   if (token) headers.Authorization = `Bearer ${token}`
 
@@ -47,7 +52,7 @@ export async function api<T>(path: string, { method = 'GET', body, signal, ignor
     res = await fetch(path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
       signal,
     })
   } catch (err) {

@@ -1,11 +1,11 @@
 import { localizeServerError } from '@/core/i18n/serverErrors'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CalendarDays, CalendarPlus, CheckCircle2, Link2, Mail, MailCheck, Pencil, Plug, RefreshCw, Trash2, Unplug, UserPlus } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { useAuth, useCan } from '@/core/auth/useAuth'
 import { useSearchFlag } from '@/core/hooks/useSearchFlag'
 import { PageHeader } from '@/core/layout/PageHeader'
-import { fmtDate, fmtDateTime, initials, relTime } from '@/core/lib/format'
+import { fmtDate, fmtDateTime, relTime } from '@/core/lib/format'
 import { useToast } from '@/core/toast/useToast'
 import { Button, LinkButton } from '@/ui/Button'
 import { Card, CardHeader, CopyButton, EmptyState, Skeleton } from '@/ui/display'
@@ -27,6 +27,9 @@ import { PERSON_SLOTS, personColor, personColorName } from '@/modules/calls/lib/
 import { P } from '@/modules/calls/permissions'
 import { useT } from '@/modules/calls/i18n'
 import type { Connection, Invite, Provider } from '@/modules/calls/types'
+import { Face } from '@/ui/Face'
+import { PhotoPicker } from '@/ui/PhotoPicker'
+import { api } from '@/core/api/client'
 
 export function CalendarsPage() {
   const t = useT()
@@ -82,7 +85,7 @@ export function CalendarsPage() {
           {calendars.map((c) => (
             <article key={c.id} className="card person-card" style={{ '--c': personColor(c.color) } as CSSProperties}>
               <div className="head">
-                <span className="av">{initials(c.person_name)}</span>
+                <span className="av"><Face name={c.person_name} photoId={c.photo_id} /></span>
                 <div className="min-w-0 flex-1">
                   <h3>{c.person_name}</h3>
                   <div className="mail">{c.email}</div>
@@ -169,6 +172,19 @@ function EditPerson({ connection, onClose }: { connection: Connection; onClose: 
   const toast = useToast()
   const [name, setName] = useState(connection.person_name)
   const [color, setColor] = useState(connection.color)
+  const qc = useQueryClient()
+  const [photo, setPhoto] = useState(connection.photo_id)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  // the photo saves right away (the name and color with "Save")
+  const savePhoto = async (run: () => Promise<Connection>) => {
+    setPhotoBusy(true)
+    try {
+      setPhoto((await run()).photo_id)
+      await qc.invalidateQueries({ queryKey: ['calls'] })
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
   return (
     <Modal
       title={t('edit.title', { name: connection.person_name })}
@@ -180,6 +196,15 @@ function EditPerson({ connection, onClose }: { connection: Connection; onClose: 
         toast(t('edit.saved'))
       }}
     >
+      <Field label={t('edit.photo')}>
+        <PhotoPicker
+          name={name || connection.person_name}
+          photoId={photo}
+          busy={photoBusy}
+          onPick={(file) => savePhoto(() => api<Connection>(`/api/calls/connections/${connection.id}/photo`, { method: 'PUT', body: file }))}
+          onRemove={() => savePhoto(() => api<Connection>(`/api/calls/connections/${connection.id}/photo`, { method: 'DELETE' }))}
+        />
+      </Field>
       <Field label={t('edit.nameOnSchedule')} htmlFor="ep-name">
         <input id="ep-name" className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>

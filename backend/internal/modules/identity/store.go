@@ -37,6 +37,7 @@ type User struct {
 	Permissions  []string  `json:"permissions"`
 	IsAdmin      bool      `json:"is_admin"`
 	TwoFactor    bool      `json:"two_factor"` // authenticator-app codes required at sign-in
+	AvatarID     *string   `json:"avatar_id"`  // uploaded picture (GET /api/images/{id}); nil = initials
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 	PasswordHash string    `json:"-"`
@@ -53,7 +54,7 @@ func (u *User) Principal() *authz.Principal {
 // userCols selects a user with its roles and effective permissions.
 const userCols = `
 	u.id, u.username, u.name, u.active, u.created_at, u.updated_at, u.password_hash, u.token_version,
-	u.totp_enabled, u.totp_secret, u.totp_last_step,
+	u.totp_enabled, u.totp_secret, u.totp_last_step, u.avatar_id,
 	COALESCE((SELECT json_agg(json_build_object('id', r.id, 'name', r.name) ORDER BY r.is_system DESC, r.name)
 	          FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id), '[]'::json),
 	COALESCE((SELECT array_agg(DISTINCT p ORDER BY p)
@@ -65,7 +66,7 @@ const userCols = `
 func (s *Store) scanUser(row pgx.Row) (User, error) {
 	var u User
 	err := row.Scan(&u.ID, &u.Username, &u.Name, &u.Active, &u.CreatedAt, &u.UpdatedAt, &u.PasswordHash, &u.TokenVersion,
-		&u.TwoFactor, &u.TOTPSecret, &u.TOTPLastStep,
+		&u.TwoFactor, &u.TOTPSecret, &u.TOTPLastStep, &u.AvatarID,
 		&u.Roles, &u.Permissions, &u.IsAdmin)
 	if err != nil {
 		return u, database.MapErr(err)
@@ -77,6 +78,14 @@ func (s *Store) scanUser(row pgx.Row) (User, error) {
 		u.Permissions = []string{}
 	}
 	return u, nil
+}
+
+// SetAvatar sets (or with nil clears) a user's picture and returns the previous one.
+func (s *Store) SetAvatar(ctx context.Context, userID string, imageID *string) (*string, error) {
+	var old *string
+	err := s.db.QueryRow(ctx, `WITH prev AS (SELECT avatar_id FROM users WHERE id = $1)
+		UPDATE users SET avatar_id = $2 WHERE id = $1 RETURNING (SELECT avatar_id FROM prev)`, userID, imageID).Scan(&old)
+	return old, database.MapErr(err)
 }
 
 func (s *Store) CountUsers(ctx context.Context) (int, error) {

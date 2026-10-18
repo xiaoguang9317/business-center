@@ -9,8 +9,8 @@ import { useAuth } from '@/core/auth/useAuth'
 import { LanguageSwitch } from '@/core/i18n/LanguageSwitch'
 import { intlLocale } from '@/core/i18n/locale'
 import { useT } from '@/core/i18n/strings'
-import { initials } from '@/core/lib/format'
 import { Button } from '@/ui/Button'
+import { Face } from '@/ui/Face'
 
 /**
  * The lock screen, shown while the screen is locked by hand (user menu or
@@ -98,7 +98,7 @@ function LockScreen() {
         <span>{now.toLocaleDateString(intlLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}</span>
       </div>
       <form className="lock-card" onSubmit={unlock}>
-        <div className="avatar lock-avatar">{initials(user.username)}</div>
+        <div className="avatar lock-avatar"><Face name={user.username} photoId={user.avatar_id} /></div>
         <div className="text-center">
           <h2>{user.name || user.username}</h2>
           <p className="flex items-center justify-center gap-1.5"><Lock size={13} /> {t('lock.locked', { app: APP_NAME })}</p>

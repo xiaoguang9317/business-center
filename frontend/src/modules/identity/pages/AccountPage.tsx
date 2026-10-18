@@ -14,12 +14,15 @@ import { TwoFactorCard } from '@/modules/identity/components/TwoFactorCard'
 import { mySessionsQuery, useRevokeOtherSessions } from '@/modules/identity/api/sessions'
 import type { Session } from '@/modules/identity/types'
 import { cn } from '@/core/lib/cn'
-import { fmtDate, fmtDateTime, initials, relTime } from '@/core/lib/format'
+import { fmtDate, fmtDateTime, relTime } from '@/core/lib/format'
 import { passwordProblem } from '@/core/lib/password'
 import { useAuth } from '@/core/auth/useAuth'
 import { useToast } from '@/core/toast/useToast'
 import { useChangePassword, useUpdateProfile } from '@/modules/identity/api/account'
 import { localizePermission, useT } from '@/modules/identity/i18n'
+import { PhotoPicker } from '@/ui/PhotoPicker'
+import { api } from '@/core/api/client'
+import type { User } from '@/core/auth/types'
 
 export function AccountPage() {
   const auth = useAuth()
@@ -49,6 +52,7 @@ function ProfileCard() {
   const toast = useToast()
   const update = useUpdateProfile()
   const [name, setName] = useState(user?.name ?? '')
+  const [photoBusy, setPhotoBusy] = useState(false)
   if (!user) return null
 
   const submit = (e: FormEvent) => {
@@ -70,12 +74,36 @@ function ProfileCard() {
       <CardHeader title={t('account.profile')} subtitle={t('account.since', { date: fmtDate(user.created_at) })} />
       <form className="card-body flex flex-col gap-4" onSubmit={submit}>
         <div className="flex items-center gap-3.5">
-          <div className="avatar h-12! w-12! text-base!">{initials(user.username)}</div>
           <div className="min-w-0">
             <div className="text-base font-semibold">{user.username}</div>
             <div className="mt-1"><RoleChips roles={user.roles} /></div>
           </div>
         </div>
+        <Field label={t('account.photo')}>
+          <PhotoPicker
+            name={user.username}
+            photoId={user.avatar_id}
+            busy={photoBusy}
+            onPick={async (file) => {
+              setPhotoBusy(true)
+              try {
+                setUser(await api<User>('/api/auth/avatar', { method: 'PUT', body: file }))
+                toast(t('account.photoSaved'))
+              } finally {
+                setPhotoBusy(false)
+              }
+            }}
+            onRemove={async () => {
+              setPhotoBusy(true)
+              try {
+                setUser(await api<User>('/api/auth/avatar', { method: 'DELETE' }))
+                toast(t('account.photoRemoved'))
+              } finally {
+                setPhotoBusy(false)
+              }
+            }}
+          />
+        </Field>
         <Field label={t('field.displayName')} htmlFor="a-name">
           <input id="a-name" className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('account.namePlaceholder')} />
         </Field>

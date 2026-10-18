@@ -8,6 +8,7 @@ import { appliedZoneLabel } from '@/modules/jobs/lib/applied'
 import { isRegion, regionLabel } from '@/modules/jobs/lib/regions'
 import { STAGES, industryLabel, stageLabel, stepLabel } from '@/modules/jobs/lib/stages'
 import type { Application, SourceKind, Stage } from '@/modules/jobs/types'
+import { imageUrl } from '@/core/lib/images'
 
 export function StagePill({ stage }: { stage: Stage }) {
   return <span className={cn('pill', `stage-${stage}`)}>{stageLabel(stage)}</span>
@@ -54,11 +55,15 @@ export function SourceBadge({ source, kind, tld }: { source: string; kind: Sourc
 }
 
 /** Colored dot + profile name; the name always accompanies the color. */
-export function ProfileName({ name, color, className }: { name: string; color: number | null | undefined; className?: string }) {
+export function ProfileName({ name, color, photoId, className }: { name: string; color: number | null | undefined; photoId?: string | null; className?: string }) {
   if (!name) return <span className="muted">—</span>
   return (
     <span className={cn('jobs-person', className)}>
-      <span className="pdot" style={{ '--c': personColor(color) } as CSSProperties} />
+      {photoId ? (
+        <img className="jphoto" src={imageUrl(photoId)} alt="" loading="lazy" style={{ '--c': personColor(color) } as CSSProperties} />
+      ) : (
+        <span className="pdot" style={{ '--c': personColor(color) } as CSSProperties} />
+      )}
       <span className="truncate">{name}</span>
     </span>
   )

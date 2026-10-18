@@ -8,7 +8,7 @@ import { Card, CopyButton, EmptyState, Skeleton } from '@/ui/display'
 import { CheckCard, Field, Switch } from '@/ui/inputs'
 import { Modal } from '@/ui/Overlay'
 import { PasswordInput } from '@/modules/identity/components/PasswordInput'
-import { fmtDate, initials } from '@/core/lib/format'
+import { fmtDate } from '@/core/lib/format'
 import { generatePassword, passwordProblem } from '@/core/lib/password'
 import { useAuth } from '@/core/auth/useAuth'
 import { useToast } from '@/core/toast/useToast'
@@ -18,6 +18,7 @@ import { RoleChips } from '@/modules/identity/components/RoleChips'
 import { SignOutEverywhereDialog } from '@/modules/identity/components/SessionBits'
 import { useT } from '@/modules/identity/i18n'
 import { roleDescription, roleLabel } from '@/core/i18n/strings'
+import { Face } from '@/ui/Face'
 
 type Dialog = { kind: 'edit' | 'password' | 'reset2fa' | 'signout' | 'delete'; user: User }
 
@@ -83,7 +84,7 @@ export function UsersPage() {
                     <tr key={u.id} className="cursor-default!">
                       <td>
                         <div className="user-cell">
-                          <div className="avatar">{initials(u.username)}</div>
+                          <div className="avatar"><Face name={u.username} photoId={u.avatar_id} /></div>
                           <div>
                             <div className="flex flex-wrap items-center gap-2 font-medium">
                               {u.username}

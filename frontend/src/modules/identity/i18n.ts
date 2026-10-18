@@ -314,6 +314,9 @@ export const { t, useT } = defineMessages({
   'device.qqBrowser': 'QQ Browser',
   'device.uc': 'UC Browser',
   'device.dingtalk': 'DingTalk',
+  'account.photo': 'Photo',
+  'account.photoSaved': 'Photo updated',
+  'account.photoRemoved': 'Photo removed',
 }, {
   'module.name': '用户与权限',
   'module.description': '邀请成员、分配角色，并控制他们可以执行的操作。',
@@ -614,6 +617,9 @@ export const { t, useT } = defineMessages({
   'device.qqBrowser': 'QQ 浏览器',
   'device.uc': 'UC 浏览器',
   'device.dingtalk': '钉钉',
+  'account.photo': '头像',
+  'account.photoSaved': '头像已更新',
+  'account.photoRemoved': '头像已移除',
 })
 
 // ---- permission catalog (labels come from the server in English) ----

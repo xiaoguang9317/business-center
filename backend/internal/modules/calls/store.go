@@ -33,14 +33,15 @@ type Connection struct {
 	LastError    string     `json:"last_error"`
 	LastSyncedAt *time.Time `json:"last_synced_at"`
 	ConnectedAt  time.Time  `json:"connected_at"`
-	Credentials  []byte     `json:"-"` // sealed refresh token, or IMAP login JSON
+	Credentials  []byte     `json:"-"`        // sealed refresh token, or IMAP login JSON
+	PhotoID      *string    `json:"photo_id"` // the person's photo (GET /api/images/{id}); nil = initials
 }
 
-const connCols = `id, provider, person_name, email, calendar, mail, server, color, status, last_error, last_synced_at, connected_at, credentials`
+const connCols = `id, provider, person_name, email, calendar, mail, server, color, status, last_error, last_synced_at, connected_at, credentials, photo_id`
 
 func scanConn(r pgx.Row) (Connection, error) {
 	var c Connection
-	err := r.Scan(&c.ID, &c.Provider, &c.PersonName, &c.Email, &c.Calendar, &c.Mail, &c.Server, &c.Color, &c.Status, &c.LastError, &c.LastSyncedAt, &c.ConnectedAt, &c.Credentials)
+	err := r.Scan(&c.ID, &c.Provider, &c.PersonName, &c.Email, &c.Calendar, &c.Mail, &c.Server, &c.Color, &c.Status, &c.LastError, &c.LastSyncedAt, &c.ConnectedAt, &c.Credentials, &c.PhotoID)
 	return c, database.MapErr(err)
 }
 
@@ -315,4 +316,12 @@ func (s *Store) Stats(ctx context.Context, dayStart, dayEnd, weekEnd time.Time) 
 		st.Upcoming = []Interview{}
 	}
 	return st, err
+}
+
+// SetConnectionPhoto sets (or with nil clears) a person's photo and returns the previous one.
+func (s *Store) SetConnectionPhoto(ctx context.Context, id string, imageID *string) (*string, error) {
+	var old *string
+	err := s.db.QueryRow(ctx, `WITH prev AS (SELECT photo_id FROM calendar_connections WHERE id = $1)
+		UPDATE calendar_connections SET photo_id = $2 WHERE id = $1 RETURNING (SELECT photo_id FROM prev)`, id, imageID).Scan(&old)
+	return old, database.MapErr(err)
 }

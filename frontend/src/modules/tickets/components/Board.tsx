@@ -9,6 +9,8 @@ import { TicketForm } from '@/modules/tickets/components/TicketForm'
 import { useT } from '@/modules/tickets/i18n'
 import { STATUSES } from '@/modules/tickets/lib/period'
 import type { Status, Ticket } from '@/modules/tickets/types'
+import { imageUrl } from '@/core/lib/images'
+import { ImageViewer } from '@/ui/ImageViewer'
 
 const ICON = { todo: CircleDashed, doing: Loader, done: Check }
 const RANK = { high: 0, medium: 1, low: 2 }
@@ -27,6 +29,7 @@ export function Board({ tickets }: { tickets: Ticket[] }) {
   const [deleting, setDeleting] = useState<Ticket | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
   const [over, setOver] = useState<Status | null>(null)
+  const [viewing, setViewing] = useState<{ ids: string[]; i: number } | null>(null)
 
   const move = (tk: Ticket, status: Status) => {
     if (tk.status === status) return
@@ -96,6 +99,23 @@ export function Board({ tickets }: { tickets: Ticket[] }) {
                     <button type="button" className="tk-card-body" onClick={() => setOpen(tk)}>
                       <span className="tk-card-title">{tk.title}</span>
                       {tk.notes && <span className="tk-card-notes">{tk.notes}</span>}
+                      {tk.image_ids.length > 0 && (
+                        <span className="tk-card-imgs">
+                          {tk.image_ids.slice(0, 3).map((id, i) => (
+                            <span
+                              key={id}
+                              role="button"
+                              tabIndex={0}
+                              className="tk-card-img"
+                              onClick={(e) => { e.stopPropagation(); setViewing({ ids: tk.image_ids, i }) }}
+                              onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); setViewing({ ids: tk.image_ids, i }) } }}
+                            >
+                              <img src={imageUrl(id)} alt="" loading="lazy" />
+                              {i === 2 && tk.image_ids.length > 3 && <b>+{tk.image_ids.length - 3}</b>}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                       <span className="tk-card-meta">
                         <span className={cn('tk-prio', tk.priority)}>{t(`priority.${tk.priority}`)}</span>
                         {tk.tag && <span className="tk-tag">{tk.tag}</span>}
@@ -113,6 +133,7 @@ export function Board({ tickets }: { tickets: Ticket[] }) {
         })}
       </div>
 
+      {viewing && <ImageViewer ids={viewing.ids} start={viewing.i} onClose={() => setViewing(null)} />}
       {open && <TicketForm ticket={open} period={open.period} start={open.period_start} onClose={() => setOpen(null)} />}
       {deleting && (
         <Modal

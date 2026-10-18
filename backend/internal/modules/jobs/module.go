@@ -16,6 +16,7 @@ import (
 	"businesscenter/internal/platform/authz"
 	"businesscenter/internal/platform/database"
 	"businesscenter/internal/platform/httpx"
+	"businesscenter/internal/platform/images"
 )
 
 const (
@@ -44,6 +45,7 @@ type Module struct {
 	mail   MailSource
 	appURL string
 	limit  *httpx.Limiter
+	images *images.Store
 
 	lastSweep atomic.Int64 // unix nanos of the last auto-reject run
 }
@@ -77,7 +79,7 @@ func (m *Module) sweep(ctx context.Context) {
 }
 
 func New(db *database.DB, mail MailSource, appURL string) *Module {
-	return &Module{store: NewStore(db), mail: mail, appURL: appURL, limit: httpx.NewLimiter(120, time.Minute)}
+	return &Module{store: NewStore(db), mail: mail, appURL: appURL, limit: httpx.NewLimiter(120, time.Minute), images: images.New(db)}
 }
 
 func (m *Module) Name() string { return "jobs" }
@@ -95,6 +97,8 @@ func (m *Module) Routes(r *httpx.Router) {
 	r.Private("POST /api/jobs/profiles", m.createProfile, PermManage)
 	r.Private("PATCH /api/jobs/profiles/{id}", m.updateProfile, PermManage)
 	r.Private("DELETE /api/jobs/profiles/{id}", m.deleteProfile, PermManage)
+	r.Private("PUT /api/jobs/profiles/{id}/photo", m.setProfilePhoto, PermManage)
+	r.Private("DELETE /api/jobs/profiles/{id}/photo", m.clearProfilePhoto, PermManage)
 	r.Private("POST /api/jobs/profiles/{id}/extension-key", m.createExtKey, PermManage)
 	r.Private("DELETE /api/jobs/profiles/{id}/extension-key", m.deleteExtKey, PermManage)
 

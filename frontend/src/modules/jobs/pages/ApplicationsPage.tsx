@@ -39,6 +39,7 @@ export function ApplicationsPage() {
   const [interviewing, setInterviewing] = useState<Application | null>(null)
   const [search, setSearch] = useState(params.get('q') ?? '')
   const profiles = useQuery(profilesQuery)
+  const photoOf = useMemo(() => new Map((profiles.data ?? []).map((p) => [p.id, p.photo_id])), [profiles.data])
   const sourceStats = useQuery(statsQuery(90))
 
   const profile = params.get('profile') ?? ''
@@ -197,7 +198,7 @@ export function ApplicationsPage() {
                           <SourceBadge source={a.source} kind={a.source_kind} tld={a.tld} />
                           {a.domain && <div className="sub truncate" title={a.domain}>{a.domain}</div>}
                         </td>
-                        <td className="max-w-[180px]"><ProfileName name={a.profile_name} color={a.color} /></td>
+                        <td className="max-w-[180px]"><ProfileName name={a.profile_name} color={a.color} photoId={photoOf.get(a.profile_id)} /></td>
                         <td className="whitespace-nowrap"><AppliedTime application={a} /></td>
                         <td className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                           {manage && (

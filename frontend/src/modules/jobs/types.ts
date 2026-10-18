@@ -40,6 +40,8 @@ export type Region = 'US' | 'EU' | 'ASIA' | 'LATAM'
 
 export type Profile = {
   id: string
+  /** the candidate's photo (imageUrl), null = initials */
+  photo_id: string | null
   full_name: string
   location: Region | ''
   role: string

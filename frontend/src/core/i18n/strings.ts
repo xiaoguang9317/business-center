@@ -109,6 +109,17 @@ export const { t, useT } = defineMessages({
   'pager.page': 'Page {n}',
   'pager.goTo': 'Go to',
   'pager.goToAria': 'Go to page (1–{pages})',
+
+  // images (ui/PhotoPicker, ui/ImageViewer)
+  'image.upload': 'Upload photo',
+  'image.change': 'Change photo',
+  'image.remove': 'Remove',
+  'image.hint': 'PNG, JPEG, WebP or GIF, up to 1 MB',
+  'image.tooBig': 'This image is {size} MB — the limit is 1 MB.',
+  'image.badType': 'Use a PNG, JPEG, WebP or GIF image.',
+  'image.viewer': 'Image',
+  'image.prev': 'Previous image',
+  'image.next': 'Next image',
 }, {
   'common.cancel': '取消',
   'common.confirm': '确认',
@@ -203,6 +214,16 @@ export const { t, useT } = defineMessages({
   'pager.page': '第 {n} 页',
   'pager.goTo': '跳至',
   'pager.goToAria': '跳到第几页（1–{pages}）',
+
+  'image.upload': '上传照片',
+  'image.change': '更换照片',
+  'image.remove': '移除',
+  'image.hint': 'PNG、JPEG、WebP 或 GIF，最大 1 MB',
+  'image.tooBig': '这张图片有 {size} MB——上限为 1 MB。',
+  'image.badType': '请使用 PNG、JPEG、WebP 或 GIF 图片。',
+  'image.viewer': '图片',
+  'image.prev': '上一张',
+  'image.next': '下一张',
 })
 
 const BUILT_IN_ROLES = ['admin', 'user'] as const

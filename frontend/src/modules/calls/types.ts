@@ -8,6 +8,8 @@ export type ConnectionProvider = Provider | 'imap'
 
 export type Connection = {
   id: string
+  /** the person's photo (imageUrl), null = initials */
+  photo_id: string | null
   provider: ConnectionProvider
   person_name: string
   email: string

@@ -18,6 +18,7 @@ import (
 	"businesscenter/internal/platform/authz"
 	"businesscenter/internal/platform/database"
 	"businesscenter/internal/platform/httpx"
+	"businesscenter/internal/platform/images"
 )
 
 // ---- mailboxes & profiles ----
@@ -217,11 +218,60 @@ func (m *Module) deleteProfile(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, 404, "profile not found")
 		return
 	}
+	photo := m.store.ProfilePhoto(r.Context(), id)
 	if err := m.store.DeleteProfile(r.Context(), id); err != nil {
 		httpx.StoreError(w, err, "profile")
 		return
 	}
+	if photo != nil {
+		m.images.Delete(r.Context(), *photo)
+	}
 	httpx.NoContent(w)
+}
+
+// setProfilePhoto uploads a profile's photo (the request body, up to 1 MB).
+func (m *Module) setProfilePhoto(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !httpx.ValidUUID(id) || !m.store.ProfileExists(r.Context(), id) {
+		httpx.Error(w, 404, "profile not found")
+		return
+	}
+	by := authz.FromContext(r.Context()).ID
+	data, mime, ok := images.Read(w, r, by)
+	if !ok {
+		return
+	}
+	img, err := m.images.Put(r.Context(), data, mime, &by)
+	if err != nil {
+		httpx.StoreError(w, err, "image")
+		return
+	}
+	m.saveProfilePhoto(w, r, id, &img)
+}
+
+// clearProfilePhoto removes a profile's photo.
+func (m *Module) clearProfilePhoto(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !httpx.ValidUUID(id) {
+		httpx.Error(w, 404, "profile not found")
+		return
+	}
+	m.saveProfilePhoto(w, r, id, nil)
+}
+
+func (m *Module) saveProfilePhoto(w http.ResponseWriter, r *http.Request, id string, img *string) {
+	old, err := m.store.SetProfilePhoto(r.Context(), id, img)
+	if err != nil {
+		if img != nil {
+			m.images.Delete(r.Context(), *img)
+		}
+		httpx.StoreError(w, err, "profile")
+		return
+	}
+	if old != nil {
+		m.images.Delete(r.Context(), *old)
+	}
+	m.profileJSON(w, r, 200, id)
 }
 
 // ---- browser-extension keys ----

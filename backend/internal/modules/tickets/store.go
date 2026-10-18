@@ -2,6 +2,7 @@ package tickets
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -24,6 +25,7 @@ type Ticket struct {
 	Tag         string     `json:"tag"`
 	DoneAt      *time.Time `json:"done_at"`
 	CreatedAt   time.Time  `json:"created_at"`
+	ImageIDs    []string   `json:"image_ids"` // attached images (GET /api/images/{id}), in order
 }
 
 type Input struct {
@@ -37,11 +39,11 @@ type Input struct {
 	start       time.Time // PeriodStart, parsed and aligned
 }
 
-const cols = `id, period, to_char(period_start, 'YYYY-MM-DD'), title, notes, status, priority, tag, done_at, created_at`
+const cols = `id, period, to_char(period_start, 'YYYY-MM-DD'), title, notes, status, priority, tag, done_at, created_at, image_ids::text[]`
 
 func scan(r pgx.Row) (Ticket, error) {
 	var t Ticket
-	err := r.Scan(&t.ID, &t.Period, &t.PeriodStart, &t.Title, &t.Notes, &t.Status, &t.Priority, &t.Tag, &t.DoneAt, &t.CreatedAt)
+	err := r.Scan(&t.ID, &t.Period, &t.PeriodStart, &t.Title, &t.Notes, &t.Status, &t.Priority, &t.Tag, &t.DoneAt, &t.CreatedAt, &t.ImageIDs)
 	return t, err
 }
 
@@ -130,4 +132,29 @@ func (s *Store) CarryOver(ctx context.Context, userID, period string, start time
 		return 0, err
 	}
 	return int(tag.RowsAffected()), nil
+}
+
+// MaxImages per ticket.
+const MaxImages = 8
+
+// ErrTooManyImages: the ticket already has MaxImages attachments.
+var ErrTooManyImages = errors.New("too many images")
+
+// AddImage attaches an image (at the end) to one of the user's tickets.
+func (s *Store) AddImage(ctx context.Context, userID, id, imageID string) (Ticket, error) {
+	t, err := scan(s.db.QueryRow(ctx, `UPDATE tickets SET image_ids = array_append(image_ids, $3::uuid), updated_at = now()
+		WHERE user_id = $1 AND id = $2 AND cardinality(image_ids) < $4 RETURNING `+cols, userID, id, imageID, MaxImages))
+	if errors.Is(err, pgx.ErrNoRows) {
+		if _, gerr := s.Get(ctx, userID, id); gerr == nil {
+			return t, ErrTooManyImages
+		}
+	}
+	return t, database.MapErr(err)
+}
+
+// RemoveImage detaches an image from one of the user's tickets.
+func (s *Store) RemoveImage(ctx context.Context, userID, id, imageID string) (Ticket, error) {
+	t, err := scan(s.db.QueryRow(ctx, `UPDATE tickets SET image_ids = array_remove(image_ids, $3::uuid), updated_at = now()
+		WHERE user_id = $1 AND id = $2 RETURNING `+cols, userID, id, imageID))
+	return t, database.MapErr(err)
 }

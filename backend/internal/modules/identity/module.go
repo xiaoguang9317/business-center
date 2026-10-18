@@ -15,6 +15,7 @@ import (
 	"businesscenter/internal/platform/authz"
 	"businesscenter/internal/platform/database"
 	"businesscenter/internal/platform/httpx"
+	"businesscenter/internal/platform/images"
 	"businesscenter/internal/platform/security"
 )
 
@@ -46,6 +47,7 @@ type Module struct {
 	loginLimit        *httpx.Limiter
 	sealer            *security.Sealer
 	issuer            string
+	images            *images.Store
 }
 
 func New(db *database.DB, tokens *security.TokenManager, catalog *authz.Catalog, opt Options) *Module {
@@ -57,6 +59,7 @@ func New(db *database.DB, tokens *security.TokenManager, catalog *authz.Catalog,
 		loginLimit:        httpx.NewLimiter(10, time.Minute),
 		sealer:            opt.Sealer,
 		issuer:            cmp.Or(opt.Issuer, "Business Center"),
+		images:            images.New(db),
 	}
 }
 
@@ -77,6 +80,8 @@ func (m *Module) Routes(r *httpx.Router) {
 	r.Private("DELETE /api/auth/sessions/{id}", m.revokeMySession)
 	r.Private("POST /api/auth/sessions/revoke-others", m.revokeMyOtherSessions)
 	r.Private("PATCH /api/auth/profile", m.updateProfile)
+	r.Private("PUT /api/auth/avatar", m.setAvatar)
+	r.Private("DELETE /api/auth/avatar", m.clearAvatar)
 	r.Private("POST /api/auth/password", m.changePassword)
 	r.Private("GET /api/auth/2fa", m.twoFactorStatus)
 	r.Private("POST /api/auth/2fa/setup", m.twoFactorSetup)

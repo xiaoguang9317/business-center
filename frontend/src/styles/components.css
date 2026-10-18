@@ -485,6 +485,29 @@ table.t { width: 100%; border-collapse: collapse; }
 .pill.disabled { color: var(--muted); background: var(--surface-2); }
 .user-cell { display: flex; align-items: center; gap: 10px; }
 .user-cell .avatar { width: 30px; height: 30px; font-size: 12px; }
+/* an uploaded picture inside any avatar circle (ui/Face) */
+.face-img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+:is(.avatar, .av):has(> .face-img) { overflow: hidden; background: var(--surface-3); }
+
+/* ui/PhotoPicker */
+.photo-picker { display: flex; align-items: center; gap: 16px; }
+.photo-picker-face { position: relative; width: 64px; height: 64px; font-size: 20px; border: 0; padding: 0; cursor: var(--cursor-pointer); overflow: visible; }
+.photo-picker-face .face-img { border-radius: 50%; }
+.photo-picker-face:focus-visible { box-shadow: var(--focus); }
+.photo-picker-cam { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--surface); box-shadow: 0 0 0 2px var(--surface), var(--shadow-sm); }
+.photo-picker-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.photo-picker-hint { font-size: 12px; color: var(--muted); }
+.photo-picker-hint.is-err { color: var(--bad); }
+
+/* ui/ImageViewer */
+.img-viewer { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 48px 64px; background: rgba(5, 7, 12, .86); backdrop-filter: blur(4px); animation: fade .15s ease; }
+.img-viewer img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 24px 80px rgba(0, 0, 0, .6); }
+.img-viewer-close, .img-viewer-nav { position: absolute; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 0; color: #fff; background: rgba(255, 255, 255, .12); cursor: var(--cursor-pointer); }
+.img-viewer-close:hover, .img-viewer-nav:hover { background: rgba(255, 255, 255, .22); }
+.img-viewer-close { top: 16px; right: 16px; }
+.img-viewer-nav.prev { left: 14px; top: 50%; transform: translateY(-50%); }
+.img-viewer-nav.next { right: 14px; top: 50%; transform: translateY(-50%); }
+.img-viewer-count { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); color: rgba(255, 255, 255, .8); font-size: 13px; font-variant-numeric: tabular-nums; }
 .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
 
 .roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
