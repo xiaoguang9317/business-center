@@ -34,6 +34,7 @@ const hh = (h: number) => String(h).padStart(2, '0')
 /** "09:00–09:59" */
 const hourRange = (h: number) => `${hh(h)}:00–${hh(h)}:59`
 
+const pct = (v: number) => new Intl.NumberFormat(intlLocale(), { style: 'percent', maximumFractionDigits: 1 }).format(v)
 const decCache = new Map<string, Intl.NumberFormat>()
 /** Up to two decimals, in the current language. */
 const dec = (v: number) => {
@@ -386,6 +387,18 @@ function HourLines({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Me
                 <span className="avg">{t('hourly.avgPerDay', { n: dec(d.lines[k].avg[hover] ?? 0) })}</span>
               </div>
             ))}
+            {(['interviewed', 'rejected'] as const).map((k, i) => {
+              const applied = d.lines.applied.sum[hover] ?? 0
+              const n = d.lines[k].sum[hover] ?? 0
+              return (
+                <div key={k} className={cn('row rate', i === 0 && 'tot')} style={lineColor(k)}>
+                  <span className="key" aria-hidden="true" />
+                  <b>{applied ? pct(n / applied) : '—'}</b>
+                  <span className="nm">{t(`hourly.rate.${k}`)}</span>
+                  {applied > 0 && <span className="avg">{t('hourly.rateOf', { n: nf.format(n), total: nf.format(applied) })}</span>}
+                </div>
+              )
+            })}
           </div>
         )}
       </div>
