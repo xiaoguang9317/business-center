@@ -19,6 +19,7 @@ import { ShareDonut } from '@/modules/jobs/components/ShareDonut'
 import { SourceBars } from '@/modules/jobs/components/SourceBars'
 import { StageFunnel } from '@/modules/jobs/components/StageFunnel'
 import { useT } from '@/modules/jobs/i18n'
+import { REGIONS, isRegion, regionLabel } from '@/modules/jobs/lib/regions'
 import { STAGES, interviews, responseRate, stageLabel } from '@/modules/jobs/lib/stages'
 import { P } from '@/modules/jobs/permissions'
 import type { RejectedStep, Stats } from '@/modules/jobs/types'
@@ -54,6 +55,21 @@ export function DashboardPage() {
       const n = new URLSearchParams(p)
       if (v) n.set('pprofile', v)
       else n.delete('pprofile')
+      return n
+    }, { replace: true })
+
+  // "Results by platform" has its own region filter (?platregion=), on top of the pipeline's profile
+  const qPlatRegion = params.get('platregion') ?? ''
+  const platRegion = isRegion(qPlatRegion) ? qPlatRegion : ''
+  const platStats = useQuery({ ...statsQuery(days, { region: platRegion, profile: pipeProfile }), enabled: !!platRegion })
+  const plat = platRegion ? (platStats.data ?? srcStats) : srcStats
+  const platDim = srcDim || (!!platRegion && (!platStats.data || platStats.isPlaceholderData))
+  const platScope = [pipeSeries?.full_name, platRegion && regionLabel(platRegion)].filter(Boolean).join(' · ')
+  const setPlatRegion = (v: string) =>
+    setParams((p) => {
+      const n = new URLSearchParams(p)
+      if (v) n.set('platregion', v)
+      else n.delete('platregion')
       return n
     }, { replace: true })
 
@@ -176,9 +192,15 @@ export function DashboardPage() {
       <Card className="mb-4">
         <CardHeader
           title={t('plat.title')}
-          subtitle={pipeSeries ? t('plat.subtitleProfile', { when: last, name: pipeSeries.full_name }) : t('plat.subtitle', { when: last })}
+          subtitle={platScope ? t('plat.subtitleProfile', { when: last, name: platScope }) : t('plat.subtitle', { when: last })}
+          action={
+            <select className="select jhour-region" aria-label={t('filter.region')} value={platRegion} onChange={(e) => setPlatRegion(e.target.value)}>
+              <option value="">{t('filter.allRegions')}</option>
+              {REGIONS.map((r) => <option key={r} value={r}>{regionLabel(r)}</option>)}
+            </select>
+          }
         />
-        {srcStats ? <PlatformResults sources={srcStats.sources ?? []} dim={dim || srcDim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
+        {plat ? <PlatformResults sources={plat.sources ?? []} dim={dim || platDim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
       </Card>
       <ResponseTimesCard />
 
