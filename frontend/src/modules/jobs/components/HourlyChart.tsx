@@ -4,12 +4,14 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { useSearchParams } from 'react-router'
 import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
-import { isoDateFromToday, nf, toISODate } from '@/core/lib/format'
+import { nf } from '@/core/lib/format'
 import { Button } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
 import { hourlyQuery, viewerTimeZone } from '@/modules/jobs/api'
 import { areaPath, smoothPath } from '@/core/lib/chart'
+import { DateRangeInputs } from '@/modules/jobs/components/DateRange'
+import { fmtDay, useDateRange } from '@/modules/jobs/lib/dateRange'
 import { REGIONS, isRegion, regionLabel } from '@/modules/jobs/lib/regions'
 import { useT } from '@/modules/jobs/i18n'
 import type { HourlyLineKey, HourlyStats, Region } from '@/modules/jobs/types'
@@ -20,16 +22,6 @@ type Measure = 'sum' | 'avg'
 const HOURLY_LINES: readonly HourlyLineKey[] = ['applied', 'interviewed', 'rejected']
 type T = ReturnType<typeof useT>
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/
-const DEFAULT_DAYS = 30
-const MAX_SPAN = 365 // from … to inclusive = 366 days at most
-
-const addDays = (iso: string, n: number) => {
-  const d = new Date(`${iso}T00:00:00`)
-  d.setDate(d.getDate() + n)
-  return toISODate(d)
-}
-const fmtDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric' })
 const hh = (h: number) => String(h).padStart(2, '0')
 /** "09:00–09:59" */
 const hourRange = (h: number) => `${hh(h)}:00–${hh(h)}:59`
@@ -74,8 +66,6 @@ export function HourlyCard() {
   const [params, setParams] = useSearchParams()
   const [measure, setMeasure] = useState<Measure>('sum')
 
-  const today = isoDateFromToday(0)
-  const defFrom = addDays(today, -(DEFAULT_DAYS - 1))
   const qRegion = params.get('hregion') ?? ''
   const region = isRegion(qRegion) ? qRegion : ''
   const setRegion = (v: string) =>
@@ -86,24 +76,8 @@ export function HourlyCard() {
       return n
     }, { replace: true })
 
-  const qTo = params.get('hto') ?? ''
-  const qFrom = params.get('hfrom') ?? ''
-  const valid = ISO.test(qFrom) && ISO.test(qTo) && qFrom <= qTo && qTo <= today && qFrom >= addDays(qTo, -MAX_SPAN)
-  const from = valid ? qFrom : defFrom
-  const to = valid ? qTo : today
-
-  const setRange = (f: string, tt: string) =>
-    setParams((p) => {
-      const n = new URLSearchParams(p)
-      if (tt === today && f === defFrom) {
-        n.delete('hfrom')
-        n.delete('hto')
-      } else {
-        n.set('hfrom', f)
-        n.set('hto', tt)
-      }
-      return n
-    }, { replace: true })
+  const range = useDateRange('h')
+  const { from, to } = range
 
   const q = useQuery(hourlyQuery({ from, to, region }))
   const d = q.data
@@ -111,46 +85,14 @@ export function HourlyCard() {
   const fresh = d && !q.isPlaceholderData ? zoneInfo(t, d) : null
   const name = zoneName(t, region)
   const short = fresh?.short ?? (region ? name : viewerTimeZone())
-  const range = { from: fmtDay(from), to: fmtDay(to) }
-  const subtitle = region ? t('hourly.subtitle', { zone: short, ...range }) : t('hourly.subtitleViewer', { zone: short, ...range })
+  const days = { from: fmtDay(from), to: fmtDay(to) }
+  const subtitle = region ? t('hourly.subtitle', { zone: short, ...days }) : t('hourly.subtitleViewer', { zone: short, ...days })
 
   return (
     <Card className="mb-4">
       <CardHeader title={t('hourly.title')} subtitle={subtitle} />
       <div className="jhour-controls">
-        <div className="jhour-dates">
-          <label>
-            <span>{t('hourly.from')}</span>
-            <input
-              type="date"
-              className="input"
-              value={from}
-              min={addDays(to, -MAX_SPAN)}
-              max={to}
-              onChange={(e) => {
-                const v = e.target.value
-                if (ISO.test(v) && v <= to && v >= addDays(to, -MAX_SPAN)) setRange(v, to)
-              }}
-            />
-          </label>
-          <span className="sep" aria-hidden="true">–</span>
-          <label>
-            <span>{t('hourly.to')}</span>
-            <input
-              type="date"
-              className="input"
-              value={to}
-              min={from}
-              max={today}
-              onChange={(e) => {
-                const v = e.target.value
-                if (!ISO.test(v) || v < from || v > today) return
-                // keep the span within a year by pulling the start along
-                setRange(v > addDays(from, MAX_SPAN) ? addDays(v, -MAX_SPAN) : from, v)
-              }}
-            />
-          </label>
-        </div>
+        <DateRangeInputs range={range} />
         <div className="jhour-toggles">
           <select className="select jhour-region" aria-label={t('filter.region')} value={region} onChange={(e) => setRegion(e.target.value)}>
             <option value="">{t('filter.allRegions')}</option>

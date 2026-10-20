@@ -14,6 +14,10 @@
   --hr-applied: #4f8fe0;
   --hr-interviewed: #1c5cab;
   --hr-rejected: var(--bad);
+  /* platform results: the hourly chart's interviewed / rejected, still waiting in neutral gray */
+  --pr-interviewed: var(--hr-interviewed);
+  --pr-rejected: var(--hr-rejected);
+  --pr-waiting: color-mix(in srgb, var(--text) 16%, var(--surface));
 }
 :root[data-theme="dark"] {
   --st-applied: #184f95;
@@ -24,6 +28,7 @@
   --hr-applied: #2263ba;
   --hr-interviewed: #5896e6;
   --hr-rejected: #ec5862;
+  --pr-waiting: color-mix(in srgb, var(--text) 24%, var(--surface));
 }
 
 @layer components {
@@ -244,6 +249,28 @@
   .jtip .row.rate { grid-template-columns: 12px auto minmax(0, 1fr) auto; }
   .jtip .row.rate .key { height: 6px; width: 6px; border-radius: 50%; justify-self: center; }
 
+  /* ---------- results by platform: a 100% bar per source ---------- */
+  .jplat .row, .jplat-head { grid-template-columns: minmax(96px, 11rem) minmax(0, 1fr) 56px 72px 72px; }
+  .jplat-head { display: grid; gap: 12px; padding: 0 0 4px; font-size: 11px; color: var(--muted); }
+  .jplat-head span { text-align: right; white-space: nowrap; }
+  .jplat-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0 0 10px; padding: 0; font-size: 12px; color: var(--text-2); }
+  .jplat-legend li { display: flex; align-items: center; gap: 6px; }
+  .jplat-legend .key, .jplat-tip .key { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .jplat .stack { display: flex; gap: 2px; height: 16px; border-radius: 4px; overflow: hidden; }
+  .jplat .pseg { min-width: 2px; border-radius: 0; background: var(--c); transition: flex-grow .5s var(--pm-ease, ease), filter .15s; }
+  .jplat .row:hover .pseg { filter: brightness(1.1) saturate(1.1); }
+  .jplat .n, .jplat .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .jplat .n b { font-weight: 650; color: var(--text); }
+  .jplat .r { color: var(--text-2); }
+  .jplat-tip { left: 11rem; top: 34px; }
+
+  /* ---------- time to response ---------- */
+  .jrt td { vertical-align: middle; }
+  .jrt-avg { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+  .jrt-avg .track { position: relative; flex: 1; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+  .jrt-avg .bar { position: absolute; left: 0; top: 0; bottom: 0; width: max(var(--w), 2px); border-radius: 0 4px 4px 0; background: var(--person-0); transition: width .5s var(--pm-ease, ease); }
+  .jrt-avg b { min-width: 56px; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+
   /* ---------- donut ---------- */
   .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 24px; padding: 20px; }
   .donut svg { display: block; width: 176px; height: 176px; }
@@ -348,6 +375,8 @@
     .jhour-dates .input { width: 100%; }
     .jhour-sum { padding: 0 14px 6px; gap: 10px 22px; }
     .jhour-note { padding: 4px 14px 14px; }
+    .jbars.jplat .row, .jplat-head { grid-template-columns: minmax(72px, 6.5rem) minmax(0, 1fr) 36px 44px 44px; gap: 8px; }
+    .jplat-tip { left: 4rem; }
     .jrecent li { padding: 10px 14px; }
     .jrecent .pill { display: none; }
     .jbars { padding: 12px 14px 16px; }

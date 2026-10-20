@@ -145,7 +145,16 @@ export type Series = {
   stages: StageCounts
 }
 
-export type SourceCount = { name: string; kind: SourceKind; tld: string; count: number }
+export type SourceCount = {
+  name: string
+  kind: SourceKind
+  tld: string
+  count: number
+  /** now at an interview, technical or final round, or an offer */
+  interviewed: number
+  /** now rejected (by the company, or automatically for no response) */
+  rejected: number
+}
 
 export type Stats = {
   days: number
@@ -184,3 +193,27 @@ export type HourlyStats = {
   avg_per_day: number
   lines: Record<HourlyLineKey, HourlyLine>
 }
+
+/** Time from applying to the first answer, for some applications (hours; null when there are none). */
+export type ResponseGroup = { count: number; avg_hours: number | null; median_hours: number | null }
+
+export type RegionResponse = {
+  region: Region
+  /** the zone the region's dates are read in (as the hourly chart) */
+  tz: string
+  tz_abbr: string
+  utc_offset: string
+  applications: number
+  /** the first answer: an interview stage or a rejection, changed by hand */
+  answered: ResponseGroup
+  interview: ResponseGroup
+  rejection: ResponseGroup
+  /** rejected automatically after two weeks without an answer */
+  no_response: number
+  /** no answer yet */
+  waiting: number
+  /** answered before stage history was kept: no answer date */
+  undated: number
+}
+
+export type ResponseTimes = { from: string; to: string; days: number; regions: RegionResponse[] }

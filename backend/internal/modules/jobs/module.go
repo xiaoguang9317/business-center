@@ -91,6 +91,7 @@ func (m *Module) Routes(r *httpx.Router) {
 
 	r.Private("GET /api/jobs/stats", m.stats, PermView)
 	r.Private("GET /api/jobs/stats/hourly", m.hourly, PermView)
+	r.Private("GET /api/jobs/stats/response-times", m.responseTimes, PermView)
 
 	r.Private("GET /api/jobs/mailboxes", m.listMailboxes, PermManage)
 	r.Private("GET /api/jobs/profiles", m.listProfiles, PermView)

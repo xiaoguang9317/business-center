@@ -7,10 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -842,25 +844,8 @@ func (m *Module) hourly(w http.ResponseWriter, r *http.Request) {
 		loc = l
 	}
 	now := time.Now().In(loc)
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-	from, to := today.AddDate(0, 0, -29), today
-	for key, dst := range map[string]*time.Time{"from": &from, "to": &to} {
-		if s := q.Get(key); s != "" {
-			d, err := time.Parse("2006-01-02", s)
-			if err != nil {
-				httpx.Error(w, 400, key+" must be a date (YYYY-MM-DD)")
-				return
-			}
-			*dst = d
-		}
-	}
-	if to.Before(from) {
-		httpx.Error(w, 400, "the end date is before the start date")
-		return
-	}
-	days := int(to.Sub(from).Hours()/24) + 1
-	if days > 366 {
-		httpx.Error(w, 400, "the date range is limited to a year")
+	from, to, days, ok := dateRange(w, q, now)
+	if !ok {
 		return
 	}
 	var ids []string
@@ -912,4 +897,151 @@ func (m *Module) hourly(w http.ResponseWriter, r *http.Request) {
 		"region": region, "tz": loc.String(), "tz_abbr": now.Format("MST"), "utc_offset": now.Format("-07:00"),
 		"lines": lines, "avg_per_day": round(float64(lines["applied"].Total) / float64(days)),
 	})
+}
+
+// dateRange reads ?from=YYYY-MM-DD&to=YYYY-MM-DD (inclusive, as UTC-midnight
+// dates; default the 30 days up to now's date), at most a year.
+func dateRange(w http.ResponseWriter, q url.Values, now time.Time) (from, to time.Time, days int, ok bool) {
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	from, to = today.AddDate(0, 0, -29), today
+	for key, dst := range map[string]*time.Time{"from": &from, "to": &to} {
+		if s := q.Get(key); s != "" {
+			d, err := time.Parse("2006-01-02", s)
+			if err != nil {
+				httpx.Error(w, 400, key+" must be a date (YYYY-MM-DD)")
+				return from, to, 0, false
+			}
+			*dst = d
+		}
+	}
+	if to.Before(from) {
+		httpx.Error(w, 400, "the end date is before the start date")
+		return from, to, 0, false
+	}
+	days = int(to.Sub(from).Hours()/24) + 1
+	if days > 366 {
+		httpx.Error(w, 400, "the date range is limited to a year")
+		return from, to, 0, false
+	}
+	return from, to, days, true
+}
+
+// responseGroup is the time from applying to the first answer for some applications.
+type responseGroup struct {
+	Count       int      `json:"count"`
+	AvgHours    *float64 `json:"avg_hours"`    // nil when there's none
+	MedianHours *float64 `json:"median_hours"` // nil when there's none
+}
+
+func newResponseGroup(hours []float64) responseGroup {
+	g := responseGroup{Count: len(hours)}
+	if len(hours) == 0 {
+		return g
+	}
+	sort.Float64s(hours)
+	sum := 0.0
+	for _, h := range hours {
+		sum += h
+	}
+	avg := round1(sum / float64(len(hours)))
+	mid := len(hours) / 2
+	med := hours[mid]
+	if len(hours)%2 == 0 {
+		med = (hours[mid-1] + hours[mid]) / 2
+	}
+	med = round1(med)
+	g.AvgHours, g.MedianHours = &avg, &med
+	return g
+}
+
+func round1(v float64) float64 { return math.Round(v*10) / 10 }
+
+type regionResponse struct {
+	Region       string        `json:"region"`
+	TZ           string        `json:"tz"`
+	TZAbbr       string        `json:"tz_abbr"`
+	UTCOffset    string        `json:"utc_offset"`
+	Applications int           `json:"applications"`
+	Answered     responseGroup `json:"answered"`    // the first answer, interview or rejection
+	Interview    responseGroup `json:"interview"`   // first answers that were an interview
+	Rejection    responseGroup `json:"rejection"`   // first answers that were a rejection
+	NoResponse   int           `json:"no_response"` // rejected automatically after two weeks without an answer
+	Waiting      int           `json:"waiting"`     // no answer yet
+	Undated      int           `json:"undated"`     // answered before stage history was kept: no answer date
+}
+
+// responseTimes is how long applications wait for their first answer, per
+// region: from applying to the first stage change made by hand to an
+// interview stage or to rejected. Each region reads ?from=&to= (inclusive
+// dates, default the last 30 days) in its own time zone — the same zones as
+// the hourly chart (US Eastern, EET, Brasília, Beijing).
+func (m *Module) responseTimes(w http.ResponseWriter, r *http.Request) {
+	m.sweep(r.Context())
+	from, to, days, ok := dateRange(w, r.URL.Query(), time.Now().UTC())
+	if !ok {
+		return
+	}
+	// every zone is within ±14 h of UTC: fetch a little wider, then keep the
+	// applications whose local date (in their region's zone) falls in the range
+	rows, err := m.store.ResponseRows(r.Context(), from.Add(-15*time.Hour), to.AddDate(0, 0, 1).Add(15*time.Hour))
+	if err != nil {
+		httpx.StoreError(w, err, "stats")
+		return
+	}
+	type acc struct {
+		loc                         *time.Location
+		apps, noResponse, waiting   int
+		undated                     int
+		answered, interview, reject []float64
+	}
+	byRegion := map[string]*acc{}
+	for _, reg := range regions {
+		loc, err := time.LoadLocation(regionZones[reg])
+		if err != nil {
+			loc = time.UTC
+		}
+		byRegion[reg] = &acc{loc: loc}
+	}
+	for _, x := range rows {
+		a := byRegion[x.Region]
+		if a == nil {
+			continue
+		}
+		lt := x.At.In(a.loc)
+		day := time.Date(lt.Year(), lt.Month(), lt.Day(), 0, 0, 0, 0, time.UTC)
+		if day.Before(from) || day.After(to) {
+			continue
+		}
+		a.apps++
+		if x.AnsweredAt == nil {
+			switch {
+			case x.AutoRejected:
+				a.noResponse++
+			case stage(x.Stage) == stageApplied:
+				a.waiting++
+			default:
+				a.undated++
+			}
+			continue
+		}
+		h := max(x.AnsweredAt.Sub(x.At).Hours(), 0)
+		a.answered = append(a.answered, h)
+		if stage(x.AnsweredTo) == stageRejected {
+			a.reject = append(a.reject, h)
+		} else {
+			a.interview = append(a.interview, h)
+		}
+	}
+	now := time.Now()
+	out := make([]regionResponse, 0, len(regions))
+	for _, reg := range regions {
+		a := byRegion[reg]
+		ln := now.In(a.loc)
+		out = append(out, regionResponse{
+			Region: reg, TZ: a.loc.String(), TZAbbr: ln.Format("MST"), UTCOffset: ln.Format("-07:00"),
+			Applications: a.apps, NoResponse: a.noResponse, Waiting: a.waiting, Undated: a.undated,
+			Answered: newResponseGroup(a.answered), Interview: newResponseGroup(a.interview), Rejection: newResponseGroup(a.reject),
+		})
+	}
+	httpx.JSON(w, 200, map[string]any{"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"), "days": days, "regions": out})
 }

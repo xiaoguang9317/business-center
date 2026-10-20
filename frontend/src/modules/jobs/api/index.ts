@@ -11,6 +11,7 @@ import type {
   Profile,
   ProfileInput,
   Region,
+  ResponseTimes,
   Stage,
   Stats,
 } from '@/modules/jobs/types'
@@ -45,6 +46,15 @@ export const hourlyQuery = (p: HourlyParams) =>
         `/api/jobs/stats/hourly${qs({ from: p.from, to: p.to, region: p.region, tz: p.region ? undefined : viewerTimeZone() })}`,
         { signal },
       ),
+    placeholderData: keepPreviousData,
+    refetchInterval: 5 * 60_000,
+  })
+
+/** Time to the first answer per region, ?from=&to= read in each region's own zone. */
+export const responseTimesQuery = (p: { from: string; to: string }) =>
+  queryOptions({
+    queryKey: ['jobs', 'response-times', p.from, p.to],
+    queryFn: ({ signal }) => api<ResponseTimes>(`/api/jobs/stats/response-times${qs({ from: p.from, to: p.to })}`, { signal }),
     placeholderData: keepPreviousData,
     refetchInterval: 5 * 60_000,
   })

@@ -458,17 +458,20 @@ func (s *Store) RejectedSteps(ctx context.Context, from time.Time, ids []string)
 }
 
 type SourceCount struct {
-	Name  string `json:"name"`
-	Kind  string `json:"kind"`
-	TLD   string `json:"tld"` // set for "Other", which is grouped by domain ending
-	Count int    `json:"count"`
+	Name        string `json:"name"`
+	Kind        string `json:"kind"`
+	TLD         string `json:"tld"` // set for "Other", which is grouped by domain ending
+	Count       int    `json:"count"`
+	Interviewed int    `json:"interviewed"` // now at an interview, technical or final round, or an offer
+	Rejected    int    `json:"rejected"`    // now rejected (by the company, or automatically for no response)
 }
 
-// SourceCounts groups applications since from by source.
+// SourceCounts groups applications since from by source, with how many of them reached an interview or were rejected.
 func (s *Store) SourceCounts(ctx context.Context, from time.Time, ids []string) ([]SourceCount, error) {
 	// one row per site (hand-added LinkedIn entries count with captured ones);
 	// "Other" splits by domain ending. min() prefers ats/board over manual/mail.
-	rows, err := s.db.Query(ctx, `SELECT source, min(source_kind), CASE WHEN source_kind = 'other' THEN tld ELSE '' END AS t, count(*)
+	rows, err := s.db.Query(ctx, `SELECT source, min(source_kind), CASE WHEN source_kind = 'other' THEN tld ELSE '' END AS t, count(*),
+		count(*) FILTER (WHERE stage IN ('interview', 'tech', 'final', 'offer')), count(*) FILTER (WHERE stage = 'rejected')
 		FROM job_applications WHERE occurred_at >= $1 AND ($2::uuid[] IS NULL OR profile_id = ANY($2))
 		GROUP BY source, CASE WHEN source_kind = 'other' THEN tld ELSE '' END, source_kind = 'other' ORDER BY 4 DESC, 1`, from, ids)
 	if err != nil {
@@ -476,7 +479,7 @@ func (s *Store) SourceCounts(ctx context.Context, from time.Time, ids []string) 
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (SourceCount, error) {
 		var c SourceCount
-		return c, r.Scan(&c.Name, &c.Kind, &c.TLD, &c.Count)
+		return c, r.Scan(&c.Name, &c.Kind, &c.TLD, &c.Count, &c.Interviewed, &c.Rejected)
 	})
 }
 
@@ -499,6 +502,37 @@ func (s *Store) AppliedTimes(ctx context.Context, from, to time.Time, ids []stri
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (AppliedTime, error) {
 		var a AppliedTime
 		return a, r.Scan(&a.ProfileID, &a.At, &a.TZ, &a.Stage)
+	})
+}
+
+// ResponseRow is one application with its region and first answer.
+type ResponseRow struct {
+	Region       string
+	At           time.Time  // applied
+	Stage        string     // where it stands now
+	AutoRejected bool       // rejected automatically: no answer
+	AnsweredAt   *time.Time // the first change by hand to an interview stage or a rejection
+	AnsweredTo   string     // that change's stage
+}
+
+// ResponseRows lists applications made in [from, to) (instants) by profiles
+// with a region, each with its first answer: the first stage change made by
+// hand to an interview stage or to rejected (automatic rejections don't count).
+func (s *Store) ResponseRows(ctx context.Context, from, to time.Time) ([]ResponseRow, error) {
+	rows, err := s.db.Query(ctx, `SELECT p.location, a.occurred_at, a.stage, a.auto_rejected, r.at, COALESCE(r.to_stage, '')
+		FROM job_applications a JOIN job_profiles p ON p.id = a.profile_id
+		LEFT JOIN LATERAL (
+			SELECT e.at, e.to_stage FROM job_application_events e
+			WHERE e.application_id = a.id AND e.from_stage IS NOT NULL AND NOT e.auto AND e.to_stage <> 'applied'
+			ORDER BY e.at, e.id LIMIT 1
+		) r ON true
+		WHERE a.occurred_at >= $1 AND a.occurred_at < $2 AND p.location <> ''`, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (ResponseRow, error) {
+		var x ResponseRow
+		return x, r.Scan(&x.Region, &x.At, &x.Stage, &x.AutoRejected, &x.AnsweredAt, &x.AnsweredTo)
 	})
 }
 

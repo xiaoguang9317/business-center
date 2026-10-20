@@ -12,7 +12,9 @@ import { profilesQuery, statsQuery } from '@/modules/jobs/api'
 import { ApplicationsChart } from '@/modules/jobs/components/ApplicationsChart'
 import { HourlyCard } from '@/modules/jobs/components/HourlyChart'
 import { ProfileName, RegionBadge } from '@/modules/jobs/components/bits'
+import { PlatformResults } from '@/modules/jobs/components/PlatformResults'
 import { RecentApplications } from '@/modules/jobs/components/RecentApplications'
+import { ResponseTimesCard } from '@/modules/jobs/components/ResponseTimes'
 import { ShareDonut } from '@/modules/jobs/components/ShareDonut'
 import { SourceBars } from '@/modules/jobs/components/SourceBars'
 import { StageFunnel } from '@/modules/jobs/components/StageFunnel'
@@ -170,6 +172,15 @@ export function DashboardPage() {
           {srcStats ? <SourceBars sources={srcStats.sources ?? []} total={srcStats.totals.total} dim={dim || srcDim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
         </Card>
       </div>
+
+      <Card className="mb-4">
+        <CardHeader
+          title={t('plat.title')}
+          subtitle={pipeSeries ? t('plat.subtitleProfile', { when: last, name: pipeSeries.full_name }) : t('plat.subtitle', { when: last })}
+        />
+        {srcStats ? <PlatformResults sources={srcStats.sources ?? []} dim={dim || srcDim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
+      </Card>
+      <ResponseTimesCard />
 
       <div className="jobs-grid">
         <Card>
