@@ -52,9 +52,8 @@ export function stepAt(s: Stage): RejectedStep {
   return 'application'
 }
 
-export const INDUSTRIES: Industry[] = [
-  'software', 'fintech', 'ecommerce', 'data_ai', 'cloud', 'cybersecurity', 'healthcare', 'gaming',
-  'education', 'media', 'telecom', 'consulting', 'manufacturing', 'logistics', 'energy', 'government', 'other',
-]
+/** The choices for "Matched industry": matched (recent company / other company) or not matched. */
+export const MATCHED = ['matched_recent', 'matched_other'] as const satisfies readonly Industry[]
+export const INDUSTRIES: Industry[] = [...MATCHED, 'not_matched']
 
 export const industryLabel = (i: Industry) => t(`industry.${i}`)

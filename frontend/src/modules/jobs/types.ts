@@ -5,8 +5,13 @@ export type StageCounts = Record<Stage, number>
 /** Where a rejected application was turned down: application review, intro interview, technical interview, final round. */
 export type RejectedStep = 'application' | 'intro' | 'tech' | 'final'
 
-/** Industry a resume was matched to (keys; labels in i18n). */
+/**
+ * Whether the resume matched the job's industry: through the most recent
+ * company, through another company, or not at all. The industry names are
+ * earlier choices, still shown where set.
+ */
 export type Industry =
+  | 'matched_recent' | 'matched_other' | 'not_matched'
   | 'software' | 'fintech' | 'ecommerce' | 'data_ai' | 'cloud' | 'cybersecurity' | 'healthcare' | 'gaming'
   | 'education' | 'media' | 'telecom' | 'consulting' | 'manufacturing' | 'logistics' | 'energy' | 'government' | 'other'
 

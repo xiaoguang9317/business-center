@@ -9,7 +9,7 @@ import { Modal } from '@/ui/Overlay'
 import { historyQuery, useSetStage } from '@/modules/jobs/api'
 import { useT } from '@/modules/jobs/i18n'
 import { atsBand, parseAts } from '@/modules/jobs/lib/ats'
-import { INDUSTRIES, STEPS, appWhat, industryLabel, stageLabel, stepAt, stepLabel } from '@/modules/jobs/lib/stages'
+import { INDUSTRIES, MATCHED, STEPS, appWhat, industryLabel, stageLabel, stepAt, stepLabel } from '@/modules/jobs/lib/stages'
 import type { Application, Industry, RejectedStep } from '@/modules/jobs/types'
 
 /** "Rejected" — at which step? Defaults to the step matching the stage it was at. */
@@ -77,8 +77,13 @@ export function InterviewFields({ ats, setAts, industry, setIndustry, idPrefix }
       </Field>
       <Field label={<>{t('industry.label')} <span className="muted font-normal">{t('common.optional')}</span></>} htmlFor={`${idPrefix}-industry`}>
         <select id={`${idPrefix}-industry`} className="select" value={industry} onChange={(e) => setIndustry(e.target.value as Industry | '')}>
-          <option value="">{t('industry.none')}</option>
-          {INDUSTRIES.map((i) => <option key={i} value={i}>{industryLabel(i)}</option>)}
+          <option value="" disabled hidden>{t('industry.choose')}</option>
+          <optgroup label={t('industry.matchedGroup')}>
+            {MATCHED.map((i) => <option key={i} value={i}>{t(`industry.${i}.short`)}</option>)}
+          </optgroup>
+          <option value="not_matched">{industryLabel('not_matched')}</option>
+          {/* an industry picked before the choices became Matched / Not matched stays as it was */}
+          {industry && !INDUSTRIES.includes(industry) && <option value={industry}>{industryLabel(industry)}</option>}
         </select>
       </Field>
     </div>

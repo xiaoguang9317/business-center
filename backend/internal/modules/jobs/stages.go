@@ -56,8 +56,12 @@ func stepAt(s stage) string {
 	return stepApplication
 }
 
-// Industries a resume can be matched to (industry; "" = not set).
+// Whether the resume matched the job's industry (industry; "" = not set):
+// matched through the most recent company, matched through another company,
+// or not matched. The industry names after them were the earlier choices;
+// they stay valid so applications that already have one keep it.
 var industries = []string{
+	"matched_recent", "matched_other", "not_matched",
 	"software", "fintech", "ecommerce", "data_ai", "cloud", "cybersecurity", "healthcare", "gaming",
 	"education", "media", "telecom", "consulting", "manufacturing", "logistics", "energy", "government", "other",
 }
