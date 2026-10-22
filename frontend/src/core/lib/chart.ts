@@ -32,6 +32,12 @@ export function smoothPath(pts: readonly (readonly [number, number])[]): string 
   return d
 }
 
+/** A straight line through the points (no curves): each day joined to the next. */
+export function straightPath(pts: readonly (readonly [number, number])[]): string {
+  const f = (v: number) => v.toFixed(1)
+  return pts.map(([px, py], i) => `${i ? 'L' : 'M'}${f(px)},${f(py)}`).join(' ')
+}
+
 /** The area under a line path, closed along the baseline (for the soft wash under each line). */
 export function areaPath(line: string, x0: number, x1: number, base: number): string {
   if (!line) return ''

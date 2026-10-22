@@ -7,7 +7,7 @@ import { nf } from '@/core/lib/format'
 import { personColor } from '@/core/lib/palette'
 import { EmptyState } from '@/ui/display'
 import { useT } from '@/modules/jobs/i18n'
-import { areaPath, smoothPath } from '@/core/lib/chart'
+import { areaPath, straightPath } from '@/core/lib/chart'
 import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import type { Series } from '@/modules/jobs/types'
 
@@ -29,7 +29,7 @@ function niceScale(max: number) {
 }
 
 /**
- * Applications per day, one smooth line per profile in the profile's color:
+ * Applications per day, one straight line per profile in the profile's color:
  * a gradient stroke with a soft glow over a wash, today's (unfinished) day
  * dashed, and a tag with today's count at each line's end. The legend toggles
  * profiles; hovering a chip or a line brings that profile forward. A crosshair
@@ -199,14 +199,14 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
                     <stop className="wash-end" offset="1" />
                   </linearGradient>
                 </defs>
-                <path className="area" fill={`url(#${gid})`} d={areaPath(smoothPath(s.applied.map((v, i) => [x(i), y(v)] as const)), x(0), x(n - 1), base)} />
+                <path className="area" fill={`url(#${gid})`} d={areaPath(straightPath(s.applied.map((v, i) => [x(i), y(v)] as const)), x(0), x(n - 1), base)} />
               </g>
             )
           })}
           {visible.map((s) => {
             const style = { '--c': personColor(s.color) } as CSSProperties
             const at = hover ?? n - 1
-            const d = smoothPath(s.applied.map((v, i) => [x(i), y(v)] as const))
+            const d = straightPath(s.applied.map((v, i) => [x(i), y(v)] as const))
             const sg = `${uid}-s-${s.profile_id}`
             return (
               <g key={s.profile_id} className={cn('series', focus === s.profile_id && 'focus')} style={style}>

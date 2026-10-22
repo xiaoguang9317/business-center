@@ -275,7 +275,7 @@
   .dchart .grid { stroke-dasharray: 2 5; }
   .dchart .grid.zero { stroke-dasharray: none; stroke: var(--border-strong); }
   .dchart .band { fill: color-mix(in srgb, var(--accent) 6%, transparent); transition: x .2s var(--pm-ease, ease); }
-  .dchart .line { stroke-width: 2.5; filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--c) 32%, transparent)); transition: d .6s var(--pm-ease, ease), opacity .25s, stroke-width .2s; }
+  .dchart .line { stroke-linejoin: miter; stroke-miterlimit: 3; stroke-width: 2.5; filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--c) 32%, transparent)); transition: d .6s var(--pm-ease, ease), opacity .25s, stroke-width .2s; }
   .dchart .stroke-from { stop-color: var(--c); stop-opacity: .55; }
   .dchart .stroke-to { stop-color: var(--c); stop-opacity: 1; }
   .dchart .line.today { stroke: var(--c); stroke-dasharray: 2 5; stroke-linecap: round; filter: none; opacity: .9; }
