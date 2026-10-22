@@ -25,7 +25,7 @@ export const statsQuery = (days: number, f: StatsFilter = {}) =>
     queryFn: ({ signal }) =>
       api<Stats>(`/api/jobs/stats${qs({ days, tz_offset: new Date().getTimezoneOffset(), region: f.region, profile: f.profile })}`, { signal }),
     placeholderData: keepPreviousData,
-    refetchInterval: 5 * 60_000,
+    refetchInterval: 60_000,
   })
 
 /** The viewer's IANA time zone ("Europe/Berlin"); "UTC" when the browser doesn't say. */
@@ -47,7 +47,7 @@ export const hourlyQuery = (p: HourlyParams) =>
         { signal },
       ),
     placeholderData: keepPreviousData,
-    refetchInterval: 5 * 60_000,
+    refetchInterval: 60_000,
   })
 
 /** Time to the first answer per region, ?from=&to= read in each region's own zone. */
@@ -56,7 +56,7 @@ export const responseTimesQuery = (p: { from: string; to: string }) =>
     queryKey: ['jobs', 'response-times', p.from, p.to],
     queryFn: ({ signal }) => api<ResponseTimes>(`/api/jobs/stats/response-times${qs({ from: p.from, to: p.to })}`, { signal }),
     placeholderData: keepPreviousData,
-    refetchInterval: 5 * 60_000,
+    refetchInterval: 60_000,
   })
 
 export const profilesQuery = queryOptions({

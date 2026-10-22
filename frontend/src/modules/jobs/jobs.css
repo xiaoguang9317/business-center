@@ -271,6 +271,28 @@
   .jrt-avg .bar { position: absolute; left: 0; top: 0; bottom: 0; width: max(var(--w), 2px); border-radius: 0 4px 4px 0; background: var(--person-0); transition: width .5s var(--pm-ease, ease); }
   .jrt-avg b { min-width: 56px; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
 
+  /* ---------- live: the current hour, sheen and gloss on the result bars ---------- */
+  .lchart .now line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
+  .lchart .now text { fill: var(--accent); font-size: 10.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; font-family: var(--font); }
+  .lchart .now-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .lchart .now-halo { fill: var(--accent); transform-box: fill-box; transform-origin: center; animation: live-halo 2.4s ease-out infinite; }
+  .lchart .now { transition: transform 1s var(--pm-ease, ease); }
+  .lchart[data-pm="in"] .now { animation: lc-fade .6s calc(var(--pm-d, 0ms) + 1.2s) backwards; }
+  .jplat .stack { position: relative; }
+  .jplat .pseg { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 70%); }
+  .jplat .stack::after, .jrt-avg .bar::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .38), transparent);
+    transform: translateX(-100%); animation: bar-sheen 7s ease-in-out infinite; animation-delay: calc(2s + var(--sheen, 0s));
+  }
+  .jrt-avg .bar { overflow: hidden; background: linear-gradient(90deg, color-mix(in srgb, var(--person-0) 55%, var(--surface)), var(--person-0)); }
+  .jrt tr:nth-child(2) { --sheen: .15s; }
+  .jrt tr:nth-child(3) { --sheen: .3s; }
+  .jrt tr:nth-child(4) { --sheen: .45s; }
+  .jbars[data-pm="in"] .pseg { transform-origin: 0 50%; animation: pm-grow-x .8s calc(var(--pm-d, 0ms) + .1s) var(--pm-ease, ease) backwards; }
+  .jrt[data-pm="in"] .jrt-avg .bar, .card[data-pm="in"] .jrt-avg .bar { transform-origin: 0 50%; animation: pm-grow-x .8s calc(var(--pm-d, 0ms) + .2s) var(--pm-ease, ease) backwards; }
+  :root[data-theme="dark"] .jplat .pseg { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c) 70%); box-shadow: 0 0 10px -2px color-mix(in srgb, var(--c) 55%, transparent); }
+
   /* ---------- donut ---------- */
   .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 24px; padding: 20px; }
   .donut svg { display: block; width: 176px; height: 176px; }
@@ -389,3 +411,7 @@
 @keyframes lc-pulse { 0% { transform: scale(1); opacity: .5; } 70%, 100% { transform: scale(3.4); opacity: 0; } }
 @keyframes seg-sweep { from { stroke-dasharray: 0 2000; } }
 @keyframes bar-shine { from { transform: translateX(0); } to { transform: translateX(450%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lchart .now-halo, .jplat .stack::after, .jrt-avg .bar::after { animation: none !important; }
+}

@@ -72,12 +72,21 @@ export function IssuedChart({ data }: { data: Day[] }) {
           } else {
             bar = <rect className={cn('bar zero', hover === i && 'on')} x={x} y={base - 2} width={bw} height={2} rx={1} />
           }
+          const today = i === data.length - 1
+          const top = d.count > 0 ? y(d.count) : base - 2
           return (
             <g key={d.day}>
               {bar}
+              {/* today's bar is live: a pulsing dot on top */}
+              {today && (
+                <g className="today-mark" aria-hidden="true">
+                  <circle className="today-halo" cx={cx} cy={top - 7} r={3} />
+                  <circle className="today-dot" cx={cx} cy={top - 7} r={3} />
+                </g>
+              )}
               {showLabel && (
-                <text className="axis-label" x={cx} y={H - 6} textAnchor="middle">
-                  {i === data.length - 1 ? t('chart.today') : dayLabel(d.day)}
+                <text className={cn('axis-label', today && 'today')} x={cx} y={H - 6} textAnchor="middle">
+                  {today ? t('chart.today') : dayLabel(d.day)}
                 </text>
               )}
               <rect className="hit" x={PAD.l + band * i} y={PAD.t} width={band} height={ih} onMouseEnter={() => setHover(i)} />

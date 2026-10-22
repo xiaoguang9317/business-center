@@ -5,6 +5,7 @@ import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
 import { nf } from '@/core/lib/format'
 import { EmptyState } from '@/ui/display'
+import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { useT } from '@/modules/jobs/i18n'
 import { sourceText } from '@/modules/jobs/lib/stages'
 import type { SourceCount } from '@/modules/jobs/types'
@@ -65,9 +66,9 @@ export function PlatformResults({ sources, dim }: { sources: SourceCount[]; dim?
                 <span className="stack" aria-hidden="true">
                   {PARTS.map((k) => p[k] > 0 && <span key={k} className="pseg" style={{ ...partColor(k), flexGrow: p[k] }} />)}
                 </span>
-                <span className="n"><b>{nf.format(s.count)}</b></span>
-                <span className="r">{pct(s.interviewed / s.count)}</span>
-                <span className="r">{pct(s.rejected / s.count)}</span>
+                <span className="n"><b><AnimatedNumber value={s.count} /></b></span>
+                <span className="r"><AnimatedNumber value={s.interviewed / s.count} format={pct} /></span>
+                <span className="r"><AnimatedNumber value={s.rejected / s.count} format={pct} /></span>
               </Link>
               {hover === i && (
                 <div className="jtip jplat-tip" role="status">

@@ -10,6 +10,7 @@ import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
 import { hourlyQuery, viewerTimeZone } from '@/modules/jobs/api'
 import { areaPath, smoothPath } from '@/core/lib/chart'
+import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { DateRangeInputs } from '@/modules/jobs/components/DateRange'
 import { fmtDay, useDateRange } from '@/modules/jobs/lib/dateRange'
 import { REGIONS, isRegion, regionLabel } from '@/modules/jobs/lib/regions'
@@ -135,11 +136,11 @@ function Summary({ d }: { d: HourlyStats }) {
   })
   return (
     <div className="jhour-sum">
-      <div><span>{t('hourly.total')}</span><b>{nf.format(applied.total)}</b></div>
-      <div><span>{t('hourly.line.interviewed')}</span><b>{nf.format(d.lines.interviewed.total)}</b></div>
-      <div><span>{t('hourly.line.rejected')}</span><b>{nf.format(d.lines.rejected.total)}</b></div>
-      <div><span>{t('hourly.days')}</span><b>{nf.format(d.days)}</b></div>
-      <div><span>{t('hourly.perDay')}</span><b>{dec(d.avg_per_day)}</b></div>
+      <div><span>{t('hourly.total')}</span><b><AnimatedNumber value={applied.total} /></b></div>
+      <div><span>{t('hourly.line.interviewed')}</span><b><AnimatedNumber value={d.lines.interviewed.total} /></b></div>
+      <div><span>{t('hourly.line.rejected')}</span><b><AnimatedNumber value={d.lines.rejected.total} /></b></div>
+      <div><span>{t('hourly.days')}</span><b><AnimatedNumber value={d.days} /></b></div>
+      <div><span>{t('hourly.perDay')}</span><b><AnimatedNumber value={d.avg_per_day} format={dec} /></b></div>
       <div>
         <span>{t('hourly.busiest')}</span>
         <b>{busy < 0 ? '—' : hourRange(busy)}</b>
@@ -150,6 +151,18 @@ function Summary({ d }: { d: HourlyStats }) {
 }
 
 const H = 260
+
+/** Where "now" falls on the 0–23 axis in the chart's zone (hours + minutes), or null when today isn't in the range. */
+function nowHour(d: HourlyStats, now: number) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', { timeZone: d.tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(now)
+      .map((p) => [p.type, p.value]),
+  )
+  const day = `${parts.year}-${parts.month}-${parts.day}`
+  if (day < d.from || day > d.to) return null
+  return Math.min(Number(parts.hour) + Number(parts.minute) / 60, 23)
+}
 const PAD = { l: 40, r: 16, t: 18, b: 28 }
 
 /** Clean y-scale with about four steps; integers for sums, decimals allowed for averages. */
@@ -183,6 +196,12 @@ function HourLines({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Me
   if (hover !== null && hover !== at) setAt(hover)
   const [hidden, setHidden] = useState<Set<HourlyLineKey>>(() => new Set())
   const empty = d.lines.applied.total === 0
+  // the clock, for the live "now" marker (moves every minute)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
 
   // the plot mounts only once there is data
   useEffect(() => {
@@ -240,6 +259,7 @@ function HourLines({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Me
   let peak = 0
   if (lead) for (let h = 1; h < 24; h++) if (val(lead, h) > val(lead, peak)) peak = h
 
+  const nowAt = nowHour(d, now)
   const tipLeft = hover === null ? 0 : x(hover)
   const flip = tipLeft > width / 2
 
@@ -315,6 +335,14 @@ function HourLines({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Me
             <text className="peak" x={x(peak)} y={y(val(lead, peak)) - 8} textAnchor={peak === 0 ? 'start' : peak === 23 ? 'end' : 'middle'}>
               {fmtV(val(lead, peak))}
             </text>
+          )}
+          {nowAt !== null && (
+            <g className="now" transform={`translate(${x(nowAt)} 0)`} aria-hidden="true">
+              <line y1={PAD.t} y2={base} />
+              <circle className="now-halo" cy={PAD.t} r={4} />
+              <circle className="now-dot" cy={PAD.t} r={3.5} />
+              <text y={PAD.t - 7} textAnchor={nowAt > 22 ? 'end' : nowAt < 1 ? 'start' : 'middle'}>{t('hourly.now')}</text>
+            </g>
           )}
         </svg>
 

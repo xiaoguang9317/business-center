@@ -21,7 +21,7 @@ export function LicensingKpis() {
       <Kpi
         icon={KeyRound}
         label={t('kpi.active')}
-        value={nf.format(s.active)}
+        value={s.active}
         hint={s.expiring_soon
           ? t.rich('kpi.expiring', { b: (c) => <b className="text-warn">{c}</b> }, { count: s.expiring_soon })
           : t('kpi.issuedTotal', { n: nf.format(s.licenses) })}
@@ -30,14 +30,14 @@ export function LicensingKpis() {
       <Kpi
         icon={Sparkles}
         label={t('kpi.issued14')}
-        value={nf.format(issued14)}
+        value={issued14}
         spark={s.issued_by_day.map((d) => d.count)}
         to="/licensing"
       />
       <Kpi
         icon={Activity}
         label={t('kpi.verifications24h')}
-        value={nf.format(s.verifications_24h)}
+        value={s.verifications_24h}
         hint={passRate === null
           ? t('kpi.noChecks')
           : t.rich('kpi.passed', { b: (c) => <b className={passRate >= 90 ? 'text-good' : 'text-bad'}>{c}</b> }, { rate: passRate })}

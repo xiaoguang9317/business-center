@@ -6,6 +6,7 @@ import { cn } from '@/core/lib/cn'
 import { nf } from '@/core/lib/format'
 import { Button } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
+import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { responseTimesQuery } from '@/modules/jobs/api'
 import { DateRangeInputs } from '@/modules/jobs/components/DateRange'
 import { fmtDay, useDateRange } from '@/modules/jobs/lib/dateRange'
@@ -19,7 +20,7 @@ const pct = (v: number) => new Intl.NumberFormat(intlLocale(), { style: 'percent
 /** "5 h" under two days, else "3.2 days"; "—" when there's nothing to measure. */
 function useDuration() {
   const t = useT()
-  return (hours: number | null) => {
+  return (hours: number | null): string => {
     if (hours === null) return '—'
     if (hours < 1) return t('rt.underHour')
     if (hours < 48) return t('rt.hours', { n: Math.round(hours) })
@@ -93,7 +94,7 @@ export function ResponseTimesCard() {
                           <span className="track" aria-hidden="true">
                             {avg !== null && max > 0 && <span className="bar" style={{ '--w': `${(avg / max) * 100}%` } as CSSProperties} />}
                           </span>
-                          <b>{dur(avg)}</b>
+                          <b>{avg === null ? '—' : <AnimatedNumber value={avg} format={dur} />}</b>
                         </div>
                       </td>
                       <td className="num">{dur(r.answered.median_hours)}</td>

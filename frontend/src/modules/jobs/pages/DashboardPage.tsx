@@ -8,6 +8,8 @@ import { nf } from '@/core/lib/format'
 import { Button, LinkButton } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
+import { LiveBadge } from '@/ui/LiveBadge'
+import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { profilesQuery, statsQuery } from '@/modules/jobs/api'
 import { ApplicationsChart } from '@/modules/jobs/components/ApplicationsChart'
 import { HourlyCard } from '@/modules/jobs/components/HourlyChart'
@@ -122,6 +124,7 @@ export function DashboardPage() {
       {header}
       <div className="jobs-bar">
         <Segmented label={t('dash.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: r === '1' ? t('dash.today') : t('dash.days', { n: r }) }))} />
+        <LiveBadge updatedAt={stats.dataUpdatedAt} fetching={stats.isFetching} className="ml-auto" />
       </div>
       {!s ? (
         <div className="jobs-kpis">
@@ -263,18 +266,18 @@ function Kpis({ s, days }: { s: Stats; days: number }) {
   const share = (v: number) => (tot.total > 0 ? t('kpi.ofTotal', { rate: Math.round((v / tot.total) * 100) }) : t('kpi.inPeriod'))
   return (
     <div className="jobs-kpis">
-      <Stat icon={Send} label={t('kpi.total')} value={nf.format(tot.total)}>{t('kpi.totalHint', { when: days === 1 ? t('when.today') : t('when.lastN', { n: days }) })}</Stat>
-      <Stat icon={BriefcaseBusiness} label={t('kpi.today')} value={nf.format(tot.today)}>{t('kpi.todayHint')}</Stat>
-      <Stat icon={CalendarDays} label={t('kpi.week')} value={nf.format(tot.week)}>{t('kpi.weekHint')}</Stat>
-      <Stat icon={CalendarCheck} label={t('kpi.interviews')} value={nf.format(interviews(st))}>{share(interviews(st))}</Stat>
-      <Stat icon={PartyPopper} label={t('kpi.offers')} value={nf.format(st.offer ?? 0)}>{share(st.offer ?? 0)}</Stat>
-      <Stat icon={MessageSquareX} label={t('kpi.rejections')} value={nf.format(st.rejected ?? 0)}>{share(st.rejected ?? 0)}</Stat>
-      <Stat icon={MessageSquareReply} label={t('kpi.response')} value={rate === null ? '—' : `${rate}%`}>{t('kpi.responseHint')}</Stat>
+      <Stat icon={Send} label={t('kpi.total')} value={<AnimatedNumber value={tot.total} />}>{t('kpi.totalHint', { when: days === 1 ? t('when.today') : t('when.lastN', { n: days }) })}</Stat>
+      <Stat icon={BriefcaseBusiness} label={t('kpi.today')} value={<AnimatedNumber value={tot.today} />}>{t('kpi.todayHint')}</Stat>
+      <Stat icon={CalendarDays} label={t('kpi.week')} value={<AnimatedNumber value={tot.week} />}>{t('kpi.weekHint')}</Stat>
+      <Stat icon={CalendarCheck} label={t('kpi.interviews')} value={<AnimatedNumber value={interviews(st)} />}>{share(interviews(st))}</Stat>
+      <Stat icon={PartyPopper} label={t('kpi.offers')} value={<AnimatedNumber value={st.offer ?? 0} />}>{share(st.offer ?? 0)}</Stat>
+      <Stat icon={MessageSquareX} label={t('kpi.rejections')} value={<AnimatedNumber value={st.rejected ?? 0} />}>{share(st.rejected ?? 0)}</Stat>
+      <Stat icon={MessageSquareReply} label={t('kpi.response')} value={rate === null ? '—' : <AnimatedNumber value={rate} format={(v) => `${Math.round(v)}%`} />}>{t('kpi.responseHint')}</Stat>
     </div>
   )
 }
 
-function Stat({ icon: Icon, label, value, children }: { icon: LucideIcon; label: string; value: string; children: ReactNode }) {
+function Stat({ icon: Icon, label, value, children }: { icon: LucideIcon; label: string; value: ReactNode; children: ReactNode }) {
   return (
     <div className="card stat">
       <div className="k">

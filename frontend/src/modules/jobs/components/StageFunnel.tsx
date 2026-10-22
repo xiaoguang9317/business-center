@@ -2,8 +2,8 @@ import { Filter } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
-import { nf } from '@/core/lib/format'
 import { EmptyState } from '@/ui/display'
+import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { useT } from '@/modules/jobs/i18n'
 import { PIPELINE, STEPS, reached, stepLabel } from '@/modules/jobs/lib/stages'
 import type { RejectedStep, StageCounts } from '@/modules/jobs/types'
@@ -41,7 +41,7 @@ export function StageFunnel({ stages, total, dim, rejectedBy }: {
             <li key={x.s} title={tip}>
               <span className="lbl">{x.label}</span>
               <span className="track"><span className={cn('bar', `f-${x.s}`)} style={{ '--w': `${(x.v / total) * 100}%` } as CSSProperties} /></span>
-              <span className="val"><b>{nf.format(x.v)}</b><span className="pct">{pct(x.v / total)}</span></span>
+              <span className="val"><b><AnimatedNumber value={x.v} /></b><span className="pct">{pct(x.v / total)}</span></span>
             </li>
           )
         })}
@@ -49,7 +49,7 @@ export function StageFunnel({ stages, total, dim, rejectedBy }: {
       <div className="jfunnel-rej">
         <span className="lbl">{t('funnel.rejected')}</span>
         <span className="track"><span className="bar f-rejected" style={{ '--w': `${(rejected / total) * 100}%` } as CSSProperties} /></span>
-        <span className="val"><b>{nf.format(rejected)}</b><span className="pct">{pct(rejected / total)}</span></span>
+        <span className="val"><b><AnimatedNumber value={rejected} /></b><span className="pct">{pct(rejected / total)}</span></span>
       </div>
       {rejected > 0 && rejectedBy && (
         <ol className="jfunnel-steps" aria-label={t('funnel.rejectedBy')}>
@@ -60,7 +60,7 @@ export function StageFunnel({ stages, total, dim, rejectedBy }: {
               <li key={s || 'unknown'}>
                 <span className="lbl">{s === 'no_response' ? t('auto.bucket') : s ? stepLabel(s as RejectedStep) : t('funnel.stepUnknown')}</span>
                 <span className="track"><span className="bar f-rejected" style={{ '--w': `${(v / rejected) * 100}%` } as CSSProperties} /></span>
-                <span className="val"><b>{nf.format(v)}</b><span className="pct">{pct(v / rejected)}</span></span>
+                <span className="val"><b><AnimatedNumber value={v} /></b><span className="pct">{pct(v / rejected)}</span></span>
               </li>
             )
           })}

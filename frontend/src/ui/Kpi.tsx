@@ -2,8 +2,9 @@ import { ArrowUpRight, type LucideIcon } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { areaPath, smoothPath } from '@/core/lib/chart'
+import { AnimatedNumber } from '@/ui/AnimatedNumber'
 
-/** Headline number card. Pass `to` to make it a link, `spark` for a trend line. */
+/** Headline number card (a number counts up). Pass `to` to make it a link, `spark` for a trend line. */
 export function Kpi({ icon: Icon, label, value, hint, spark, to }: {
   icon: LucideIcon
   label: string
@@ -20,7 +21,7 @@ export function Kpi({ icon: Icon, label, value, hint, spark, to }: {
         {to && <ArrowUpRight size={15} className="kpi-go" />}
       </div>
       <div className="kpi-row">
-        <div className="kpi-value">{value}</div>
+        <div className="kpi-value">{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</div>
         {spark && spark.length > 1 && <Sparkline data={spark} />}
       </div>
       {hint && <div className="kpi-hint">{hint}</div>}

@@ -26,7 +26,7 @@ export function InterviewsKpi() {
     <Kpi
       icon={PhoneCall}
       label={t('home.kpiLabel')}
-      value={nf.format(s.today + (s.meetings_today ?? 0))}
+      value={s.today + (s.meetings_today ?? 0)}
       hint={
         <>
           {top.length ? (

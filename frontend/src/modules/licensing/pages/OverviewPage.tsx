@@ -3,7 +3,9 @@ import { Activity, AlertTriangle, Ban, Check, KeyRound, Plus, ShieldCheck, X, ty
 import type { ReactNode } from 'react'
 import { PageHeader } from '@/core/layout/PageHeader'
 import { Button, LinkButton } from '@/ui/Button'
+import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
+import { LiveBadge } from '@/ui/LiveBadge'
 import { reasonLabel } from '@/modules/licensing/api/verify'
 import { useT } from '@/modules/licensing/i18n'
 import { fmtDateTime, nf, relTime } from '@/core/lib/format'
@@ -13,14 +15,19 @@ import { statsQuery } from '@/modules/licensing/api/stats'
 import { IssuedChart } from '@/modules/licensing/components/IssuedChart'
 
 export function OverviewPage() {
-  const { data: s, error, refetch } = useQuery(statsQuery)
+  const { data: s, error, refetch, dataUpdatedAt, isFetching } = useQuery(statsQuery)
   const can = useCan()
   const t = useT()
   const header = (
     <PageHeader
       title={t('overview.title')}
       subtitle={t('overview.subtitle')}
-      actions={can(P.LicensesCreate) && <LinkButton to="/licensing/licenses/new" variant="primary"><Plus size={15} /> {t('common.newLicense')}</LinkButton>}
+      actions={
+        <>
+          {s && <LiveBadge updatedAt={dataUpdatedAt} fetching={isFetching} />}
+          {can(P.LicensesCreate) && <LinkButton to="/licensing/licenses/new" variant="primary"><Plus size={15} /> {t('common.newLicense')}</LinkButton>}
+        </>
+      }
     />
   )
 
@@ -79,9 +86,9 @@ export function OverviewPage() {
         <Card>
           <CardHeader title={t('chart.title')} subtitle={t('chart.subtitle')} />
           <div className="chart-summary pt-4">
-            <div><span>{t('chart.issued')}</span><b>{nf.format(issued14)}</b></div>
-            <div><span>{t('chart.avg')}</span><b>{(issued14 / 14).toFixed(1)}</b></div>
-            <div><span>{t('chart.busiest')}</span><b>{Math.max(0, ...s.issued_by_day.map((d) => d.count))}</b></div>
+            <div><span>{t('chart.issued')}</span><b><AnimatedNumber value={issued14} /></b></div>
+            <div><span>{t('chart.avg')}</span><b><AnimatedNumber value={issued14 / 14} format={(v) => v.toFixed(1)} /></b></div>
+            <div><span>{t('chart.busiest')}</span><b><AnimatedNumber value={Math.max(0, ...s.issued_by_day.map((d) => d.count))} /></b></div>
           </div>
           <div className="card-body pt-2!">
             <IssuedChart data={s.issued_by_day} />
@@ -124,7 +131,7 @@ function Stat({ icon: Icon, label, value, children }: { icon: LucideIcon; label:
         <span className="ico"><Icon /></span>
         {label}
       </div>
-      <div className="v">{nf.format(value)}</div>
+      <div className="v"><AnimatedNumber value={value} /></div>
       <div className="s">{children}</div>
     </div>
   )

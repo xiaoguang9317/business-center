@@ -120,6 +120,11 @@ export const { t, useT } = defineMessages({
   'image.viewer': 'Image',
   'image.prev': 'Previous image',
   'image.next': 'Next image',
+
+  'live.label': 'Live',
+  'live.updated': 'Updated {when}',
+  'live.refreshing': 'Updating…',
+  'live.aria': 'Live data, refreshed automatically. {status}',
 }, {
   'common.cancel': '取消',
   'common.confirm': '确认',
@@ -224,6 +229,11 @@ export const { t, useT } = defineMessages({
   'image.viewer': '图片',
   'image.prev': '上一张',
   'image.next': '下一张',
+
+  'live.label': '实时',
+  'live.updated': '{when}更新',
+  'live.refreshing': '正在更新…',
+  'live.aria': '实时数据，自动刷新。{status}',
 })
 
 const BUILT_IN_ROLES = ['admin', 'user'] as const

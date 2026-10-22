@@ -5,6 +5,7 @@ import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
 import { nf } from '@/core/lib/format'
 import { EmptyState } from '@/ui/display'
+import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { useT } from '@/modules/jobs/i18n'
 import { sourceText } from '@/modules/jobs/lib/stages'
 import type { SourceCount } from '@/modules/jobs/types'
@@ -36,7 +37,7 @@ export function SourceBars({ sources, total, dim }: { sources: SourceCount[]; to
               <Link to={href(s)} className="row" title={t('sources.open', { name })}>
                 <span className={cn('lbl', `k-${s.kind}`)}><span className="kind">{t(`kindShort.${s.kind}`)}</span><span className="truncate">{name}</span></span>
                 <span className="track"><span className="bar" style={{ '--w': `${(s.count / max) * 100}%` } as CSSProperties} /></span>
-                <span className="val"><b>{nf.format(s.count)}</b><span className="pct">{pct(s.count / total)}</span></span>
+                <span className="val"><b><AnimatedNumber value={s.count} /></b><span className="pct">{pct(s.count / total)}</span></span>
               </Link>
             </li>
           )

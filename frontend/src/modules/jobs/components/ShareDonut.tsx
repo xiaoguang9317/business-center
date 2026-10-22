@@ -1,10 +1,11 @@
 import { PieChart } from 'lucide-react'
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
 import { nf } from '@/core/lib/format'
 import { personColor } from '@/core/lib/palette'
+import { useCountUp } from '@/core/lib/useCountUp'
 import { EmptyState } from '@/ui/display'
 import { useT } from '@/modules/jobs/i18n'
 import type { Series } from '@/modules/jobs/types'
@@ -21,8 +22,10 @@ const pct = (v: number) => new Intl.NumberFormat(intlLocale(), { style: 'percent
 export function ShareDonut({ series, dim }: { series: Series[]; dim?: boolean }) {
   const t = useT()
   const [hover, setHover] = useState<string | null>(null)
+  const center = useRef<SVGTextElement>(null)
   const items = series.map((s) => ({ id: s.profile_id, name: s.full_name, color: s.color, value: s.total }))
   const total = items.reduce((a, i) => a + i.value, 0)
+  const counted = useCountUp(total, center)
 
   if (total === 0) {
     return <EmptyState icon={PieChart} title={t('donut.empty')} className="py-12!">{t.rich('chart.emptyBody', { a: (c) => <Link to="/jobs/profiles">{c}</Link> })}</EmptyState>
@@ -59,7 +62,7 @@ export function ShareDonut({ series, dim }: { series: Series[]; dim?: boolean })
               />
             ))}
           </g>
-          <text className="c-v" x={SIZE / 2} y={SIZE / 2 + 4} textAnchor="middle">{nf.format(h ? h.value : total)}</text>
+          <text ref={center} className={cn('c-v', counted.moving && 'moving')} x={SIZE / 2} y={SIZE / 2 + 4} textAnchor="middle">{nf.format(h ? h.value : Math.round(counted.shown))}</text>
           <text className="c-l" x={SIZE / 2} y={SIZE / 2 + 24} textAnchor="middle">{h ? pct(h.value / total) : t('donut.total')}</text>
         </svg>
       </div>

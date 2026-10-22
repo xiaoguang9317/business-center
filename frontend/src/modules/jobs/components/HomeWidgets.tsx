@@ -23,7 +23,7 @@ export function ApplicationsKpi() {
     <Kpi
       icon={BriefcaseBusiness}
       label={t('home.kpiLabel')}
-      value={nf.format(s.totals.week)}
+      value={s.totals.week}
       spark={perDay}
       hint={t.rich('home.kpiHint', { b }, { today: nf.format(s.totals.today), interviews: nf.format(interviews(s.totals.stages)) })}
       to="/jobs"

@@ -8,6 +8,7 @@ import { personColor } from '@/core/lib/palette'
 import { EmptyState } from '@/ui/display'
 import { useT } from '@/modules/jobs/i18n'
 import { areaPath, smoothPath } from '@/core/lib/chart'
+import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import type { Series } from '@/modules/jobs/types'
 
 const H = 260
@@ -117,7 +118,7 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
           >
             <span className="key" aria-hidden="true" />
             <span className="nm">{s.full_name}</span>
-            <b>{nf.format(s.total)}</b>
+            <b><AnimatedNumber value={s.total} /></b>
           </button>
         ))}
       </div>
