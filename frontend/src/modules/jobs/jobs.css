@@ -269,6 +269,7 @@
   .jplat .n b { font-weight: 650; color: var(--text); }
   .jplat .r { color: var(--text-2); }
   .jplat-tip { left: 11rem; top: 34px; }
+  .jplat-more { margin: 10px 0 0 -10px; color: var(--accent); }
 
   /* ---------- time to response ---------- */
   .jrt td { vertical-align: middle; }

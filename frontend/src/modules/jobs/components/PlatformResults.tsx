@@ -1,9 +1,10 @@
-import { Globe } from 'lucide-react'
+import { ChevronDown, ChevronUp, Globe } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { intlLocale } from '@/core/i18n/locale'
 import { cn } from '@/core/lib/cn'
 import { nf } from '@/core/lib/format'
+import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/display'
 import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { useT } from '@/modules/jobs/i18n'
@@ -25,7 +26,9 @@ const partColor = (k: Part) => ({ '--c': `var(--pr-${k})` }) as CSSProperties
 export function PlatformResults({ sources, dim }: { sources: SourceCount[]; dim?: boolean }) {
   const t = useT()
   const [hover, setHover] = useState<number | null>(null)
-  const top = sources.filter((s) => s.count > 0).slice(0, TOP)
+  const [all, setAll] = useState(false) // every source, or the top 8
+  const listed = sources.filter((s) => s.count > 0)
+  const top = all ? listed : listed.slice(0, TOP)
   if (!top.length) return <EmptyState icon={Globe} title={t('sources.empty')} className="py-12!">{t('sources.emptyBody')}</EmptyState>
 
   const parts = (s: SourceCount): Record<Part, number> => ({ interviewed: s.interviewed, rejected: s.rejected, waiting: Math.max(s.count - s.interviewed - s.rejected, 0) })
@@ -34,7 +37,7 @@ export function PlatformResults({ sources, dim }: { sources: SourceCount[]; dim?
     if (s.kind === 'other' && s.tld) p.set('q', s.tld)
     return `/jobs/applications?${p}`
   }
-  const rest = sources.length - top.length
+  const rest = listed.length - TOP
 
   return (
     <div className={cn('jbars jsources jplat', dim && 'is-dim')} onMouseLeave={() => setHover(null)}>
@@ -88,7 +91,12 @@ export function PlatformResults({ sources, dim }: { sources: SourceCount[]; dim?
           )
         })}
       </ol>
-      {rest > 0 && <p className="jbars-more">{t('plat.more', { count: rest })}</p>}
+      {rest > 0 && (
+        <Button variant="ghost" size="sm" className="jplat-more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {all ? t('plat.showLess') : t('plat.showMore', { count: rest })}
+        </Button>
+      )}
     </div>
   )
 }
