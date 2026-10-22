@@ -9,6 +9,14 @@ import { Card, EmptyState } from '@/ui/display'
 import { intlLocale } from '@/core/i18n/locale'
 import { useT } from './i18n'
 
+/** A sine wave twice the banner's width (two periods per width), so sliding it by one width loops seamlessly. */
+function wave(amp: number, mid: number, phase: number) {
+  const pts: string[] = []
+  for (let x = 0; x <= 2400; x += 20) pts.push(`${x},${(mid + amp * Math.sin(((x + phase) / 600) * Math.PI * 2)).toFixed(1)}`)
+  return `M0,120 L${pts.join(' L')} L2400,120 Z`
+}
+const WAVES = [wave(10, 70, 0), wave(14, 82, 260)]
+
 function greetingKey(hour: number) {
   if (hour < 5) return 'greeting.evening' as const
   if (hour < 12) return 'greeting.morning' as const
@@ -21,8 +29,13 @@ export function HomePage() {
   const auth = useAuth()
   const all = useNavigation()
   const modules = useVisibleModules()
-  const [now] = useState(() => new Date())
+  // a live clock: the time ticks every second, the greeting follows the hour
+  const [now, setNow] = useState(() => new Date())
   const t = useT()
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
 
   useEffect(() => {
     document.title = `${t('title')} · ${APP_NAME}`
@@ -37,7 +50,22 @@ export function HomePage() {
   return (
     <>
       <section className="hero">
-        <div className="date">{now.toLocaleDateString(intlLocale(t.locale), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+        <div className="hero-fx" aria-hidden="true">
+          <span className="orb o1" />
+          <span className="orb o2" />
+          <span className="orb o3" />
+          <svg className="hero-waves" viewBox="0 0 1200 120" preserveAspectRatio="none">
+            {WAVES.map((d, i) => <path key={i} className={`w w${i + 1}`} d={d} />)}
+          </svg>
+        </div>
+        <div className="date">
+          <span className="hero-live" aria-hidden="true" />
+          {now.toLocaleDateString(intlLocale(t.locale), { weekday: 'long', month: 'long', day: 'numeric' })}
+          <span className="sep" aria-hidden="true">·</span>
+          <time className="clock" dateTime={now.toISOString()}>
+            {now.toLocaleTimeString(intlLocale(t.locale), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+          </time>
+        </div>
         <h1 className="metal-text">{t(greetingKey(now.getHours()), { name: user.name || user.username })}</h1>
         <p>
           {modules.length
