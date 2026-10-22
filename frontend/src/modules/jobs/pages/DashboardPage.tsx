@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, BriefcaseBusiness, CalendarCheck, CalendarDays, MessageSquareReply, MessageSquareX, PartyPopper, Plus, Puzzle, Send, UserPlus, Users, type LucideIcon } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCan } from '@/core/auth/useAuth'
 import { PageHeader } from '@/core/layout/PageHeader'
@@ -16,6 +16,7 @@ import { HourlyCard } from '@/modules/jobs/components/HourlyChart'
 import { ProfileName, RegionBadge } from '@/modules/jobs/components/bits'
 import { PlatformResults } from '@/modules/jobs/components/PlatformResults'
 import { RecentApplications } from '@/modules/jobs/components/RecentApplications'
+import { MatchMeasureToggle, ResumeMatch, type MatchMeasure } from '@/modules/jobs/components/ResumeMatch'
 import { ResponseTimesCard } from '@/modules/jobs/components/ResponseTimes'
 import { ShareDonut } from '@/modules/jobs/components/ShareDonut'
 import { SourceBars } from '@/modules/jobs/components/SourceBars'
@@ -60,6 +61,7 @@ export function DashboardPage() {
       return n
     }, { replace: true })
 
+  const [matchMeasure, setMatchMeasure] = useState<MatchMeasure>('avg')
   // "Results by platform" has its own region filter (?platregion=), on top of the pipeline's profile
   const qPlatRegion = params.get('platregion') ?? ''
   const platRegion = isRegion(qPlatRegion) ? qPlatRegion : ''
@@ -204,6 +206,14 @@ export function DashboardPage() {
           }
         />
         {plat ? <PlatformResults sources={plat.sources ?? []} dim={dim || platDim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
+      </Card>
+      <Card className="mb-4">
+        <CardHeader
+          title={t('rm.title')}
+          subtitle={pipeSeries ? t('rm.subtitleProfile', { when: last, name: pipeSeries.full_name }) : t('rm.subtitle', { when: last })}
+          action={<MatchMeasureToggle value={matchMeasure} onChange={setMatchMeasure} />}
+        />
+        {srcStats ? <ResumeMatch matches={srcStats.matches ?? []} measure={matchMeasure} dim={dim || srcDim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
       </Card>
       <ResponseTimesCard />
 

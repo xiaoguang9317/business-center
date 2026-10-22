@@ -161,6 +161,12 @@ export type SourceCount = {
   rejected: number
 }
 
+/**
+ * Resume-match numbers for one industry-match answer ("matched_recent",
+ * "matched_other", "not_matched", "" = not set, or an earlier industry name).
+ */
+export type MatchGroup = { match: string; count: number; scored: number; score_sum: number }
+
 export type Stats = {
   days: number
   dates: string[]
@@ -168,6 +174,8 @@ export type Stats = {
   totals: { total: number; today: number; week: number; stages: StageCounts }
   /** sorted by count */
   sources: SourceCount[]
+  /** applications with an ATS score or industry match, by match answer */
+  matches: MatchGroup[]
   /** rejected applications per profile and step ("" = not recorded) */
   rejected_steps: { profile_id: string; step: RejectedStep | '' | 'no_response'; count: number }[]
 }

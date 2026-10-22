@@ -720,6 +720,14 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 	if rejectedSteps == nil {
 		rejectedSteps = []RejectedStepCount{}
 	}
+	matches, err := m.store.MatchGroups(r.Context(), start, ids)
+	if err != nil {
+		httpx.StoreError(w, err, "stats")
+		return
+	}
+	if matches == nil {
+		matches = []MatchGroup{}
+	}
 
 	dates := make([]string, days)
 	for i := range dates {
@@ -763,7 +771,7 @@ func (m *Module) stats(w http.ResponseWriter, r *http.Request) {
 		totals.Total += c.Count
 		totals.Stages[c.Stage] += c.Count
 	}
-	httpx.JSON(w, 200, map[string]any{"days": days, "dates": dates, "series": series, "totals": totals, "sources": sources, "rejected_steps": rejectedSteps})
+	httpx.JSON(w, 200, map[string]any{"days": days, "dates": dates, "series": series, "totals": totals, "sources": sources, "rejected_steps": rejectedSteps, "matches": matches})
 }
 
 // filteredProfiles applies the dashboard's ?region= and ?profile= filters.

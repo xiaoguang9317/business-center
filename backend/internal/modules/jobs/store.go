@@ -505,6 +505,33 @@ func (s *Store) AppliedTimes(ctx context.Context, from, to time.Time, ids []stri
 	})
 }
 
+// MatchGroup is the resume-match numbers for one industry-match answer
+// ("matched_recent", "matched_other", "not_matched", "" = not set, or an
+// earlier industry name): how many applications, how many have an ATS score,
+// and the sum of those scores.
+type MatchGroup struct {
+	Match    string `json:"match"`
+	Count    int    `json:"count"`
+	Scored   int    `json:"scored"`
+	ScoreSum int    `json:"score_sum"`
+}
+
+// MatchGroups groups applications since from that have an ATS score or an
+// industry match recorded (both are set when an application reaches an
+// interview) by their industry-match answer.
+func (s *Store) MatchGroups(ctx context.Context, from time.Time, ids []string) ([]MatchGroup, error) {
+	rows, err := s.db.Query(ctx, `SELECT industry, count(*), count(ats_score), COALESCE(sum(ats_score), 0)::int FROM job_applications
+		WHERE occurred_at >= $1 AND ($2::uuid[] IS NULL OR profile_id = ANY($2)) AND (ats_score IS NOT NULL OR industry <> '')
+		GROUP BY industry ORDER BY 2 DESC`, from, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (MatchGroup, error) {
+		var g MatchGroup
+		return g, r.Scan(&g.Match, &g.Count, &g.Scored, &g.ScoreSum)
+	})
+}
+
 // ResponseRow is one application with its region and first answer.
 type ResponseRow struct {
 	Region       string

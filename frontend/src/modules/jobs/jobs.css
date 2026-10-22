@@ -18,6 +18,12 @@
   --pr-interviewed: var(--hr-interviewed);
   --pr-rejected: var(--hr-rejected);
   --pr-waiting: color-mix(in srgb, var(--text) 16%, var(--surface));
+  /* resume match groups: matched in the stage blues, not matched in red, earlier / not set neutral */
+  --rm-matched_recent: var(--good);
+  --rm-matched_other: var(--hr-applied);
+  --rm-not_matched: var(--hr-rejected);
+  --rm-earlier: #8a7fd0;
+  --rm-unset: color-mix(in srgb, var(--text) 22%, var(--surface));
 }
 :root[data-theme="dark"] {
   --st-applied: #184f95;
@@ -295,6 +301,17 @@
   .dchart.has-focus .series.focus .wash-top { stop-opacity: .3; }
   .dchart.has-focus .endtag:not(.focus) { opacity: .25; }
   :root[data-theme="dark"] .dchart .line { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); }
+
+  /* ---------- resume match: ATS score and industry match ---------- */
+  .jrm { padding-top: 14px; }
+  .jrm-bars { padding-top: 8px; }
+  .jrm-bars li { padding: 0 6px; margin: 0 -6px; border-radius: 8px; transition: background .15s; }
+  .jrm-bars li:hover, .jrm-bars li:focus-visible { background: var(--surface-2); outline: none; }
+  .jrm-bars li { grid-template-columns: minmax(120px, 13rem) minmax(0, 1fr) 88px; }
+  .jrm-bars .lbl .key { width: 10px; height: 10px; border-radius: 3px; flex: none; background: var(--c); }
+  .jrm-bars .bar { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 60%, var(--surface)), var(--c)); }
+  .jrm-tip { left: auto; right: 104px; top: 50%; transform: translateY(-50%); }
+  .jrm-tip .key { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
 
   /* ---------- live: the current hour, sheen and gloss on the result bars ---------- */
   .lchart .now line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
