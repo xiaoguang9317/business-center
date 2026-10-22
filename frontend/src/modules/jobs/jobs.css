@@ -271,6 +271,31 @@
   .jrt-avg .bar { position: absolute; left: 0; top: 0; bottom: 0; width: max(var(--w), 2px); border-radius: 0 4px 4px 0; background: var(--person-0); transition: width .5s var(--pm-ease, ease); }
   .jrt-avg b { min-width: 56px; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
 
+  /* ---------- applications per day: gradient lines with a glow, today dashed, end tags, focus ---------- */
+  .dchart .grid { stroke-dasharray: 2 5; }
+  .dchart .grid.zero { stroke-dasharray: none; stroke: var(--border-strong); }
+  .dchart .band { fill: color-mix(in srgb, var(--accent) 6%, transparent); transition: x .2s var(--pm-ease, ease); }
+  .dchart .line { stroke-width: 2.5; filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--c) 32%, transparent)); transition: d .6s var(--pm-ease, ease), opacity .25s, stroke-width .2s; }
+  .dchart .stroke-from { stop-color: var(--c); stop-opacity: .55; }
+  .dchart .stroke-to { stop-color: var(--c); stop-opacity: 1; }
+  .dchart .line.today { stroke: var(--c); stroke-dasharray: 2 5; stroke-linecap: round; filter: none; opacity: .9; }
+  .dchart .wash-top { stop-opacity: .2; }
+  .dchart.many .wash-top { stop-opacity: .09; } /* many profiles: lighter washes so they don't muddy */
+  :root[data-theme="dark"] .dchart.many .wash-top { stop-opacity: .1; }
+  .dchart .area { transition: d .6s var(--pm-ease, ease), opacity .25s; }
+  .dchart .dot { r: 4.5; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 60%, transparent)); }
+  .dchart .endtag rect { fill: var(--c); filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--c) 40%, transparent)); }
+  .dchart .endtag text { fill: #fff; font-size: 11px; font-weight: 650; font-family: var(--font); font-variant-numeric: tabular-nums; }
+  .dchart .endtag { transition: transform .6s var(--pm-ease, ease), opacity .25s; }
+  .dchart[data-pm="in"] .endtag { animation: lc-fade .5s calc(var(--pm-d, 0ms) + 1.2s) backwards; }
+  /* one profile in focus: it comes forward, the others step back */
+  .dchart.has-focus .series:not(.focus) :is(.line, .dot, .halo) { opacity: .18; }
+  .dchart.has-focus .series:not(.focus) .area { opacity: 0; }
+  .dchart.has-focus .series.focus .line { stroke-width: 3.25; }
+  .dchart.has-focus .series.focus .wash-top { stop-opacity: .3; }
+  .dchart.has-focus .endtag:not(.focus) { opacity: .25; }
+  :root[data-theme="dark"] .dchart .line { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 55%, transparent)); }
+
   /* ---------- live: the current hour, sheen and gloss on the result bars ---------- */
   .lchart .now line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
   .lchart .now text { fill: var(--accent); font-size: 10.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; font-family: var(--font); }

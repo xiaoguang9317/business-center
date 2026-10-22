@@ -12,7 +12,8 @@ import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import type { Series } from '@/modules/jobs/types'
 
 const H = 260
-const PAD = { l: 34, r: 14, t: 12, b: 30 }
+const PAD = { l: 34, r: 46, t: 14, b: 30 } // room on the right for the end tags
+const TAG_GAP = 20 // end tags never closer than this
 
 const day = (d: string) => new Date(`${d}T00:00:00`)
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) => day(d).toLocaleDateString(intlLocale(), o)
@@ -28,9 +29,12 @@ function niceScale(max: number) {
 }
 
 /**
- * Applications per day, one 2px line per profile in the profile's color.
- * The legend toggles profiles; a crosshair snaps to the nearest day and the
- * tooltip lists every visible profile. A screen-reader table carries the data.
+ * Applications per day, one smooth line per profile in the profile's color:
+ * a gradient stroke with a soft glow over a wash, today's (unfinished) day
+ * dashed, and a tag with today's count at each line's end. The legend toggles
+ * profiles; hovering a chip or a line brings that profile forward. A crosshair
+ * snaps to the nearest day and the tooltip lists every visible profile. A
+ * screen-reader table carries the data.
  */
 export function ApplicationsChart({ dates, series, dim }: { dates: string[]; series: Series[]; dim?: boolean }) {
   const t = useT()
@@ -39,6 +43,7 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
   const [width, setWidth] = useState(640)
   const [hidden, setHidden] = useState<Set<string>>(() => new Set())
   const [hover, setHover] = useState<number | null>(null)
+  const [focus, setFocus] = useState<string | null>(null)
 
   const n = dates.length
   const visible = useMemo(() => series.filter((s) => !hidden.has(s.profile_id)), [series, hidden])
@@ -82,6 +87,28 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
     const px = ((e.clientX - r.left) / r.width) * width
     return n > 1 ? Math.min(n - 1, Math.max(0, Math.round((px - PAD.l) / dx))) : 0
   }
+  // the pointer near a line (at the hovered day) brings that profile forward
+  const onMove = (e: PointerEvent<SVGSVGElement>) => {
+    const i = indexAt(e)
+    setHover(i)
+    const r = e.currentTarget.getBoundingClientRect()
+    const py = ((e.clientY - r.top) / r.height) * H
+    let near: string | null = null
+    let best = 18
+    for (const s of visible) {
+      const d = Math.abs(y(s.applied[i]) - py)
+      if (d < best) [best, near] = [d, s.profile_id]
+    }
+    setFocus(near)
+  }
+
+  // today's count at each line's end, pushed apart so the tags don't overlap
+  const last = n - 1
+  const tags = visible.map((s) => ({ s, ty: y(s.applied[last]) })).sort((a, b) => a.ty - b.ty)
+  // push down where they crowd, then (kept above the baseline) back up only as far as needed
+  for (let i = 1; i < tags.length; i++) tags[i].ty = Math.max(tags[i].ty, tags[i - 1].ty + TAG_GAP)
+  for (let i = tags.length - 1; i >= 0; i--) tags[i].ty = Math.min(tags[i].ty, i === tags.length - 1 ? base : tags[i + 1].ty - TAG_GAP)
+  const split = n > 1 ? x(n - 2) : width // today's segment (the day isn't over) is dashed
   const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
@@ -115,6 +142,8 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
             title={t('chart.toggle', { name: s.full_name })}
             style={{ '--c': personColor(s.color) } as CSSProperties}
             onClick={() => toggle(s.profile_id)}
+            onPointerEnter={() => !hidden.has(s.profile_id) && setFocus(s.profile_id)}
+            onPointerLeave={() => setFocus(null)}
           >
             <span className="key" aria-hidden="true" />
             <span className="nm">{s.full_name}</span>
@@ -123,7 +152,7 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
         ))}
       </div>
 
-      <div ref={host} className="lchart">
+      <div ref={host} className={cn('lchart dchart', focus && 'has-focus', visible.length > 2 && 'many')}>
         <svg
           viewBox={`0 0 ${width} ${H}`}
           width={width}
@@ -131,14 +160,22 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
           role="img"
           aria-label={t('chart.aria', { when: n === 1 ? t('when.today') : t('when.inLastN', { n }) })}
           tabIndex={0}
-          onPointerMove={(e) => setHover(indexAt(e))}
-          onPointerLeave={() => setHover(null)}
+          onPointerMove={onMove}
+          onPointerLeave={() => {
+            setHover(null)
+            setFocus(null)
+          }}
           onKeyDown={onKey}
           onBlur={() => setHover(null)}
         >
+          <defs>
+            <clipPath id={`${uid}-done`}><rect x={0} y={0} width={split} height={H} /></clipPath>
+            <clipPath id={`${uid}-today`}><rect x={split} y={0} width={Math.max(width - split, 0)} height={H} /></clipPath>
+          </defs>
+          {hover !== null && n > 1 && <rect className="band" x={x(hover) - dx / 2} y={PAD.t} width={dx} height={ih} rx={6} />}
           {yTicks.map((v) => (
             <g key={v}>
-              <line className="grid" x1={PAD.l} x2={width - PAD.r} y1={y(v)} y2={y(v)} />
+              <line className={cn('grid', v === 0 && 'zero')} x1={PAD.l} x2={width - PAD.r} y1={y(v)} y2={y(v)} />
               <text className="axis" x={PAD.l - 8} y={y(v) + 4} textAnchor="end">{nf.format(v)}</text>
             </g>
           ))}
@@ -155,7 +192,7 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
           {visible.map((s) => {
             const gid = `${uid}-${s.profile_id}`
             return (
-              <g key={s.profile_id} style={{ '--c': personColor(s.color) } as CSSProperties}>
+              <g key={s.profile_id} className={cn('series', focus === s.profile_id && 'focus')} style={{ '--c': personColor(s.color) } as CSSProperties}>
                 <defs>
                   <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
                     <stop className="wash-top" offset="0" />
@@ -169,15 +206,44 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
           {visible.map((s) => {
             const style = { '--c': personColor(s.color) } as CSSProperties
             const at = hover ?? n - 1
+            const d = smoothPath(s.applied.map((v, i) => [x(i), y(v)] as const))
+            const sg = `${uid}-s-${s.profile_id}`
             return (
-              <g key={s.profile_id} style={style}>
-                <path className="line" d={smoothPath(s.applied.map((v, i) => [x(i), y(v)] as const))} />
+              <g key={s.profile_id} className={cn('series', focus === s.profile_id && 'focus')} style={style}>
+                <defs>
+                  {/* the stroke deepens toward today */}
+                  <linearGradient id={sg} gradientUnits="userSpaceOnUse" x1={PAD.l} y1={0} x2={width - PAD.r} y2={0}>
+                    <stop className="stroke-from" offset="0" />
+                    <stop className="stroke-to" offset="1" />
+                  </linearGradient>
+                </defs>
+                <path className="line" d={d} style={{ stroke: `url(#${sg})` }} clipPath={n > 1 ? `url(#${uid}-done)` : undefined} />
+                {n > 1 && <path className="line today" d={d} clipPath={`url(#${uid}-today)`} />}
                 {/* the latest day pulses; on hover the dot glides to the hovered day */}
                 {hover === null && <circle className="halo" cx={x(at)} cy={y(s.applied[at])} r={4} />}
                 <circle className="dot" cx={x(at)} cy={y(s.applied[at])} r={4} />
               </g>
             )
           })}
+
+          {/* today's count at the end of each line */}
+          {hover === null &&
+            tags.map(({ s, ty }) => {
+              const label = nf.format(s.applied[last])
+              const w = 12 + label.length * 7
+              return (
+                <g
+                  key={s.profile_id}
+                  className={cn('endtag', focus === s.profile_id && 'focus')}
+                  style={{ '--c': personColor(s.color) } as CSSProperties}
+                  transform={`translate(${x(last) + 9} ${ty})`}
+                  aria-hidden="true"
+                >
+                  <rect x={0} y={-9} width={w} height={18} rx={9} />
+                  <text x={w / 2} y={4} textAnchor="middle">{label}</text>
+                </g>
+              )
+            })}
         </svg>
 
         {hover !== null && tipRows.length > 0 && (
