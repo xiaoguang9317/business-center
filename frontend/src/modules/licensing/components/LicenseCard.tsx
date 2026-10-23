@@ -58,7 +58,7 @@ export function LicenseCard({ productName, productCode, licenseKey, payload, cus
       </div>
       <div>
         <div className="lbl">{t('field.licenseKey')}</div>
-        <div className="key">{licenseKey ?? <span className="dim">{CODE_PLACEHOLDER}</span>}</div>
+        <div className="key selectable">{licenseKey ?? <span className="dim">{CODE_PLACEHOLDER}</span>}</div>
         <div className="payload">{t('card.payload')} · {payload}</div>
       </div>
       <div className="bottom">

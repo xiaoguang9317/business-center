@@ -79,7 +79,7 @@ function Details({ l, onClose }: { l: License; onClose: () => void }) {
         <div className="big-key">
           <div>
             <div className="lbl">{t('field.licenseKey')}</div>
-            <div className="key">{l.license_key}</div>
+            <div className="key selectable">{l.license_key}</div>
           </div>
           <CopyButton text={l.license_key} label={t('field.licenseKey')} variant="default">{t('common.copy')}</CopyButton>
         </div>

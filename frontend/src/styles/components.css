@@ -7,6 +7,12 @@
 /* ============ Base ============ */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
+/* app-like: text isn't selectable by drag or double-click… */
+body { -webkit-user-select: none; user-select: none; }
+/* …except where it's needed: fields being typed in, and values meant to be copied
+   (license keys, payloads, plain-text mail use code / pre / kbd / .mono), or anything marked .selectable */
+:is(input, textarea, [contenteditable]:not([contenteditable="false"]), code, pre, kbd, .mono, .selectable),
+:is(code, pre, kbd, .mono, .selectable) * { -webkit-user-select: text; user-select: text; }
 body {
   margin: 0;
   font: 14px/1.5 var(--font);
