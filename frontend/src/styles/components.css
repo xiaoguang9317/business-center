@@ -122,8 +122,8 @@ svg.lucide { flex: none; }
 .auth-art { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-height: 100vh; padding: 40px 48px; color: #E9EEF6; }
 .auth-art .brand { color: #fff; }
 /* Magic UI orbiting circles: the apps travel round the wordmark */
-.auth-orbit { position: relative; align-self: center; display: grid; place-items: center; width: 520px; height: 520px; margin: -40px 0; }
-.auth-orbit .auth-wordmark { width: 250px; margin: 0; }
+.auth-orbit { position: relative; align-self: center; display: grid; place-items: center; width: 640px; height: 640px; margin: -90px 0; }
+.auth-orbit .auth-wordmark { width: 500px; max-width: none; margin: 0; }
 /* faint dotted rings turning slowly around the wordmark */
 .auth-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: auth-rings 90s linear infinite; }
 .auth-rings circle { fill: none; stroke: rgba(148, 197, 255, .16); stroke-width: 1; stroke-dasharray: 2 7; }
@@ -450,10 +450,10 @@ table.t { width: 100%; border-collapse: collapse; }
   .howto { display: none; }
 }
 @media (max-width: 1280px) {
-  .auth-orbit { transform: scale(.82); margin: -80px 0; }
+  .auth-orbit { transform: scale(.8); margin: -150px 0; }
 }
 @media (max-width: 1100px) {
-  .auth-orbit { transform: scale(.7); margin: -120px 0; }
+  .auth-orbit { transform: scale(.66); margin: -190px 0; }
   .auth-art { padding: 32px 36px; }
 }
 @media (max-width: 960px) {
