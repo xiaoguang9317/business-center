@@ -231,7 +231,7 @@ func (m *Module) deleteProfile(w http.ResponseWriter, r *http.Request) {
 	httpx.NoContent(w)
 }
 
-// setProfilePhoto uploads a profile's photo (the request body, up to 1 MB).
+// setProfilePhoto uploads a profile's photo (the request body, up to 3 MB).
 func (m *Module) setProfilePhoto(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !httpx.ValidUUID(id) || !m.store.ProfileExists(r.Context(), id) {

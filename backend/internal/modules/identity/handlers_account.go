@@ -158,7 +158,7 @@ func (m *Module) updateProfile(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, 200, u)
 }
 
-// setAvatar uploads the signed-in user's picture (the request body, up to 1 MB).
+// setAvatar uploads the signed-in user's picture (the request body, up to 3 MB).
 func (m *Module) setAvatar(w http.ResponseWriter, r *http.Request) {
 	me := m.me(r)
 	data, mime, ok := images.Read(w, r, me.ID)

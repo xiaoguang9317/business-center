@@ -1,0 +1,30 @@
+{
+  "name": "tianxia-business-center",
+  "productName": "天下 Business Center",
+  "version": "1.0.0",
+  "description": "Desktop app for 天下 Business Center — opens your Business Center server in its own window.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.tianxia.businesscenter",
+    "productName": "天下 Business Center",
+    "artifactName": "Tianxia-Business-Center-${version}-${os}-${arch}.${ext}",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "pages/**", "build/icon.png"],
+    "win": { "target": ["nsis"], "icon": "build/icon.ico" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "天下 Business Center" },
+    "mac": { "target": ["dmg"], "category": "public.app-category.business", "icon": "build/icon.png" },
+    "linux": { "target": ["AppImage"], "category": "Office", "icon": "build/icon.png" }
+  }
+}

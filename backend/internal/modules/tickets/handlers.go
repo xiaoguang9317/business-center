@@ -195,7 +195,7 @@ func (m *Module) remove(w http.ResponseWriter, r *http.Request) {
 	httpx.NoContent(w)
 }
 
-// addImage attaches an image (the request body, up to 1 MB) to a ticket.
+// addImage attaches an image (the request body, up to 3 MB) to a ticket.
 func (m *Module) addImage(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !httpx.ValidUUID(id) {

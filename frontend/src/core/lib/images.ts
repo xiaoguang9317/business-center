@@ -1,7 +1,7 @@
 import { t } from '@/core/i18n/strings'
 
 /** Largest image the server accepts. */
-export const MAX_IMAGE_BYTES = 1024 * 1024
+export const MAX_IMAGE_BYTES = 3 * 1024 * 1024
 
 export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
 

@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'" />
+    <title>天下 Business Center</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <form class="card" id="form" autocomplete="off">
+      <img class="logo" src="../build/icon.png" alt="" />
+      <h1 data-t="title"></h1>
+      <p data-t="sub"></p>
+      <label for="server" data-t="label"></label>
+      <input id="server" spellcheck="false" placeholder="https://business-center.example.com" />
+      <p class="hint" data-t="hint"></p>
+      <div class="error" id="error" role="alert"></div>
+      <div class="row">
+        <button type="submit" class="primary" id="go" data-t="connect"></button>
+      </div>
+    </form>
+    <script src="pages.js"></script>
+    <script src="setup.js"></script>
+  </body>
+</html>

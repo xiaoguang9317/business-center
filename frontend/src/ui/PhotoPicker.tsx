@@ -8,7 +8,7 @@ import { Face } from '@/ui/Face'
 
 /**
  * A round photo with "Upload photo" / "Remove". `onPick` gets a checked file
- * (PNG, JPEG, WebP or GIF, up to 1 MB) and may upload it right away or keep
+ * (PNG, JPEG, WebP or GIF, up to 3 MB) and may upload it right away or keep
  * it for later; `pending` shows a picked-but-not-uploaded file.
  */
 export function PhotoPicker({ name, photoId, pending, onPick, onRemove, busy, className }: {

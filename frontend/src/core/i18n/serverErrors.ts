@@ -21,7 +21,7 @@ const EXACT: Record<string, string> = {
   'invalid username or password': '用户名或密码错误',
   'too many login attempts, try again in a minute': '登录尝试次数过多，请一分钟后再试',
   'too many attempts, try again in a minute': '尝试次数过多，请一分钟后再试',
-  'the image must be at most 1 MB': '图片不能超过 1 MB',
+  'the image must be at most 3 MB': '图片不能超过 3 MB',
   'the image must be a PNG, JPEG, WebP or GIF': '图片必须是 PNG、JPEG、WebP 或 GIF',
   'no image was sent': '没有收到图片',
   "couldn't read the image": '无法读取图片',

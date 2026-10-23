@@ -128,7 +128,7 @@ func (m *Module) updateConnection(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, 200, c)
 }
 
-// setConnectionPhoto uploads a person's photo (the request body, up to 1 MB).
+// setConnectionPhoto uploads a person's photo (the request body, up to 3 MB).
 func (m *Module) setConnectionPhoto(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !httpx.ValidUUID(id) {

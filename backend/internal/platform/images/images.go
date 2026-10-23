@@ -21,15 +21,15 @@ import (
 	"businesscenter/internal/platform/httpx"
 )
 
-// MaxBytes is the largest image accepted: 1 MB.
-const MaxBytes = 1 << 20
+// MaxBytes is the largest image accepted: 3 MB.
+const MaxBytes = 3 << 20
 
 // Types accepted (sniffed from the content, not taken from the client).
 // SVG is left out on purpose: it can carry scripts.
 var allowed = map[string]bool{"image/png": true, "image/jpeg": true, "image/webp": true, "image/gif": true}
 
 var (
-	ErrTooLarge = errors.New("the image must be at most 1 MB")
+	ErrTooLarge = errors.New("the image must be at most 3 MB")
 	ErrType     = errors.New("the image must be a PNG, JPEG, WebP or GIF")
 	ErrEmpty    = errors.New("no image was sent")
 )

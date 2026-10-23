@@ -1,0 +1,78 @@
+:root {
+  --bg: #f5f6fa;
+  --surface: #ffffff;
+  --text: #11131b;
+  --muted: #5b6275;
+  --border: #e3e6ef;
+  --accent: #3b6fe0;
+  --accent-text: #ffffff;
+  --bad: #c9303c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --text: #f1f3f8;
+    --muted: #9aa1b4;
+    --border: #262b36;
+    --accent: #5b8ff0;
+    --accent-text: #0f1115;
+    --bad: #f06c75;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(700px 400px at 85% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+    var(--bg);
+  color: var(--text);
+  font: 14px/1.5 "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.card {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 24px 48px -28px rgba(20, 40, 90, .45);
+}
+.logo { width: 52px; height: 52px; border-radius: 14px; display: block; margin-bottom: 14px; }
+h1 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.02em; }
+p { margin: 0 0 18px; color: var(--muted); }
+label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; }
+input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.hint { margin: 6px 0 0; font-size: 12.5px; }
+.error { margin: 12px 0 0; color: var(--bad); font-size: 13px; min-height: 1em; }
+.row { display: flex; gap: 8px; margin-top: 20px; }
+button {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.primary { flex: 1; border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+button:disabled { opacity: .6; cursor: progress; }
+code { padding: 1px 6px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-size: 12.5px; }

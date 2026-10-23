@@ -174,6 +174,24 @@ chrome.runtime.sendMessage('gnicjdcoclljmbcdiogjoomdlklpclfj', {
 
 The extension authenticates with `Authorization: Bearer txk_…` against `POST /api/jobs/capture` (`{url, applied, title?, generation_id?}`) and `GET /api/jobs/capture/me`.
 
+## Desktop app (`desktop/`)
+
+An Electron app that opens your Business Center server in its own window — the same backend and frontend as the browser, so every deploy reaches it too.
+
+```bash
+cd desktop
+npm install
+npm start            # run it
+npm run dist:win     # installer → desktop/dist/Tianxia-Business-Center-<version>-win-x64.exe
+```
+
+- On first start it asks for the server address (default `https://business-center-mu.vercel.app`); change it later under **File → Change server…**. Settings live in `%APPDATA%/天下 Business Center/settings.json`.
+- One window (a second start focuses it); its size and place are remembered; you stay signed in.
+- Links to other sites open in your browser. Google and Microsoft sign-in pages always open in the browser — they refuse embedded windows — so connect calendars and mailboxes with the invite link (Calls → Calendars) or from the browser.
+- If the server can't be reached it shows a page with **Retry** and **Change server**.
+- The installer isn't code-signed, so Windows SmartScreen asks once ("More info → Run anyway"). Sign it with a certificate to remove that (`CSC_LINK` / `CSC_KEY_PASSWORD` for electron-builder).
+- When running from a VS Code terminal, `ELECTRON_RUN_AS_NODE` may be set — `unset` it first, or Electron starts as plain Node.
+
 ## How license keys work
 
 An Ed25519 signature is 64 bytes, too long to type, so the 16-character key is a **fingerprint of the signature**:
