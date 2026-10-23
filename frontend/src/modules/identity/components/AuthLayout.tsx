@@ -28,8 +28,9 @@ export function AuthLayout({ title, children }: { title: string; children: React
     <div className="auth">
       <section className="auth-art" aria-hidden="true">
         {/* Magic UI: drifting particles and falling meteors over the dark art panel */}
-        <Particles quantity={110} ease={80} size={0.5} color="#7DD3FC" className="-z-1" />
-        <div className="auth-meteors"><Meteors number={16} /></div>
+        <Particles quantity={60} ease={90} staticity={70} size={0.35} color="#BAE6FD" className="-z-1" />
+        {/* a few shooting stars, now and then — not rain */}
+        <div className="auth-meteors"><Meteors number={6} minDelay={0} maxDelay={14} minDuration={8} maxDuration={16} angle={210} /></div>
         <Brand asLink={false} className="text-white!" />
         <div>
           <img className="auth-wordmark" src={wordmarkUrl} alt="" draggable={false} />

@@ -68,7 +68,7 @@ export function LoginPage() {
   return (
     <AuthLayout title={t('login.title')}>
       <form className="auth-form auth-card" onSubmit={submit} noValidate>
-        <ShineBorder borderWidth={1.5} duration={12} />
+        <ShineBorder borderWidth={1} duration={22} shineColor={['#38BDF8', '#3B82F6']} className="opacity-70" />
         <div>
           <Brand asLink={false} className="pb-[22px]! px-0!" />
           <h1>{t('login.welcome')}</h1>
@@ -163,7 +163,7 @@ function SecondStep({ ticket, onBack }: { ticket: string; onBack: (message?: str
 
   return (
     <form className="auth-form auth-card" onSubmit={submit} noValidate>
-        <ShineBorder borderWidth={1.5} duration={12} />
+        <ShineBorder borderWidth={1} duration={22} shineColor={['#38BDF8', '#3B82F6']} className="opacity-70" />
       <div>
         <Brand asLink={false} className="pb-[22px]! px-0!" />
         <h1 className="flex items-center gap-2.5"><ShieldCheck size={24} className="text-accent" /> {t('login.2fa.title')}</h1>

@@ -31,9 +31,9 @@ export function Meteors({ number = 18, minDelay = 0.2, maxDelay = 1.2, minDurati
           key={i}
           aria-hidden="true"
           style={style as CSSProperties}
-          className={cnm('magic-meteor pointer-events-none absolute size-0.5 rotate-(--angle) rounded-full bg-sky-300 shadow-[0_0_0_1px_#ffffff10]', className)}
+          className={cnm('magic-meteor pointer-events-none absolute size-0.5 rotate-(--angle) rounded-full bg-sky-200/80 shadow-[0_0_6px_1px_#bae6fd40]', className)}
         >
-          <div className="pointer-events-none absolute top-1/2 -z-10 h-px w-14 -translate-y-1/2 bg-linear-to-r from-sky-300 to-transparent" />
+          <div className="pointer-events-none absolute top-1/2 -z-10 h-px w-24 -translate-y-1/2 bg-linear-to-r from-sky-200/60 to-transparent" />
         </span>
       ))}
     </>
