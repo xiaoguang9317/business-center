@@ -2,51 +2,47 @@ package httpx
 
 import (
 	"log/slog"
-	"net/http"
 	"runtime/debug"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
-type statusWriter struct {
-	http.ResponseWriter
-	code int
-}
-
-func (w *statusWriter) WriteHeader(c int) { w.code = c; w.ResponseWriter.WriteHeader(c) }
-
 // LogRequests logs method, path, status and duration (health checks excluded).
-func LogRequests(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func LogRequests() gin.HandlerFunc {
+	return func(c *gin.Context) {
 		start := time.Now()
-		sw := &statusWriter{ResponseWriter: w, code: 200}
-		next.ServeHTTP(sw, r)
-		if r.URL.Path != "/healthz" {
-			slog.Info("http", "method", r.Method, "path", r.URL.Path, "status", sw.code, "dur", time.Since(start).Round(time.Microsecond))
+		c.Next()
+		if c.Request.URL.Path != "/healthz" {
+			slog.Info("http", "method", c.Request.Method, "path", c.Request.URL.Path, "status", c.Writer.Status(), "dur", time.Since(start).Round(time.Microsecond))
 		}
-	})
+	}
 }
 
 // Recover turns panics into 500 responses.
-func Recover(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func Recover() gin.HandlerFunc {
+	return func(c *gin.Context) {
 		defer func() {
 			if v := recover(); v != nil {
 				slog.Error("panic", "value", v, "stack", string(debug.Stack()))
-				Error(w, 500, "internal error")
+				if !c.Writer.Written() {
+					Error(c.Writer, 500, "internal error")
+				}
+				c.Abort()
 			}
 		}()
-		next.ServeHTTP(w, r)
-	})
+		c.Next()
+	}
 }
 
 // SecureHeaders sets a strict CSP and related headers.
-func SecureHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
+func SecureHeaders() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		h := c.Writer.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'")
-		next.ServeHTTP(w, r)
-	})
+		c.Next()
+	}
 }

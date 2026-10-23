@@ -62,7 +62,7 @@ license_key/
 ## Request flow
 
 ```
-HTTP → Recover → LogRequests → SecureHeaders → mux
+HTTP → Gin engine: Recover → LogRequests → SecureHeaders (Gin middleware)
      → public route                        → handler
      → private route → identity.Guard      → handler (authz.FromContext(ctx) = signed-in user)
                          ├ verifies JWT (signature, expiry, token version)
@@ -98,6 +98,8 @@ HTTP → Recover → LogRequests → SecureHeaders → mux
        r.Private("POST /api/crm/customers", m.create, PermCustomersManage)
    }
    ```
+
+   The server runs on **Gin**; `httpx.Router` registers each route on the Gin engine, and handlers stay plain `http.HandlerFunc`s. Write patterns as `"METHOD /path/{param}"` and read parameters with `r.PathValue("param")` — the router converts them for Gin. One Gin rule: at a given position, every route must use the same parameter name (`/api/crm/customers/{id}` everywhere, never `{id}` here and `{customer}` there); fixed paths like `/api/crm/customers/export` next to `{id}` are fine.
 
    Use `httpx.JSON / Error / Decode / StoreError`, `database.MapErr / ExecOne / InTx`, and `authz.FromContext(r.Context())` for the current user.
 3. **Register** in `internal/app/app.go`: add `crm.Permissions` to `authz.NewCatalog(...)` and `crm.New(db)` to the `modules` slice.

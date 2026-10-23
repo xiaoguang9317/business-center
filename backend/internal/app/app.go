@@ -34,6 +34,8 @@ import (
 	"businesscenter/internal/platform/settings"
 	"businesscenter/migrations"
 	"businesscenter/web"
+
+	"github.com/gin-gonic/gin"
 )
 
 // StartupError is a failure before the server could start. Public is safe
@@ -141,23 +143,48 @@ func Run(ctx context.Context, cfg config.Config) error {
 
 	modules := []platform.Module{identityMod, licensingMod, callsMod, jobsMod, tickets.New(db)}
 
-	// ---- http ----
+	// ---- http (Gin) ----
 	httpx.TrustProxy = cfg.TrustProxy
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { httpx.JSON(w, 200, map[string]string{"status": "ok"}) })
-	router := httpx.NewRouter(mux, identityMod.Guard)
+	if os.Getenv(gin.EnvGinMode) == "" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+	engine := gin.New()
+	engine.SetTrustedProxies(nil) // the client IP comes from httpx.ClientIP (TRUST_PROXY)
+	engine.HandleMethodNotAllowed = true
+	engine.Use(httpx.Recover(), httpx.LogRequests(), httpx.SecureHeaders())
+	engine.GET("/healthz", func(c *gin.Context) { httpx.JSON(c.Writer, 200, map[string]string{"status": "ok"}) })
+	router := httpx.NewRouter(engine, identityMod.Guard)
 	for _, m := range modules {
 		m.Routes(router)
 		slog.Info("module loaded", "module", m.Name())
 	}
 	// uploaded images, by their unguessable id (see platform/images)
-	mux.HandleFunc("GET /api/images/{id}", images.New(db).Serve)
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) { httpx.Error(w, 404, "no such endpoint") })
-	mux.Handle("/", web.Handler())
+	router.Public("GET /api/images/{id}", images.New(db).Serve)
+	// unknown API paths answer in JSON; everything else is the web app (it routes in the browser)
+	// Gin presets 404/405 for unmatched paths; the web app sets its own status (200, or 404 for a missing file)
+	webApp := web.Handler()
+	spa := func(c *gin.Context) {
+		c.Status(http.StatusOK)
+		webApp.ServeHTTP(c.Writer, c.Request)
+	}
+	engine.NoRoute(func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
+			httpx.Error(c.Writer, 404, "no such endpoint")
+			return
+		}
+		spa(c)
+	})
+	engine.NoMethod(func(c *gin.Context) {
+		if !strings.HasPrefix(c.Request.URL.Path, "/api/") {
+			spa(c)
+			return
+		}
+		httpx.Error(c.Writer, 405, "method not allowed")
+	})
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           httpx.Recover(httpx.LogRequests(httpx.SecureHeaders(mux))),
+		Handler:           engine,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
