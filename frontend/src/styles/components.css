@@ -119,6 +119,9 @@ svg.lucide { flex: none; }
 .auth-art::after { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 44px 44px; mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%); }
 @keyframes drift { to { transform: translate(4%, -3%) rotate(6deg); } }
 .auth-art .brand { color: #fff; }
+.auth-meteors { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* the sign-in form sits on a card with a Magic UI shine travelling around it */
+.auth-card { position: relative; padding: 30px 28px; border-radius: 18px; background: var(--surface); box-shadow: 0 24px 60px -32px rgba(15, 40, 90, .45); }
 .auth-art h2 { font-size: 34px; line-height: 1.15; letter-spacing: -.025em; max-width: 460px; font-weight: 650; }
 .auth-art h2 span { background: linear-gradient(180deg, #FFFFFF 0%, #C9D0DC 45%, #8D97A8 60%, #DCE3EE 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .auth-art p.lead { margin-top: 14px; color: rgba(233, 238, 246, .65); max-width: 420px; font-size: 15px; }

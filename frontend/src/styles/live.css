@@ -53,14 +53,7 @@
   .jbars li:nth-child(5) { --sheen: .48s; }
   .jbars li:nth-child(n + 6) { --sheen: .6s; }
 
-  /* ---- modern cards: a soft accent glow follows the hover ---- */
-  :is(.kpi, .card.stat) { position: relative; overflow: hidden; isolation: isolate; }
-  :is(.kpi, .card.stat)::before {
-    content: ""; position: absolute; inset: -40% -20% auto auto; width: 180px; height: 180px; z-index: -1; border-radius: 50%;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 14%, transparent), transparent);
-    opacity: .55; transition: opacity .3s, transform .5s var(--pm-ease, ease); pointer-events: none;
-  }
-  :is(.kpi, .card.stat):hover::before { opacity: 1; transform: translate(-18px, 14px) scale(1.15); }
+  /* ---- cards: the Magic UI spotlight card (ui/magic/MagicCard) lights the border and follows the pointer ---- */
   .kpi-ico { background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent) 22%, var(--surface))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent); }
 }
 

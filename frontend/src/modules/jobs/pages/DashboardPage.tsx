@@ -7,6 +7,7 @@ import { PageHeader } from '@/core/layout/PageHeader'
 import { nf } from '@/core/lib/format'
 import { Button, LinkButton } from '@/ui/Button'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
+import { MagicCard } from '@/ui/magic/MagicCard'
 import { Segmented } from '@/ui/inputs'
 import { LiveBadge } from '@/ui/LiveBadge'
 import { AnimatedNumber } from '@/ui/AnimatedNumber'
@@ -289,13 +290,13 @@ function Kpis({ s, days }: { s: Stats; days: number }) {
 
 function Stat({ icon: Icon, label, value, children }: { icon: LucideIcon; label: string; value: ReactNode; children: ReactNode }) {
   return (
-    <div className="card stat">
+    <MagicCard className="card stat">
       <div className="k">
         <span className="ico"><Icon /></span>
         {label}
       </div>
       <div className="v">{value}</div>
       <div className="s">{children}</div>
-    </div>
+    </MagicCard>
   )
 }

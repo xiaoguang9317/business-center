@@ -7,15 +7,13 @@ import { gradient, useNavigation, useVisibleModules } from '@/core/layout/useNav
 import { LinkButton } from '@/ui/Button'
 import { Card, EmptyState } from '@/ui/display'
 import { intlLocale } from '@/core/i18n/locale'
+import { useTheme } from '@/core/theme/useTheme'
+import { BorderBeam } from '@/ui/magic/BorderBeam'
+import { MagicCard } from '@/ui/magic/MagicCard'
+import { Particles } from '@/ui/magic/Particles'
+import { RetroGrid } from '@/ui/magic/RetroGrid'
+import { MAGIC } from '@/ui/magic/utils'
 import { useT } from './i18n'
-
-/** A sine wave twice the banner's width (two periods per width), so sliding it by one width loops seamlessly. */
-function wave(amp: number, mid: number, phase: number) {
-  const pts: string[] = []
-  for (let x = 0; x <= 2400; x += 20) pts.push(`${x},${(mid + amp * Math.sin(((x + phase) / 600) * Math.PI * 2)).toFixed(1)}`)
-  return `M0,120 L${pts.join(' L')} L2400,120 Z`
-}
-const WAVES = [wave(10, 70, 0), wave(14, 82, 260)]
 
 function greetingKey(hour: number) {
   if (hour < 5) return 'greeting.evening' as const
@@ -32,6 +30,7 @@ export function HomePage() {
   // a live clock: the time ticks every second, the greeting follows the hour
   const [now, setNow] = useState(() => new Date())
   const t = useT()
+  const dark = useTheme().theme === 'dark'
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(id)
@@ -50,14 +49,14 @@ export function HomePage() {
   return (
     <>
       <section className="hero">
+        {/* Magic UI: a retro grid floor, particles that lean toward the pointer, a beam around the edge */}
         <div className="hero-fx" aria-hidden="true">
           <span className="orb o1" />
-          <span className="orb o2" />
           <span className="orb o3" />
-          <svg className="hero-waves" viewBox="0 0 1200 120" preserveAspectRatio="none">
-            {WAVES.map((d, i) => <path key={i} className={`w w${i + 1}`} d={d} />)}
-          </svg>
+          <RetroGrid className="hero-retro" angle={68} cellSize={48} opacity={dark ? 0.55 : 0.45} />
+          <Particles className="hero-particles" quantity={70} ease={70} size={0.45} color={dark ? '#7DD3FC' : '#2563EB'} />
         </div>
+        <BorderBeam size={140} duration={11} colorFrom={MAGIC.cyan} colorTo={MAGIC.blue} borderWidth={1.5} />
         <div className="date">
           <span className="hero-live" aria-hidden="true" />
           {now.toLocaleDateString(intlLocale(t.locale), { weekday: 'long', month: 'long', day: 'numeric' })}
@@ -108,7 +107,7 @@ export function HomePage() {
             </div>
             <div className="apps">
               {modules.map((m) => (
-                <div key={m.id} className="card app-tile">
+                <MagicCard key={m.id} className="card app-tile" contentClassName="app-tile-in">
                   <Link to={m.nav[0].to} className="top text-inherit no-underline hover:no-underline">
                     <span className="app-icon" style={{ background: gradient(m.color), ['--glow' as string]: m.color[1] }}>
                       <m.icon size={22} />
@@ -123,7 +122,7 @@ export function HomePage() {
                       <Link key={n.to} to={n.to}><n.icon size={13} /> {n.label}</Link>
                     ))}
                   </div>
-                </div>
+                </MagicCard>
               ))}
               {user.is_admin && (
                 <div className="card app-tile ghost">

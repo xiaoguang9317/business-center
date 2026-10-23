@@ -3,7 +3,9 @@ import { AlertTriangle, ArrowLeft, ArrowRight, KeyRound, ShieldCheck, Smartphone
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Brand } from '@/core/layout/Brand'
-import { Button } from '@/ui/Button'
+import { Spinner } from '@/ui/Button'
+import { ShimmerButton } from '@/ui/magic/ShimmerButton'
+import { ShineBorder } from '@/ui/magic/ShineBorder'
 import { APP_NAME } from '@/app/config'
 import { authConfig } from '@/modules/identity/api/account'
 import { isTicketExpired } from '@/core/auth/twoFactor'
@@ -65,7 +67,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout title={t('login.title')}>
-      <form className="auth-form" onSubmit={submit} noValidate>
+      <form className="auth-form auth-card" onSubmit={submit} noValidate>
+        <ShineBorder borderWidth={1.5} duration={12} />
         <div>
           <Brand asLink={false} className="pb-[22px]! px-0!" />
           <h1>{t('login.welcome')}</h1>
@@ -101,9 +104,9 @@ export function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        <Button type="submit" variant="primary" size="lg" block loading={busy} loadingText={t('login.busy')}>
-          {t('login.submit')} <ArrowRight size={15} />
-        </Button>
+        <ShimmerButton type="submit" className="h-12 w-full text-[15px]" disabled={busy}>
+          {busy ? <><Spinner /> {t('login.busy')}</> : <>{t('login.submit')} <ArrowRight size={15} /></>}
+        </ShimmerButton>
         {config.data?.registration ? (
           <p className="auth-foot">
             {t('login.newHere')}{' '}
@@ -159,7 +162,8 @@ function SecondStep({ ticket, onBack }: { ticket: string; onBack: (message?: str
   }
 
   return (
-    <form className="auth-form" onSubmit={submit} noValidate>
+    <form className="auth-form auth-card" onSubmit={submit} noValidate>
+        <ShineBorder borderWidth={1.5} duration={12} />
       <div>
         <Brand asLink={false} className="pb-[22px]! px-0!" />
         <h1 className="flex items-center gap-2.5"><ShieldCheck size={24} className="text-accent" /> {t('login.2fa.title')}</h1>
@@ -179,9 +183,9 @@ function SecondStep({ ticket, onBack }: { ticket: string; onBack: (message?: str
           <OtpInput key="otp" id="otp" ref={inputRef} autoFocus value={code} onValueChange={setCode} />
         )}
       </div>
-      <Button type="submit" variant="primary" size="lg" block loading={busy} loadingText={t('login.2fa.busy')}>
-        {t('login.2fa.submit')} <ArrowRight size={15} />
-      </Button>
+      <ShimmerButton type="submit" className="h-12 w-full text-[15px]" disabled={busy}>
+        {busy ? <><Spinner /> {t('login.2fa.busy')}</> : <>{t('login.2fa.submit')} <ArrowRight size={15} /></>}
+      </ShimmerButton>
       <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
         <button type="button" className="link-btn inline-flex items-center gap-1.5" onClick={() => onBack()}>
           <ArrowLeft size={14} /> {t('login.2fa.back')}

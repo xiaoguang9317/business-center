@@ -5,6 +5,7 @@ import { PageHeader } from '@/core/layout/PageHeader'
 import { Button, LinkButton } from '@/ui/Button'
 import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
+import { MagicCard } from '@/ui/magic/MagicCard'
 import { LiveBadge } from '@/ui/LiveBadge'
 import { reasonLabel } from '@/modules/licensing/api/verify'
 import { useT } from '@/modules/licensing/i18n'
@@ -126,13 +127,13 @@ export function OverviewPage() {
 
 function Stat({ icon: Icon, label, value, children }: { icon: LucideIcon; label: string; value: number; children: ReactNode }) {
   return (
-    <div className="card stat">
+    <MagicCard className="card stat">
       <div className="k">
         <span className="ico"><Icon /></span>
         {label}
       </div>
       <div className="v"><AnimatedNumber value={value} /></div>
       <div className="s">{children}</div>
-    </div>
+    </MagicCard>
   )
 }

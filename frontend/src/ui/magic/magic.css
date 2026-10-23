@@ -1,0 +1,59 @@
+/*
+ * Animations and styles for the Magic UI components (ui/magic): the shimmer
+ * button, shine border, meteors and retro grid. Reduced motion stills them.
+ */
+@layer components {
+  .magic-shimmer-slide { animation: magic-shimmer-slide var(--speed) ease-in-out infinite alternate; }
+  .magic-spin-around { animation: magic-spin-around calc(var(--speed) * 2) infinite linear; }
+  .magic-shine { animation: magic-shine var(--duration) infinite linear; }
+  .magic-meteor { animation: magic-meteor 5s linear infinite; }
+
+  .magic-retro-lines {
+    position: absolute;
+    inset: 0% 0px;
+    margin-left: -200%;
+    height: 300vh;
+    width: 600vw;
+    transform-origin: 100% 0 0;
+    opacity: var(--opacity);
+    background-image: linear-gradient(to right, var(--light-line) 1px, transparent 0), linear-gradient(to bottom, var(--light-line) 1px, transparent 0);
+    background-repeat: repeat;
+    background-size: var(--cell-size) var(--cell-size);
+    animation: magic-retro-grid 15s linear infinite;
+  }
+  :root[data-theme="dark"] .magic-retro-lines {
+    background-image: linear-gradient(to right, var(--dark-line) 1px, transparent 0), linear-gradient(to bottom, var(--dark-line) 1px, transparent 0);
+  }
+  /* the grid fades toward the horizon (into the surface it sits on) */
+  .magic-retro-fade { background: linear-gradient(to top, transparent 20%, var(--retro-fade, var(--surface)) 90%); }
+
+  /* Magic Card: the root's own background draws the border; keep the card's radius */
+  .magic-card { border-radius: var(--magic-radius, 14px); }
+}
+
+@keyframes magic-shimmer-slide { to { transform: translate(calc(100cqw - 100%), 0); } }
+@keyframes magic-spin-around {
+  0% { transform: translateZ(0) rotate(0); }
+  15%, 35% { transform: translateZ(0) rotate(90deg); }
+  65%, 85% { transform: translateZ(0) rotate(270deg); }
+  100% { transform: translateZ(0) rotate(360deg); }
+}
+@keyframes magic-shine {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 100% 100%; }
+  to { background-position: 0% 0%; }
+}
+@keyframes magic-meteor {
+  0% { transform: rotate(var(--angle)) translateX(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: rotate(var(--angle)) translateX(-500px); opacity: 0; }
+}
+@keyframes magic-retro-grid {
+  0% { transform: translateY(-50%); }
+  100% { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magic-shimmer-slide, .magic-spin-around, .magic-shine, .magic-meteor, .magic-retro-lines { animation: none !important; }
+  .magic-meteor { display: none; }
+}

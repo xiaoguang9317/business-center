@@ -3,8 +3,9 @@ import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { areaPath, smoothPath } from '@/core/lib/chart'
 import { AnimatedNumber } from '@/ui/AnimatedNumber'
+import { MagicCard } from '@/ui/magic/MagicCard'
 
-/** Headline number card (a number counts up). Pass `to` to make it a link, `spark` for a trend line. */
+/** Headline number card (a number counts up) on a Magic UI spotlight card. Pass `to` to make it a link, `spark` for a trend line. */
 export function Kpi({ icon: Icon, label, value, hint, spark, to }: {
   icon: LucideIcon
   label: string
@@ -27,7 +28,8 @@ export function Kpi({ icon: Icon, label, value, hint, spark, to }: {
       {hint && <div className="kpi-hint">{hint}</div>}
     </>
   )
-  return to ? <Link to={to} className="card kpi is-link">{body}</Link> : <div className="card kpi">{body}</div>
+  const card = <MagicCard className="card" contentClassName="kpi">{body}</MagicCard>
+  return to ? <Link to={to} className="kpi-link">{card}</Link> : card
 }
 
 export function KpiSkeleton() {

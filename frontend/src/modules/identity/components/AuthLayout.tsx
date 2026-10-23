@@ -6,6 +6,8 @@ import wordmarkUrl from '@/assets/brand/wordmark.webp'
 import { useAuth } from '@/core/auth/useAuth'
 import { LanguageSwitch } from '@/core/i18n/LanguageSwitch'
 import { Brand } from '@/core/layout/Brand'
+import { Meteors } from '@/ui/magic/Meteors'
+import { Particles } from '@/ui/magic/Particles'
 
 /** Two-panel layout shared by sign-in and registration. Signed-in users are sent on. */
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
@@ -25,6 +27,9 @@ export function AuthLayout({ title, children }: { title: string; children: React
   return (
     <div className="auth">
       <section className="auth-art" aria-hidden="true">
+        {/* Magic UI: drifting particles and falling meteors over the dark art panel */}
+        <Particles quantity={110} ease={80} size={0.5} color="#7DD3FC" className="-z-1" />
+        <div className="auth-meteors"><Meteors number={16} /></div>
         <Brand asLink={false} className="text-white!" />
         <div>
           <img className="auth-wordmark" src={wordmarkUrl} alt="" draggable={false} />
