@@ -18,10 +18,11 @@ const OTHER = '__other__'
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Form fields; date and time are wall-clock values in the primary zone `tz`. */
-function initialState(tz: string, iv?: Interview, at?: Date) {
+function initialState(tz: string, iv?: Interview, at?: Date, until?: Date) {
   const start = iv ? new Date(iv.starts_at) : at ?? nextHalfHour()
   const p = zparts(start, tz)
-  const minutes = iv ? Math.round((new Date(iv.ends_at).getTime() - start.getTime()) / 60000) : 45
+  const end = iv ? new Date(iv.ends_at) : until
+  const minutes = end ? Math.round((end.getTime() - start.getTime()) / 60000) : 45
   return {
     candidate_name: iv?.candidate_name ?? '',
     candidate_email: iv?.candidate_email ?? '',
@@ -44,7 +45,7 @@ function nextHalfHour() {
 }
 
 /** Create or edit an interview; warns live about calendar conflicts. */
-export function InterviewForm({ interview, at, onClose }: { interview?: Interview; at?: Date; onClose: () => void }) {
+export function InterviewForm({ interview, at, until, onClose }: { interview?: Interview; at?: Date; until?: Date; onClose: () => void }) {
   const t = useT()
   const toast = useToast()
   const save = useSaveInterview()
@@ -52,7 +53,7 @@ export function InterviewForm({ interview, at, onClose }: { interview?: Intervie
   const people = useQuery({ ...connectionsQuery, select: (cs) => cs.filter((c) => c.calendar) })
   const zones = useTzSettings()
   const tz = zones.primary
-  const [f, setF] = useState(() => initialState(tz, interview, at))
+  const [f, setF] = useState(() => initialState(tz, interview, at, until))
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [now] = useState(() => new Date())

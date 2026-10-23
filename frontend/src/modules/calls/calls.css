@@ -81,6 +81,18 @@
   .ev.cancelled b { text-decoration: line-through; }
   .ev.tiny { padding-top: 1px; padding-bottom: 1px; }
   .ev.tiny span { display: none; }
+  /* dragging (Google Calendar style): sketch a range, carry an interview, pull its end */
+  .ev.editable { cursor: grab; touch-action: none; }
+  .ev-resize { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; cursor: ns-resize; }
+  .ev-resize::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 18px; height: 3px; margin-left: -9px; border-radius: 2px; background: var(--c); opacity: 0; transition: opacity .15s; }
+  .ev.editable:hover .ev-resize::after { opacity: .7; }
+  .ev.lifted { opacity: .35; }
+  .ev-draft { z-index: 5; pointer-events: none; background: color-mix(in srgb, var(--accent) 18%, var(--surface)); border: 1.5px solid var(--accent); box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .ev-draft.carry { background: color-mix(in srgb, var(--c) 34%, var(--surface)); border-color: var(--c); box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--c) 80%, transparent); transform: scale(1.01); }
+  .ev-draft span { color: var(--text); font-weight: 600; }
+  .tgrid.dragging, .tgrid.dragging * { cursor: grabbing !important; user-select: none; }
+  .tgrid.resizing, .tgrid.resizing * { cursor: ns-resize !important; user-select: none; }
+  .tgrid.dragging .ev:hover { box-shadow: none; }
 
   /* ---------- agenda ---------- */
   .agenda { padding: 6px 0; }

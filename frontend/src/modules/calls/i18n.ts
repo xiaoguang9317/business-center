@@ -93,6 +93,8 @@ export const { t, useT } = defineMessages({
   'sched.loadErr': 'Couldn’t load {people}’s calendar.',
   'sched.noProvider': 'No calendar provider is set up yet — only interviews are shown.',
   'sched.setUp': 'Set it up',
+  'sched.newEvent': 'New interview',
+  'sched.moved': 'Interview time updated',
 
   // agenda / month / year / grid
   'agenda.empty': 'Nothing scheduled in this range.',
@@ -554,6 +556,8 @@ export const { t, useT } = defineMessages({
   'sched.loadErr': '无法加载 {people} 的日历。',
   'sched.noProvider': '尚未设置日历服务——目前仅显示面试。',
   'sched.setUp': '前往设置',
+  'sched.newEvent': '新面试',
+  'sched.moved': '面试时间已更新',
 
   'agenda.empty': '此时间范围内没有安排。',
   'month.open': '打开 {date}',

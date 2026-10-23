@@ -10,7 +10,8 @@ import { cn } from '@/core/lib/cn'
 import { Button } from '@/ui/Button'
 import { Card } from '@/ui/display'
 import { Segmented } from '@/ui/inputs'
-import { configQuery, connectionsQuery, scheduleQuery } from '@/modules/calls/api'
+import { useToast } from '@/core/toast/useToast'
+import { configQuery, connectionsQuery, scheduleQuery, useSaveInterview } from '@/modules/calls/api'
 import { AgendaView } from '@/modules/calls/components/AgendaView'
 import { EventDrawer } from '@/modules/calls/components/EventDrawer'
 import { InterviewForm } from '@/modules/calls/components/InterviewForm'
@@ -87,7 +88,20 @@ export function SchedulePage() {
   const [creating, setCreating] = useSearchFlag('new')
   const [selected, setSelected] = useState<ScheduleEvent | null>(null)
   const [editing, setEditing] = useState<Interview | null>(null)
-  const [slot, setSlot] = useState<Date | null>(null)
+  const [slot, setSlot] = useState<{ start: Date; end?: Date } | null>(null)
+  const save = useSaveInterview()
+  const toast = useToast()
+  // an interview dragged to a new time, or its end pulled: save right away
+  const moveInterview = (ev: ScheduleEvent, start: Date, end: Date) => {
+    if (!ev.interview_id) return
+    save.mutate(
+      { id: ev.interview_id, starts_at: start.toISOString(), ends_at: end.toISOString() },
+      {
+        onSuccess: () => toast(t('sched.moved')),
+        onError: (e) => toast(localizeServerError(e.message), 'err'),
+      },
+    )
+  }
   const [tzOpen, setTzOpen] = useState(false)
   const [defaultView] = useState<View>(() => (window.innerWidth < 860 ? 'agenda' : 'week'))
   const [now] = useState(() => new Date())
@@ -196,7 +210,14 @@ export function SchedulePage() {
           )}
 
           {(view === 'day' || view === 'week') && (
-            <TimeGrid days={days} zones={zones} events={events} onSelect={setSelected} onSlot={canManage ? setSlot : undefined} />
+            <TimeGrid
+              days={days}
+              zones={zones}
+              events={events}
+              onSelect={setSelected}
+              onSlot={canManage ? (start, end) => setSlot({ start, end }) : undefined}
+              onChange={canManage ? moveInterview : undefined}
+            />
           )}
           {view === 'month' && (
             <MonthView
@@ -205,7 +226,7 @@ export function SchedulePage() {
               events={events}
               onSelect={setSelected}
               onDay={(d) => goto(d, 'day')}
-              onSlot={canManage ? (d) => setSlot(zoned(d, 9, 0, tz)) : undefined}
+              onSlot={canManage ? (d) => setSlot({ start: zoned(d, 9, 0, tz) }) : undefined}
             />
           )}
           {view === 'year' && <YearView year={anchor.y} tz={tz} events={events} onDay={(d) => goto(d, 'day')} />}
@@ -227,7 +248,8 @@ export function SchedulePage() {
       )}
       {(creating || slot) && (
         <InterviewForm
-          at={slot ?? undefined}
+          at={slot?.start}
+          until={slot?.end}
           onClose={() => {
             setCreating(false)
             setSlot(null)
