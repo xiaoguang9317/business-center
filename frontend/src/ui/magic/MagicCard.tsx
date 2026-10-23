@@ -13,6 +13,7 @@ export function MagicCard({
   children,
   className,
   contentClassName,
+  overlay,
   gradientSize = 220,
   gradientColor = 'color-mix(in srgb, var(--accent) 14%, transparent)',
   gradientFrom = MAGIC.blue,
@@ -22,6 +23,8 @@ export function MagicCard({
   children?: ReactNode
   className?: string
   contentClassName?: string
+  /** drawn over the card's edge, e.g. a BorderBeam */
+  overlay?: ReactNode
   gradientSize?: number
   gradientColor?: string
   gradientFrom?: string
@@ -56,7 +59,7 @@ export function MagicCard({
   return (
     <motion.div
       {...rest}
-      className={cnm('magic-card group relative isolate overflow-hidden border border-transparent', className)}
+      className={cnm('magic-card group relative isolate border border-transparent', className)}
       onPointerMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect()
         mouseX.set(e.clientX - r.left)
@@ -67,6 +70,7 @@ export function MagicCard({
     >
       <motion.div aria-hidden="true" className="pointer-events-none absolute inset-px z-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: spot }} />
       <div className={cnm('relative z-10', contentClassName)}>{children}</div>
+      {overlay}
     </motion.div>
   )
 }

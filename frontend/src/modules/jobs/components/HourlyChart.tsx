@@ -90,7 +90,7 @@ export function HourlyCard() {
   const subtitle = region ? t('hourly.subtitle', { zone: short, ...days }) : t('hourly.subtitleViewer', { zone: short, ...days })
 
   return (
-    <Card className="mb-4">
+    <Card spotlight className="mb-4">
       <CardHeader title={t('hourly.title')} subtitle={subtitle} />
       <div className="jhour-controls">
         <DateRangeInputs range={range} />

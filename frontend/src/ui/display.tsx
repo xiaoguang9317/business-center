@@ -4,6 +4,8 @@ import { useT } from '@/core/i18n/strings'
 import { cn } from '@/core/lib/cn'
 import { useCopy } from '@/core/toast/useToast'
 import { Button } from '@/ui/Button'
+import { BorderBeam } from '@/ui/magic/BorderBeam'
+import { MagicCard } from '@/ui/magic/MagicCard'
 
 export function CopyButton({ text, label, children, size = 'sm', variant = 'ghost', className }: {
   text: string
@@ -67,7 +69,25 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('skeleton', className)} />
 }
 
-export function Card({ children, className, as: Tag = 'section' }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' }) {
+/**
+ * A card. `spotlight` makes it a Magic UI spotlight card (the border lights up
+ * and a glow follows the pointer); `beam` adds a slow beam of light travelling
+ * round its edge.
+ */
+export function Card({ children, className, as: Tag = 'section', spotlight, beam }: {
+  children: ReactNode
+  className?: string
+  as?: 'section' | 'div' | 'article'
+  spotlight?: boolean
+  beam?: boolean
+}) {
+  if (spotlight || beam) {
+    return (
+      <MagicCard className={cn('card', className)} overlay={beam && <BorderBeam size={160} duration={14} borderWidth={1.5} />}>
+        {children}
+      </MagicCard>
+    )
+  }
   return <Tag className={cn('card', className)}>{children}</Tag>
 }
 

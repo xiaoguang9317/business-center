@@ -53,7 +53,7 @@ export function ResponseTimesCard() {
   const any = rows.some((r) => r.applications > 0)
 
   return (
-    <Card className="mb-4">
+    <Card spotlight className="mb-4">
       <CardHeader title={t('rt.title')} subtitle={t('rt.subtitle', { from: fmtDay(from), to: fmtDay(to) })} />
       <div className="jhour-controls">
         <DateRangeInputs range={range} />

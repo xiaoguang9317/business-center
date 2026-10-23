@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, BriefcaseBusiness, CalendarCheck, CalendarDays, MessageSquareReply, MessageSquareX, PartyPopper, Plus, Puzzle, Send, UserPlus, Users, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useCan } from '@/core/auth/useAuth'
 import { PageHeader } from '@/core/layout/PageHeader'
 import { nf } from '@/core/lib/format'
@@ -10,6 +10,8 @@ import { Card, CardHeader, EmptyState, Skeleton } from '@/ui/display'
 import { MagicCard } from '@/ui/magic/MagicCard'
 import { Segmented } from '@/ui/inputs'
 import { LiveBadge } from '@/ui/LiveBadge'
+import { DotPattern } from '@/ui/magic/DotPattern'
+import { ShimmerButton } from '@/ui/magic/ShimmerButton'
 import { AnimatedNumber } from '@/ui/AnimatedNumber'
 import { profilesQuery, statsQuery } from '@/modules/jobs/api'
 import { ApplicationsChart } from '@/modules/jobs/components/ApplicationsChart'
@@ -34,6 +36,7 @@ type Range = (typeof RANGES)[number]
 export function DashboardPage() {
   const t = useT()
   const can = useCan()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const range: Range = (RANGES as readonly string[]).includes(params.get('days') ?? '') ? (params.get('days') as Range) : '30'
   const days = Number(range)
@@ -88,9 +91,16 @@ export function DashboardPage() {
 
   const header = (
     <PageHeader
+      className="magic-head"
       title={t('dash.title')}
       subtitle={t('dash.subtitle')}
-      actions={can(P.Manage) && <LinkButton to="/jobs/applications?new=1"><Plus size={15} /> {t('apps.add')}</LinkButton>}
+      actions={
+        can(P.Manage) && (
+          <ShimmerButton className="h-10 px-4 text-[14px]" onClick={() => navigate('/jobs/applications?new=1')}>
+            <Plus size={15} /> {t('apps.add')}
+          </ShimmerButton>
+        )
+      }
     />
   )
 
@@ -124,6 +134,7 @@ export function DashboardPage() {
   const profilesLink = (c: ReactNode) => <Link to="/jobs/profiles">{c}</Link>
   return (
     <>
+      <div className="page-aura" aria-hidden="true"><DotPattern gap={20} twinkles={40} /></div>
       {header}
       <div className="jobs-bar">
         <Segmented label={t('dash.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: r === '1' ? t('dash.today') : t('dash.days', { n: r }) }))} />
@@ -140,7 +151,7 @@ export function DashboardPage() {
       )}
 
       {s && s.totals.total === 0 && (
-        <Card className="mb-4">
+        <Card spotlight className="mb-4">
           <EmptyState
             icon={Puzzle}
             title={t('dash.noAppsTitle', { when: inLast })}
@@ -152,13 +163,13 @@ export function DashboardPage() {
       )}
 
       <div className="jobs-grid">
-        <Card>
+        <Card beam>
           <CardHeader title={t('chart.title')} subtitle={t('chart.subtitle', { when: last })} />
           <div className="pt-3 pb-2">
             {s ? <ApplicationsChart dates={s.dates} series={s.series} dim={dim} /> : <div className="h-[300px] px-5"><Skeleton className="h-full!" /></div>}
           </div>
         </Card>
-        <Card>
+        <Card spotlight>
           <CardHeader title={t('donut.title')} subtitle={t('donut.subtitle', { when: inLast })} />
           {s ? <ShareDonut series={s.series} dim={dim} /> : <div className="h-[220px] p-5"><Skeleton className="h-full!" /></div>}
         </Card>
@@ -167,7 +178,7 @@ export function DashboardPage() {
       <HourlyCard />
 
       <div className="jobs-grid even">
-        <Card>
+        <Card spotlight>
           <CardHeader
             title={t('funnel.title')}
             subtitle={t('funnel.subtitle', { when: inLast })}
@@ -186,7 +197,7 @@ export function DashboardPage() {
             <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>
           )}
         </Card>
-        <Card>
+        <Card spotlight>
           <CardHeader
             title={t('sources.title')}
             subtitle={pipeSeries ? t('sources.subtitleProfile', { when: last, name: pipeSeries.full_name }) : t('sources.subtitle', { when: last })}
@@ -195,7 +206,7 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <Card className="mb-4">
+      <Card spotlight className="mb-4">
         <CardHeader
           title={t('plat.title')}
           subtitle={platScope ? t('plat.subtitleProfile', { when: last, name: platScope }) : t('plat.subtitle', { when: last })}
@@ -208,7 +219,7 @@ export function DashboardPage() {
         />
         {plat ? <PlatformResults sources={plat.sources ?? []} dim={dim || platDim} /> : <div className="p-5"><Skeleton /><Skeleton className="mt-3" /><Skeleton className="mt-3" /></div>}
       </Card>
-      <Card className="mb-4">
+      <Card spotlight className="mb-4">
         <CardHeader
           title={t('rm.title')}
           subtitle={pipeSeries ? t('rm.subtitleProfile', { when: last, name: pipeSeries.full_name }) : t('rm.subtitle', { when: last })}
@@ -219,7 +230,7 @@ export function DashboardPage() {
       <ResponseTimesCard />
 
       <div className="jobs-grid">
-        <Card>
+        <Card spotlight>
           <CardHeader title={t('byProfile.title')} subtitle={t('byProfile.subtitle', { when: inLast })} />
           {!s ? (
             <div className="p-5"><Skeleton /><Skeleton className="mt-3" /></div>
@@ -260,7 +271,7 @@ export function DashboardPage() {
             </div>
           )}
         </Card>
-        <Card>
+        <Card spotlight>
           <CardHeader title={t('recent.title')} subtitle={t('recent.subtitle')} action={<LinkButton to="/jobs/applications" size="sm">{t('recent.all')}</LinkButton>} />
           <RecentApplications limit={10} />
         </Card>

@@ -47,6 +47,8 @@
 
   /* Magic Card: the root's own background draws the border; keep the card's radius */
   .magic-card { border-radius: var(--magic-radius, 14px); }
+  /* the hovered card rises, so its tooltips aren't covered by the next card */
+  .magic-card:is(:hover, :focus-within) { z-index: 3; }
 }
 
 @keyframes magic-shimmer-slide { to { transform: translate(calc(100cqw - 100%), 0); } }
@@ -85,3 +87,17 @@
   .magic-shimmer-slide, .magic-spin-around, .magic-shine, .magic-meteor, .magic-retro-lines, .magic-orbit, .magic-shiny { animation: none !important; }
   .magic-meteor { display: none; }
 }
+
+/* ---------- Magic UI on pages: a dotted aura behind the header, a shiny title ---------- */
+.page:has(> .page-aura) { position: relative; isolation: isolate; }
+.page-aura { position: absolute; inset: 0 0 auto 0; height: 460px; z-index: -1; pointer-events: none; color: color-mix(in srgb, var(--accent) 28%, transparent); -webkit-mask-image: radial-gradient(ellipse 70% 100% at 50% 0%, #000 30%, transparent 78%); mask-image: radial-gradient(ellipse 70% 100% at 50% 0%, #000 30%, transparent 78%); }
+:root[data-theme="dark"] .page-aura { color: color-mix(in srgb, var(--accent) 34%, transparent); }
+.magic-dot-glow { position: absolute; width: 3px; height: 3px; margin: -1px 0 0 -1px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--accent) 60%, transparent); opacity: 0; animation: magic-twinkle 5s ease-in-out infinite; }
+@keyframes magic-twinkle { 0%, 100% { opacity: 0; transform: scale(.6); } 50% { opacity: .9; transform: scale(1); } }
+.magic-head h1 {
+  display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(110deg, transparent 40%, color-mix(in srgb, var(--accent) 70%, #fff) 50%, transparent 60%), linear-gradient(var(--text), var(--text));
+  background-size: 300% 100%, 100% 100%; background-repeat: no-repeat; background-position: 150% 0, 0 0;
+  animation: magic-shiny 8s ease-in-out 1.2s infinite;
+}
+@media (prefers-reduced-motion: reduce) { .magic-dot-glow, .magic-head h1 { animation: none !important; } }
