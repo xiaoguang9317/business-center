@@ -124,9 +124,15 @@ svg.lucide { flex: none; }
 /* Magic UI orbiting circles: the apps travel round the wordmark */
 .auth-orbit { position: relative; align-self: center; display: grid; place-items: center; width: 520px; height: 520px; margin: -40px 0; }
 .auth-orbit .auth-wordmark { width: 250px; margin: 0; }
-.magic-orbit-path circle { stroke: rgba(148, 197, 255, .14); stroke-dasharray: 2 6; }
-.orbit-app { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 14px; color: #fff; background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--b) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25); }
-.orbit-guard { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; color: #9CC3FA; background: rgba(15, 23, 42, .8); border: 1px solid rgba(148, 197, 255, .22); backdrop-filter: blur(6px); }
+/* faint dotted rings turning slowly around the wordmark */
+.auth-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: auth-rings 90s linear infinite; }
+.auth-rings circle { fill: none; stroke: rgba(148, 197, 255, .16); stroke-width: 1; stroke-dasharray: 2 7; }
+.auth-rings circle + circle { stroke: rgba(148, 197, 255, .09); }
+@keyframes auth-rings { to { transform: rotate(360deg); } }
+/* the creed: big metallic Mandarin, the translation and the meaning under it */
+.auth-creed h2 { font-size: 44px; line-height: 1.25; letter-spacing: .02em; font-weight: 700; max-width: none; font-family: var(--font), "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+.auth-translation { margin-top: 12px; font-size: 15px; font-style: italic; color: rgba(186, 230, 253, .75); letter-spacing: .01em; }
+.auth-creed .lead { margin-top: 18px; }
 /* the sign-in form sits on a card with a Magic UI shine travelling around it */
 .auth-card { position: relative; padding: 30px 28px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 20px 50px -36px rgba(15, 40, 90, .5); }
 .auth-art h2 { font-size: 34px; line-height: 1.15; letter-spacing: -.025em; max-width: 460px; font-weight: 650; }
@@ -475,6 +481,7 @@ table.t { width: 100%; border-collapse: collapse; }
   #toasts { left: 16px; right: 16px; align-items: stretch; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .auth-rings { animation: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 

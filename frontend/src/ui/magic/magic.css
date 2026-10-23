@@ -11,6 +11,21 @@
   /* Magic UI orbiting circles: rotate around the centre at --radius, staying upright */
   .magic-orbit { animation: magic-orbit calc(var(--duration) * 1s) linear infinite; }
 
+  /* Magic UI animated shiny text: metallic, with a band of light sweeping across every few seconds */
+  .magic-shiny {
+    display: inline-block;
+    color: transparent;
+    background-image:
+      linear-gradient(110deg, transparent calc(50% - var(--shiny-width) / 2), rgba(255, 255, 255, .95) 50%, transparent calc(50% + var(--shiny-width) / 2)),
+      linear-gradient(180deg, #FFFFFF 0%, #D4DBE6 46%, #8E99AC 62%, #E3E9F2 100%);
+    background-size: 300% 100%, 100% 100%;
+    background-repeat: no-repeat;
+    background-position: 150% 0, 0 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: magic-shiny 7s ease-in-out infinite;
+  }
+
   .magic-retro-lines {
     position: absolute;
     inset: 0% 0px;
@@ -53,6 +68,10 @@
   10% { transform: rotate(var(--angle)) translateX(-620px); opacity: 0; }
   100% { transform: rotate(var(--angle)) translateX(-620px); opacity: 0; }
 }
+@keyframes magic-shiny {
+  0% { background-position: 150% 0, 0 0; }
+  30%, 100% { background-position: -50% 0, 0 0; }
+}
 @keyframes magic-orbit {
   0% { transform: rotate(calc(var(--angle) * 1deg)) translateY(calc(var(--radius) * 1px)) rotate(calc(var(--angle) * -1deg)); }
   100% { transform: rotate(calc(var(--angle) * 1deg + 360deg)) translateY(calc(var(--radius) * 1px)) rotate(calc((var(--angle) * -1deg) - 360deg)); }
@@ -63,6 +82,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .magic-shimmer-slide, .magic-spin-around, .magic-shine, .magic-meteor, .magic-retro-lines, .magic-orbit { animation: none !important; }
+  .magic-shimmer-slide, .magic-spin-around, .magic-shine, .magic-meteor, .magic-retro-lines, .magic-orbit, .magic-shiny { animation: none !important; }
   .magic-meteor { display: none; }
 }
