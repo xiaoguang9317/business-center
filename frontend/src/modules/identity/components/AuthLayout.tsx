@@ -6,14 +6,16 @@ import wordmarkUrl from '@/assets/brand/wordmark.webp'
 import { useAuth } from '@/core/auth/useAuth'
 import { LanguageSwitch } from '@/core/i18n/LanguageSwitch'
 import { Brand } from '@/core/layout/Brand'
+import { ThemeSwitch } from '@/core/theme/ThemeSwitch'
+import { useTheme } from '@/core/theme/useTheme'
 import { Meteors } from '@/ui/magic/Meteors'
 import { AnimatedShinyText } from '@/ui/magic/AnimatedShinyText'
 import { Particles } from '@/ui/magic/Particles'
 import { TextAnimate } from '@/ui/magic/TextAnimate'
 
 /**
- * Sign-in and registration: one dark scene (particles and the odd shooting
- * star); on the left the wordmark in slowly turning rings and the owner's
+ * Sign-in and registration: one scene — a night sky in dark mode, a bright
+ * sky in light mode (particles and the odd shooting star); on the left the wordmark in slowly turning rings and the owner's
  * creed — 成功者绝不放弃，放弃者绝不成功。— blurring in line by line with a
  * shine sweeping across (Magic UI Text Animate + Animated Shiny Text); the
  * form on the right. Signed-in users are sent on.
@@ -22,6 +24,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
   const auth = useAuth()
   const location = useLocation()
   const t = brand.useT()
+  const dark = useTheme().theme === 'dark'
 
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`
@@ -35,12 +38,12 @@ export function AuthLayout({ title, children }: { title: string; children: React
   return (
     <div className="auth">
       <div className="auth-bg" aria-hidden="true">
-        <Particles quantity={90} ease={90} staticity={70} size={0.35} color="#BAE6FD" />
+        <Particles quantity={90} ease={90} staticity={70} size={dark ? 0.35 : 0.5} color={dark ? '#BAE6FD' : '#2563EB'} />
         <div className="auth-meteors"><Meteors number={7} minDelay={0} maxDelay={14} minDuration={8} maxDuration={16} angle={210} /></div>
       </div>
 
       <section className="auth-art" aria-hidden="true">
-        <Brand asLink={false} className="text-white!" />
+        <Brand asLink={false} />
         <div className="auth-orbit">
           <svg className="auth-rings" viewBox="0 0 520 520">
             <circle cx="260" cy="260" r="150" />
@@ -71,7 +74,10 @@ export function AuthLayout({ title, children }: { title: string; children: React
         </div>
       </section>
       <section className="auth-form-side">
-        <LanguageSwitch className="auth-lang" />
+        <div className="auth-lang">
+          <ThemeSwitch />
+          <LanguageSwitch />
+        </div>
         {children}
       </section>
     </div>

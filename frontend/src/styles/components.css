@@ -121,6 +121,36 @@ svg.lucide { flex: none; }
 .auth-meteors { position: absolute; inset: 0; overflow: hidden; }
 .auth-art { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-height: 100vh; padding: 40px 48px; color: #E9EEF6; }
 .auth-art .brand { color: #fff; }
+/* light mode: the scene turns into a bright sky — same effects in blue, dark ink, a graphite wordmark */
+:root[data-theme="light"] .auth { background: linear-gradient(160deg, #F7F9FD 0%, #EDF2FA 55%, #E3ECF8 100%); color-scheme: light; }
+:root[data-theme="light"] .auth-bg::before { background: radial-gradient(700px 480px at 22% 30%, rgba(59, 130, 246, .20), transparent 62%), radial-gradient(600px 420px at 80% 78%, rgba(34, 211, 238, .16), transparent 62%); }
+:root[data-theme="light"] .auth-art { color: #0F172A; }
+:root[data-theme="light"] .auth-art .brand { color: #0F172A; }
+:root[data-theme="light"] .auth-art .brand-sub { color: #64748B; border-color: rgba(15, 23, 42, .14); }
+:root[data-theme="light"] .auth-art p.lead { color: #475569; }
+:root[data-theme="light"] .auth-art .facts { color: #475569; }
+:root[data-theme="light"] .auth-art .facts svg { color: #2563EB; }
+:root[data-theme="light"] .auth-pinyin { color: #64748B; }
+:root[data-theme="light"] .auth-translation { color: #1D4ED8; }
+:root[data-theme="light"] .auth-rings circle { stroke: rgba(37, 99, 235, .22); }
+:root[data-theme="light"] .auth-rings circle + circle { stroke: rgba(37, 99, 235, .12); }
+/* the wordmark stays its real silver: in light mode it sits on a soft dark disc (an eclipse) with a faint blue
+   corona, which fades into the bright sky — the image's own black is part of the disc */
+:root[data-theme="light"] .auth-wordmark { mix-blend-mode: normal; }
+:root[data-theme="light"] .auth-orbit::before {
+  content: ""; position: absolute; width: 540px; height: 540px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #05070C 0%, #070B14 54%, rgba(8, 13, 24, .94) 63%, rgba(10, 18, 34, .5) 69%, rgba(12, 22, 42, 0) 74%);
+  box-shadow: 0 0 90px 6px rgba(59, 130, 246, .22);
+}
+/* shooting stars in blue */
+:root[data-theme="light"] .auth-meteors .magic-meteor { background: #3B82F6; box-shadow: 0 0 6px 1px rgba(59, 130, 246, .35); }
+:root[data-theme="light"] .auth-meteors .magic-meteor > div { background-image: linear-gradient(to right, rgba(37, 99, 235, .55), transparent); }
+/* the creed: graphite with a light band sweeping across */
+:root[data-theme="light"] .auth-creed .magic-shiny {
+  background-image:
+    linear-gradient(110deg, transparent calc(50% - var(--shiny-width) / 2), rgba(147, 197, 253, .95) 50%, transparent calc(50% + var(--shiny-width) / 2)),
+    linear-gradient(180deg, #0B1220 0%, #1E293B 50%, #475569 70%, #1E293B 100%);
+}
 /* Magic UI orbiting circles: the apps travel round the wordmark */
 .auth-orbit { position: relative; align-self: center; display: grid; place-items: center; width: 640px; height: 640px; margin: -90px 0; }
 .auth-orbit .auth-wordmark { width: 500px; max-width: none; margin: 0; }
@@ -143,7 +173,13 @@ svg.lucide { flex: none; }
 .auth-art .facts svg { color: #9CC3FA; }
 .auth-card-wrap { margin: 40px 0; perspective: 1200px; }
 .auth-form-side { position: relative; display: grid; place-items: center; padding: 64px 24px 32px; color-scheme: normal; }
-.auth-lang { position: absolute; top: 20px; right: 20px; }
+.auth-lang { position: absolute; top: 20px; right: 20px; display: flex; align-items: center; gap: 8px; }
+.theme-switch { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); cursor: var(--cursor-pointer); transition: color .15s, border-color .15s, box-shadow .15s; }
+.theme-switch:hover { color: var(--text); border-color: var(--border-strong); }
+.theme-switch:focus-visible { outline: none; box-shadow: var(--focus); }
+.theme-switch-icon { display: grid; animation: theme-swap .45s var(--pm-ease, ease); }
+:root[data-theme="dark"] .theme-switch-icon { color: #FBBF24; }
+@keyframes theme-swap { from { opacity: 0; transform: rotate(-90deg) scale(.6); } }
 .auth-wordmark { display: block; width: min(440px, 100%); aspect-ratio: 980 / 620; object-fit: cover; margin: 0 0 18px -14px; position: relative; z-index: 1; mix-blend-mode: lighten; mask-image: radial-gradient(ellipse 50% 50% at 50% 52%, black 62%, transparent 100%); -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 52%, black 62%, transparent 100%); user-select: none; }
 .auth-pinyin { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: rgba(233, 238, 246, .5); margin-bottom: 10px; }
 .auth-form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 18px; }
@@ -481,6 +517,7 @@ table.t { width: 100%; border-collapse: collapse; }
   #toasts { left: 16px; right: 16px; align-items: stretch; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .theme-switch-icon { animation: none; }
   .auth-rings { animation: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

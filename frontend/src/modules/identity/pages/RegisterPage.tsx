@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ArrowRight, Check, Info } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Brand } from '@/core/layout/Brand'
-import { Button, LinkButton } from '@/ui/Button'
+import { Spinner } from '@/ui/Button'
+import { ShimmerButton } from '@/ui/magic/ShimmerButton'
+import { ShineBorder } from '@/ui/magic/ShineBorder'
 import { Field } from '@/ui/inputs'
 import { APP_NAME } from '@/app/config'
 import { authConfig } from '@/modules/identity/api/account'
@@ -19,6 +21,7 @@ const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/
 export function RegisterPage() {
   const auth = useAuth()
   const t = useT()
+  const navigate = useNavigate()
   const config = useQuery({ queryKey: ['auth-config'], queryFn: authConfig, staleTime: Infinity })
   const [f, setF] = useState({ username: '', name: '', password: '', confirm: '' })
   const [touched, setTouched] = useState(false)
@@ -49,11 +52,12 @@ export function RegisterPage() {
   if (config.data && !config.data.registration) {
     return (
       <AuthLayout title={t('register.title')}>
-        <div className="auth-form">
+        <div className="auth-form auth-card">
+          <ShineBorder borderWidth={1} duration={22} shineColor={['#38BDF8', '#3B82F6']} className="opacity-70" />
           <Brand asLink={false} className="px-0!" />
           <h1>{t('register.closed')}</h1>
           <p className="sub">{t('register.closedSub', { app: APP_NAME })}</p>
-          <LinkButton to="/login" variant="primary" size="lg" block>{t('register.back')}</LinkButton>
+          <ShimmerButton type="button" className="h-12 w-full text-[15px]" onClick={() => navigate('/login')}>{t('register.back')}</ShimmerButton>
         </div>
       </AuthLayout>
     )
@@ -61,7 +65,8 @@ export function RegisterPage() {
 
   return (
     <AuthLayout title={t('register.title')}>
-      <form className="auth-form" onSubmit={submit} noValidate>
+      <form className="auth-form auth-card" onSubmit={submit} noValidate>
+        <ShineBorder borderWidth={1} duration={22} shineColor={['#38BDF8', '#3B82F6']} className="opacity-70" />
         <div>
           <Brand asLink={false} className="pb-[22px]! px-0!" />
           <h1>{t('register.heading')}</h1>
@@ -89,9 +94,9 @@ export function RegisterPage() {
           <Rule ok={!pwErr && !!f.password}>{t('pw.min')}</Rule>
           <Rule ok={!!f.confirm && !confirmErr}>{t('pw.match')}</Rule>
         </ul>
-        <Button type="submit" variant="primary" size="lg" block loading={busy} loadingText={t('register.busy')}>
-          {t('register.submit')} <ArrowRight size={15} />
-        </Button>
+        <ShimmerButton type="submit" className="h-12 w-full text-[15px]" disabled={busy}>
+          {busy ? <><Spinner /> {t('register.busy')}</> : <>{t('register.submit')} <ArrowRight size={15} /></>}
+        </ShimmerButton>
         <p className="auth-foot flex items-center justify-center gap-1.5">
           <Info size={13} /> <span>{t.rich('register.basicRole', { b: (s) => <b>{s}</b> })}</span>
         </p>
