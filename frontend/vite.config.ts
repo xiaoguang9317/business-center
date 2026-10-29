@@ -2,12 +2,13 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { staticPages } from './static-pages.ts'
 
 // Dev: the UI runs on :5173 and proxies /api to the Go server on :8080.
 // Build: output goes into the Go module so it is embedded in the binary.
 // A separate frontend project on Vercel (VERCEL=1) builds to ./dist instead.
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), staticPages()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

@@ -52,6 +52,13 @@ func Handler() http.Handler {
 				http.NotFound(w, r)
 				return
 			}
+			// static pages without the extension: /privacy serves privacy.html
+			if page, err := fs.ReadFile(dist, p+".html"); err == nil {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-cache")
+				w.Write(page)
+				return
+			}
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
