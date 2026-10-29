@@ -42,6 +42,7 @@ function render(page: PageId) {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="color-scheme" content="light dark" />
+<meta name="google-site-verification" content="laba0Ec-EpM6N806gNPgytnsLVJQGz18vMMtR9d9Kdc" />
 <meta name="description" content="${esc(LANGS.en.ui.tagline)}" />
 <link rel="icon" type="image/png" href="/favicon.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
