@@ -5,6 +5,7 @@ import { AppShell } from '@/core/layout/AppShell'
 import { crumb } from '@/core/module'
 import { HomePage } from '@/modules/home/HomePage'
 import { ErrorPage } from './ErrorPage'
+import { LegalPage } from './legal/LegalPage'
 import { MODULES } from './modules'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -15,6 +16,9 @@ export const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       ...MODULES.flatMap((m) => m.publicRoutes ?? []),
+      // public, for Google's OAuth verification
+      { path: '/privacy', element: <LegalPage doc="privacy" /> },
+      { path: '/terms', element: <LegalPage doc="terms" /> },
       {
         element: <RequireAuth />,
         children: [

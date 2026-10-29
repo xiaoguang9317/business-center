@@ -2,6 +2,7 @@ import { Layers, Lock, ShieldCheck } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { APP_NAME, brand } from '@/app/config'
+import { LegalLinks } from '@/app/legal/LegalPage'
 import wordmarkUrl from '@/assets/brand/wordmark.webp'
 import { useAuth } from '@/core/auth/useAuth'
 import { LanguageSwitch } from '@/core/i18n/LanguageSwitch'
@@ -79,6 +80,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
           <LanguageSwitch />
         </div>
         {children}
+        <LegalLinks className="legal-links auth-legal" />
       </section>
     </div>
   )
