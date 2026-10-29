@@ -45,8 +45,17 @@
   /* the grid fades toward the horizon (into the surface it sits on) */
   .magic-retro-fade { background: linear-gradient(to top, transparent 20%, var(--retro-fade, var(--surface)) 90%); }
 
-  /* Magic Card: the root's own background draws the border; keep the card's radius */
-  .magic-card { border-radius: var(--magic-radius, 14px); }
+  /* Magic Card: the glow and the lit border are overlay layers of their own (see MagicCard.tsx); the card
+     keeps its plain border underneath. Only these layers repaint as the pointer moves. */
+  .magic-card-spot, .magic-card-ring { position: absolute; z-index: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .3s; will-change: opacity; }
+  .magic-card-spot { inset: 0; background: radial-gradient(var(--g-size) circle at var(--mx, -999px) var(--my, -999px), var(--g-color), transparent 100%); }
+  .magic-card-ring {
+    inset: -1px; padding: 1px;
+    background: radial-gradient(var(--g-size) circle at var(--mx, -999px) var(--my, -999px), var(--g-from), var(--g-to), transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .magic-card:hover > :is(.magic-card-spot, .magic-card-ring) { opacity: 1; }
   /* the hovered card rises, so its tooltips aren't covered by the next card */
   .magic-card:is(:hover, :focus-within) { z-index: 3; }
 }
@@ -90,9 +99,13 @@
 
 /* ---------- Magic UI on pages: a dotted aura behind the header, a shiny title ---------- */
 .page:has(> .page-aura) { position: relative; isolation: isolate; }
-.page-aura { position: absolute; inset: 0 0 auto 0; height: 460px; z-index: -1; pointer-events: none; color: color-mix(in srgb, var(--accent) 28%, transparent); -webkit-mask-image: radial-gradient(ellipse 70% 100% at 50% 0%, #000 30%, transparent 78%); mask-image: radial-gradient(ellipse 70% 100% at 50% 0%, #000 30%, transparent 78%); }
+.page-aura { position: absolute; inset: 0 0 auto 0; height: 460px; z-index: -1; pointer-events: none; color: color-mix(in srgb, var(--accent) 28%, transparent); }
+.magic-dot-fade { -webkit-mask-image: radial-gradient(ellipse 70% 100% at 50% 0%, #000 30%, transparent 78%); mask-image: radial-gradient(ellipse 70% 100% at 50% 0%, #000 30%, transparent 78%); }
 :root[data-theme="dark"] .page-aura { color: color-mix(in srgb, var(--accent) 34%, transparent); }
-.magic-dot-glow { position: absolute; width: 3px; height: 3px; margin: -1px 0 0 -1px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--accent) 60%, transparent); opacity: 0; animation: magic-twinkle 5s ease-in-out infinite; }
+/* a twinkle: the span holds the place and peak brightness, its ::before fades in and out (opacity + transform
+   only, with the glow drawn as a gradient rather than a box-shadow, so the compositor runs it alone) */
+.magic-dot-glow { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+.magic-dot-glow::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, var(--accent) 0 1.5px, color-mix(in srgb, var(--accent) 45%, transparent) 2px, transparent 6px); opacity: 0; will-change: opacity, transform; animation: magic-twinkle var(--duration, 5s) ease-in-out var(--delay, 0s) infinite; }
 @keyframes magic-twinkle { 0%, 100% { opacity: 0; transform: scale(.6); } 50% { opacity: .9; transform: scale(1); } }
 .magic-head h1 {
   display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
@@ -100,4 +113,4 @@
   background-size: 300% 100%, 100% 100%; background-repeat: no-repeat; background-position: 150% 0, 0 0;
   animation: magic-shiny 8s ease-in-out 1.2s infinite;
 }
-@media (prefers-reduced-motion: reduce) { .magic-dot-glow, .magic-head h1 { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .magic-dot-glow::before, .magic-head h1 { animation: none !important; } }

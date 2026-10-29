@@ -1,5 +1,4 @@
-import { motion, useMotionTemplate, useMotionValue } from 'motion/react'
-import { useCallback, useEffect, type ComponentPropsWithoutRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode } from 'react'
 import { cnm, MAGIC } from './utils'
 
 /**
@@ -7,7 +6,12 @@ import { cnm, MAGIC } from './utils'
  * over the card, and a border that lights up in a blue → cyan gradient
  * around it. Adapted to this app: colours come from the theme tokens
  * (--surface, --border), the content can carry its own layout classes
- * (contentClassName), and it renders as a div or any element via `as`.
+ * (contentClassName), and it renders as a div.
+ *
+ * Built to stay cheap on big cards (charts): the glow and the lit border are
+ * two overlay layers of their own, and the pointer position is written only
+ * to those layers (once per frame), so moving the pointer never repaints or
+ * restyles the card's content.
  */
 export function MagicCard({
   children,
@@ -29,48 +33,43 @@ export function MagicCard({
   gradientColor?: string
   gradientFrom?: string
   gradientTo?: string
-} & Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'className' | 'style' | 'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart'>) {
-  const mouseX = useMotionValue(-gradientSize)
-  const mouseY = useMotionValue(-gradientSize)
+} & Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'className'>) {
+  const root = useRef<HTMLDivElement>(null)
+  const spot = useRef<HTMLDivElement>(null)
+  const ring = useRef<HTMLDivElement>(null)
 
-  const reset = useCallback(() => {
-    mouseX.set(-gradientSize)
-    mouseY.set(-gradientSize)
-  }, [mouseX, mouseY, gradientSize])
-
-  // the pointer leaving the window (or the tab hiding) clears the spotlight
   useEffect(() => {
-    const out = (e: PointerEvent) => {
-      if (!e.relatedTarget) reset()
+    const el = root.current!
+    const layers = [spot.current!, ring.current!]
+    let raf = 0
+    let x = 0
+    let y = 0
+    const place = () => {
+      raf = 0
+      for (const l of layers) l.style.setProperty('--mx', `${x}px`), l.style.setProperty('--my', `${y}px`)
     }
-    window.addEventListener('pointerout', out)
-    window.addEventListener('blur', reset)
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      const r = el.getBoundingClientRect()
+      x = e.clientX - r.left
+      y = e.clientY - r.top
+      if (!raf) raf = requestAnimationFrame(place)
+    }
+    el.addEventListener('pointermove', move, { passive: true })
     return () => {
-      window.removeEventListener('pointerout', out)
-      window.removeEventListener('blur', reset)
+      el.removeEventListener('pointermove', move)
+      cancelAnimationFrame(raf)
     }
-  }, [reset])
+  }, [])
 
-  const border = useMotionTemplate`
-    linear-gradient(var(--surface) 0 0) padding-box,
-    radial-gradient(${gradientSize}px circle at ${mouseX}px ${mouseY}px, ${gradientFrom}, ${gradientTo}, var(--border) 100%) border-box`
-  const spot = useMotionTemplate`radial-gradient(${gradientSize}px circle at ${mouseX}px ${mouseY}px, ${gradientColor}, transparent 100%)`
+  const vars = { '--g-size': `${gradientSize}px`, '--g-color': gradientColor, '--g-from': gradientFrom, '--g-to': gradientTo } as CSSProperties
 
   return (
-    <motion.div
-      {...rest}
-      className={cnm('magic-card group relative isolate border border-transparent', className)}
-      onPointerMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect()
-        mouseX.set(e.clientX - r.left)
-        mouseY.set(e.clientY - r.top)
-      }}
-      onPointerLeave={reset}
-      style={{ background: border }}
-    >
-      <motion.div aria-hidden="true" className="pointer-events-none absolute inset-px z-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: spot }} />
+    <div {...rest} ref={root} className={cnm('magic-card group relative isolate', className)} style={vars}>
+      <div ref={spot} aria-hidden="true" className="magic-card-spot" />
+      <div ref={ring} aria-hidden="true" className="magic-card-ring" />
       <div className={cnm('relative z-10', contentClassName)}>{children}</div>
       {overlay}
-    </motion.div>
+    </div>
   )
 }

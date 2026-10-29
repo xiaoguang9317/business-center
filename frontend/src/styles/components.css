@@ -17,11 +17,13 @@ body {
   margin: 0;
   font: 14px/1.5 var(--font);
   color: var(--text);
-  background: var(--bg-grad), var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "cv11", "ss01";
 }
+/* the page's soft gradient stays put while the page scrolls: a fixed layer of its own (the GPU just keeps it),
+   not background-attachment: fixed, which repaints the whole page on every scroll step */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg-grad); }
 h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -.01em; }
 p { margin: 0; }
 a { color: var(--accent); text-decoration: none; }

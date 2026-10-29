@@ -339,12 +339,18 @@ function HourLines({ d, measure, dim, zoneLabel }: { d: HourlyStats; measure: Me
           {nowAt !== null && (
             <g className="now" transform={`translate(${x(nowAt)} 0)`} aria-hidden="true">
               <line y1={PAD.t} y2={base} />
-              <circle className="now-halo" cy={PAD.t} r={4} />
               <circle className="now-dot" cy={PAD.t} r={3.5} />
               <text y={PAD.t - 7} textAnchor={nowAt > 22 ? 'end' : nowAt < 1 ? 'start' : 'middle'}>{t('hourly.now')}</text>
             </g>
           )}
         </svg>
+
+        {/* the current hour's pulse, as HTML over the chart (see ApplicationsChart) */}
+        {nowAt !== null && (
+          <div className="lc-pulses" aria-hidden="true">
+            <span className="now" style={{ left: `${(x(nowAt) / width) * 100}%`, top: `${(PAD.t / H) * 100}%` }} />
+          </div>
+        )}
 
         {hover !== null && visible.length > 0 && (
           <div className="jtip" style={{ left: tipLeft, top: PAD.t, transform: flip ? 'translateX(calc(-100% - 14px))' : 'translateX(14px)' }} role="status">

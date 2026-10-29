@@ -45,8 +45,9 @@
   .chart .axis-label.today { fill: var(--accent); font-weight: 600; }
   .chart .today-mark { transition: transform .6s var(--pm-ease, ease); }
 
-  /* ---- a slow sheen over the bars every few seconds ---- */
-  .jbars .bar::before { animation: bar-sheen 7s ease-in-out infinite; animation-delay: calc(1.5s + var(--sheen, 0s)); }
+  /* ---- a slow sheen over the bars as they arrive ---- */
+  /* once, on arrival: a sheen repeating on every bar kept the page busy */
+  .jbars .bar::before { animation: bar-sheen 7s ease-in-out 1; animation-delay: calc(1.5s + var(--sheen, 0s)); }
   .jbars li:nth-child(2) { --sheen: .12s; }
   .jbars li:nth-child(3) { --sheen: .24s; }
   .jbars li:nth-child(4) { --sheen: .36s; }

@@ -134,7 +134,7 @@ export function DashboardPage() {
   const profilesLink = (c: ReactNode) => <Link to="/jobs/profiles">{c}</Link>
   return (
     <>
-      <div className="page-aura" aria-hidden="true"><DotPattern gap={20} twinkles={40} /></div>
+      <div className="page-aura" aria-hidden="true"><DotPattern gap={20} twinkles={16} fade /></div>
       {header}
       <div className="jobs-bar">
         <Segmented label={t('dash.range')} value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: r === '1' ? t('dash.today') : t('dash.days', { n: r }) }))} />
@@ -163,7 +163,7 @@ export function DashboardPage() {
       )}
 
       <div className="jobs-grid">
-        <Card beam>
+        <Card spotlight>
           <CardHeader title={t('chart.title')} subtitle={t('chart.subtitle', { when: last })} />
           <div className="pt-3 pb-2">
             {s ? <ApplicationsChart dates={s.dates} series={s.series} dim={dim} /> : <div className="h-[300px] px-5"><Skeleton className="h-full!" /></div>}

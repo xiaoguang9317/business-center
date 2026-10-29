@@ -27,6 +27,9 @@ function CursorLayer() {
     const auraAt = { x: -200, y: -200 }
     let mode: 'idle' | 'link' | 'text' = 'idle'
     let down = false, raf = 0, restTimer = 0
+    // the element under the pointer and its mode: getComputedStyle forces a style pass, so read it only
+    // when the pointer moves onto another element, not on every move
+    let over: Element | null = null
 
     const modeOf = (el: Element | null): typeof mode => {
       if (!(el instanceof Element)) return 'idle'
@@ -65,7 +68,9 @@ function CursorLayer() {
       r.dataset.rest = 'false'
       clearTimeout(restTimer)
       restTimer = window.setTimeout(() => { r.dataset.rest = 'true' }, 900)
-      const m = modeOf(e.target as Element)
+      const target = e.target as Element
+      const m = target === over ? mode : modeOf(target)
+      over = target
       if (m !== mode || r.style.opacity === '0') { mode = m; paint() }
       wake()
     }

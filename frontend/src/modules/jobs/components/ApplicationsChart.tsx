@@ -217,10 +217,10 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
                     <stop className="stroke-to" offset="1" />
                   </linearGradient>
                 </defs>
+                <path className="line-glow" d={d} clipPath={n > 1 ? `url(#${uid}-done)` : undefined} />
                 <path className="line" d={d} style={{ stroke: `url(#${sg})` }} clipPath={n > 1 ? `url(#${uid}-done)` : undefined} />
                 {n > 1 && <path className="line today" d={d} clipPath={`url(#${uid}-today)`} />}
-                {/* the latest day pulses; on hover the dot glides to the hovered day */}
-                {hover === null && <circle className="halo" cx={x(at)} cy={y(s.applied[at])} r={4} />}
+                {/* on hover the dot glides to the hovered day (the latest day's pulse is in .lc-pulses) */}
                 <circle className="dot" cx={x(at)} cy={y(s.applied[at])} r={4} />
               </g>
             )
@@ -245,6 +245,16 @@ export function ApplicationsChart({ dates, series, dim }: { dates: string[]; ser
               )
             })}
         </svg>
+
+        {/* the latest day pulses: HTML over the chart, so the animation runs on the compositor
+            instead of repainting the whole SVG (and its glow filters) every frame */}
+        {hover === null && (
+          <div className="lc-pulses" aria-hidden="true">
+            {visible.map((s) => (
+              <span key={s.profile_id} style={{ left: `${(x(last) / width) * 100}%`, top: `${(y(s.applied[last]) / H) * 100}%`, '--c': personColor(s.color) } as CSSProperties} />
+            ))}
+          </div>
+        )}
 
         {hover !== null && tipRows.length > 0 && (
           <div
