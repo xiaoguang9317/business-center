@@ -9,41 +9,49 @@ import { statsQuery } from '@/modules/licensing/api/stats'
 import { reasonLabel } from '@/modules/licensing/api/verify'
 import { useT } from '@/modules/licensing/i18n'
 
-/** KPI cards for the home strip. */
-export function LicensingKpis() {
+/** Home KPI: active licenses (and how many expire soon). */
+export function ActiveLicensesKpi() {
   const { data: s } = useQuery(statsQuery)
   const t = useT()
-  if (!s) return <><KpiSkeleton /><KpiSkeleton /><KpiSkeleton /></>
+  if (!s) return <KpiSkeleton />
+  return (
+    <Kpi
+      icon={KeyRound}
+      label={t('kpi.active')}
+      value={s.active}
+      hint={s.expiring_soon
+        ? t.rich('kpi.expiring', { b: (c) => <b className="text-warn">{c}</b> }, { count: s.expiring_soon })
+        : t('kpi.issuedTotal', { n: nf.format(s.licenses) })}
+      to="/licensing/licenses?state=active"
+    />
+  )
+}
+
+/** Home KPI: licenses issued in the last 14 days, with the trend. */
+export function IssuedKpi() {
+  const { data: s } = useQuery(statsQuery)
+  const t = useT()
+  if (!s) return <KpiSkeleton />
   const issued14 = s.issued_by_day.reduce((a, d) => a + d.count, 0)
+  return <Kpi icon={Sparkles} label={t('kpi.issued14')} value={issued14} spark={s.issued_by_day.map((d) => d.count)} to="/licensing" />
+}
+
+/** Home KPI: verification checks in the last 24 hours and how many passed. */
+export function VerificationsKpi() {
+  const { data: s } = useQuery(statsQuery)
+  const t = useT()
+  if (!s) return <KpiSkeleton />
   const passRate = s.verifications_24h ? Math.round(((s.verifications_24h - s.failed_verifications_24h) / s.verifications_24h) * 100) : null
   return (
-    <>
-      <Kpi
-        icon={KeyRound}
-        label={t('kpi.active')}
-        value={s.active}
-        hint={s.expiring_soon
-          ? t.rich('kpi.expiring', { b: (c) => <b className="text-warn">{c}</b> }, { count: s.expiring_soon })
-          : t('kpi.issuedTotal', { n: nf.format(s.licenses) })}
-        to="/licensing/licenses?state=active"
-      />
-      <Kpi
-        icon={Sparkles}
-        label={t('kpi.issued14')}
-        value={issued14}
-        spark={s.issued_by_day.map((d) => d.count)}
-        to="/licensing"
-      />
-      <Kpi
-        icon={Activity}
-        label={t('kpi.verifications24h')}
-        value={s.verifications_24h}
-        hint={passRate === null
-          ? t('kpi.noChecks')
-          : t.rich('kpi.passed', { b: (c) => <b className={passRate >= 90 ? 'text-good' : 'text-bad'}>{c}</b> }, { rate: passRate })}
-        to="/licensing/verify"
-      />
-    </>
+    <Kpi
+      icon={Activity}
+      label={t('kpi.verifications24h')}
+      value={s.verifications_24h}
+      hint={passRate === null
+        ? t('kpi.noChecks')
+        : t.rich('kpi.passed', { b: (c) => <b className={passRate >= 90 ? 'text-good' : 'text-bad'}>{c}</b> }, { rate: passRate })}
+      to="/licensing/verify"
+    />
   )
 }
 

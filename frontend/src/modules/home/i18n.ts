@@ -15,6 +15,12 @@ export const { t, useT } = defineMessages({
   'apps.more': 'Room for more',
   'apps.moreHint': 'New modules plug in here and in the sidebar automatically.',
   'activity': 'Activity',
+  'stage.label': 'Key numbers',
+  'stage.all': 'All numbers',
+  'stage.prev': 'Previous',
+  'stage.next': 'Next',
+  'stage.goTo': 'Show {n} of {total}',
+  'stage.paused': 'Paused',
 }, {
   'title': '首页',
   'greeting.morning': '早上好，{name}',
@@ -30,4 +36,10 @@ export const { t, useT } = defineMessages({
   'apps.more': '更多应用',
   'apps.moreHint': '新模块会自动出现在这里和侧边栏中。',
   'activity': '动态',
+  'stage.label': '关键数据',
+  'stage.all': '全部数据',
+  'stage.prev': '上一个',
+  'stage.next': '下一个',
+  'stage.goTo': '显示第 {n} 个，共 {total} 个',
+  'stage.paused': '已暂停',
 })

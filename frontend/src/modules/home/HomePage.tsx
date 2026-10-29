@@ -1,19 +1,19 @@
-import { ArrowRight, Hourglass, Plus, UserRound } from 'lucide-react'
+import { Hourglass, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { APP_NAME } from '@/app/config'
 import { useAuth } from '@/core/auth/useAuth'
-import { gradient, useNavigation, useVisibleModules } from '@/core/layout/useNavigation'
+import { useNavigation, useVisibleModules } from '@/core/layout/useNavigation'
 import { LinkButton } from '@/ui/Button'
 import { Card, EmptyState } from '@/ui/display'
 import { intlLocale } from '@/core/i18n/locale'
 import { useTheme } from '@/core/theme/useTheme'
 import { BorderBeam } from '@/ui/magic/BorderBeam'
-import { MagicCard } from '@/ui/magic/MagicCard'
 import { Particles } from '@/ui/magic/Particles'
 import { RetroGrid } from '@/ui/magic/RetroGrid'
 import { MAGIC } from '@/ui/magic/utils'
 import { useT } from './i18n'
+import { KpiStage } from './KpiStage'
 
 function greetingKey(hour: number) {
   if (hour < 5) return 'greeting.evening' as const
@@ -82,11 +82,7 @@ export function HomePage() {
         )}
       </section>
 
-      {stats.length > 0 && (
-        <div className="kpis">
-          {stats.map((w) => <w.component key={w.id} />)}
-        </div>
-      )}
+      {stats.length > 0 && <KpiStage widgets={stats} />}
 
       {modules.length === 0 ? (
         <Card>
@@ -99,54 +95,18 @@ export function HomePage() {
           </EmptyState>
         </Card>
       ) : (
-        <div className={panels.length ? 'home-grid' : undefined}>
-          <section>
-            <div className="section-head">
-              <h2>{t('apps.title')}</h2>
-              <span>{t('apps.count', { count: modules.length })}</span>
-            </div>
-            <div className="apps">
-              {modules.map((m) => (
-                <MagicCard key={m.id} className="card app-tile" contentClassName="app-tile-in">
-                  <Link to={m.nav[0].to} className="top text-inherit no-underline hover:no-underline">
-                    <span className="app-icon" style={{ background: gradient(m.color), ['--glow' as string]: m.color[1] }}>
-                      <m.icon size={22} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h3>{m.name} <ArrowRight size={14} className="text-muted" /></h3>
-                      <p>{m.description}</p>
-                    </div>
-                  </Link>
-                  <div className="app-links">
-                    {m.nav.slice(0, 4).map((n) => (
-                      <Link key={n.to} to={n.to}><n.icon size={13} /> {n.label}</Link>
-                    ))}
-                  </div>
-                </MagicCard>
-              ))}
-              {user.is_admin && (
-                <div className="card app-tile ghost">
-                  <span className="app-icon"><Plus size={20} /></span>
-                  <div>
-                    <h3 className="justify-center">{t('apps.more')}</h3>
-                    <p>{t('apps.moreHint')}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-
+        <>
           {panels.length > 0 && (
             <section>
               <div className="section-head">
                 <h2>{t('activity')}</h2>
               </div>
-              <div className="flex flex-col gap-4">
+              <div className="home-panels">
                 {panels.map((w) => <w.component key={w.id} />)}
               </div>
             </section>
           )}
-        </div>
+        </>
       )}
     </>
   )

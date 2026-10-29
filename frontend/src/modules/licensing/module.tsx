@@ -2,7 +2,7 @@ import { KeyRound, LayoutDashboard, List, Lock, Package, PackagePlus, ShieldChec
 import { CORE } from '@/core/auth/permissions'
 import { RequirePermission } from '@/core/auth/RequirePermission'
 import { crumb, type AppModule } from '@/core/module'
-import { LicensingKpis, RecentVerificationsPanel } from './components/HomeWidgets'
+import { ActiveLicensesKpi, IssuedKpi, VerificationsKpi, RecentVerificationsPanel } from './components/HomeWidgets'
 import { GenerateLicensePage } from './pages/GenerateLicensePage'
 import { LicensesPage } from './pages/LicensesPage'
 import { OverviewPage } from './pages/OverviewPage'
@@ -54,7 +54,9 @@ export const licensingModule: AppModule = {
   ],
 
   widgets: [
-    { id: 'licensing-kpis', kind: 'stat', component: LicensingKpis, perms: OVERVIEW },
+    { id: 'licensing-active', kind: 'stat', component: ActiveLicensesKpi, perms: OVERVIEW },
+    { id: 'licensing-issued', kind: 'stat', component: IssuedKpi, perms: OVERVIEW },
+    { id: 'licensing-verifications-kpi', kind: 'stat', component: VerificationsKpi, perms: OVERVIEW },
     { id: 'licensing-verifications', kind: 'panel', component: RecentVerificationsPanel, perms: OVERVIEW },
   ],
 
