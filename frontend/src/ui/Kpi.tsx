@@ -53,17 +53,19 @@ function Sparkline({ data }: { data: number[] }) {
   const line = smoothPath(pts)
   const [ex, ey] = pts[pts.length - 1]
   return (
-    <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-          <stop className="spark-wash-top" offset="0" />
-          <stop className="spark-wash-end" offset="1" />
-        </linearGradient>
-      </defs>
-      <path d={areaPath(line, 0, w, h)} className="spark-area" fill={`url(#${gid})`} />
-      <path d={line} className="spark-line" />
-      <circle className="spark-halo" cx={ex} cy={ey} r={3} />
-      <circle className="spark-dot" cx={ex} cy={ey} r={3} />
-    </svg>
+    <span className="spark" aria-hidden="true">
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+            <stop className="spark-wash-top" offset="0" />
+            <stop className="spark-wash-end" offset="1" />
+          </linearGradient>
+        </defs>
+        <path d={areaPath(line, 0, w, h)} className="spark-area" fill={`url(#${gid})`} />
+        <path d={line} className="spark-line" />
+        <circle className="spark-dot" cx={ex} cy={ey} r={3} />
+      </svg>
+      <span className="spark-pulse" style={{ left: `${(ex / w) * 100}%`, top: `${(ey / h) * 100}%` }} />
+    </span>
   )
 }

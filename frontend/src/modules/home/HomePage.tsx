@@ -8,10 +8,8 @@ import { LinkButton } from '@/ui/Button'
 import { Card, EmptyState } from '@/ui/display'
 import { intlLocale } from '@/core/i18n/locale'
 import { useTheme } from '@/core/theme/useTheme'
-import { BorderBeam } from '@/ui/magic/BorderBeam'
 import { Particles } from '@/ui/magic/Particles'
 import { RetroGrid } from '@/ui/magic/RetroGrid'
-import { MAGIC } from '@/ui/magic/utils'
 import { useT } from './i18n'
 import { KpiStage } from './KpiStage'
 
@@ -49,14 +47,13 @@ export function HomePage() {
   return (
     <>
       <section className="hero">
-        {/* Magic UI: a retro grid floor, particles that lean toward the pointer, a beam around the edge */}
+        {/* Magic UI: a retro grid floor and particles that lean toward the pointer */}
         <div className="hero-fx" aria-hidden="true">
           <span className="orb o1" />
           <span className="orb o3" />
           <RetroGrid className="hero-retro" angle={68} cellSize={48} opacity={dark ? 0.55 : 0.45} />
-          <Particles className="hero-particles" quantity={70} ease={70} size={0.45} color={dark ? '#7DD3FC' : '#2563EB'} />
+          <Particles className="hero-particles" quantity={45} ease={70} size={0.45} color={dark ? '#7DD3FC' : '#2563EB'} />
         </div>
-        <BorderBeam size={140} duration={11} colorFrom={MAGIC.cyan} colorTo={MAGIC.blue} borderWidth={1.5} />
         <div className="date">
           <span className="hero-live" aria-hidden="true" />
           {now.toLocaleDateString(intlLocale(t.locale), { weekday: 'long', month: 'long', day: 'numeric' })}

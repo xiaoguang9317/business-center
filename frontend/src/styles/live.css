@@ -37,7 +37,7 @@
   .chart .bar { transition: d .6s var(--pm-ease, ease), opacity .15s, filter .15s; }
   .donut .seg { transition: stroke-dasharray .7s var(--pm-ease, ease), stroke-dashoffset .7s var(--pm-ease, ease), opacity .15s, stroke-width .2s var(--pm-ease, ease); }
   .spark-line, .spark-area { transition: d .7s var(--pm-ease, ease); }
-  .spark-dot, .spark-halo { transition: cx .7s var(--pm-ease, ease), cy .7s var(--pm-ease, ease); }
+  .spark-dot { transition: cx .7s var(--pm-ease, ease), cy .7s var(--pm-ease, ease); }
 
   /* ---- today, live ---- */
   .chart .today-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }

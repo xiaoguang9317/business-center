@@ -43,6 +43,8 @@ export function Particles({ className, quantity = 80, staticity = 50, ease = 50,
     let dots: Dot[] = []
     let raf = 0
     let visible = true
+    // 30 frames a second is plenty for slow drifting dots, and halves the canvas uploads
+    let last = 0
 
     const make = (): Dot => ({
       x: Math.random() * w,
@@ -81,7 +83,12 @@ export function Particles({ className, quantity = 80, staticity = 50, ease = 50,
         }
       }
     }
-    const tick = () => {
+    const tick = (now = performance.now()) => {
+      if (now - last < 32) {
+        raf = visible ? requestAnimationFrame(tick) : 0
+        return
+      }
+      last = now
       ctx.clearRect(0, 0, w, h)
       dots.forEach((d, i) => {
         // fade in, and out near the edges
