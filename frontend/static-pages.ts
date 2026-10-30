@@ -97,9 +97,21 @@ ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
 .sp-foot a[aria-current]{color:var(--text)}
 `
 
+/*
+ * The app's own page (/) is an empty <div id="root"> until React starts, and
+ * reviewers often open the bare domain. So the root also carries the about
+ * text, for anyone reading it without JavaScript; theme-init.js marks the page
+ * as scripted before first paint, which hides it, and React replaces it.
+ */
+const ROOT_FALLBACK = `<style>.js .seo-about{display:none}.seo-about{max-width:760px;margin:0 auto;padding:40px 20px;font:15px/1.7 system-ui,sans-serif}.seo-about .l-en{display:block}</style>
+<div class="seo-about">${body('about', 'en')}</div>`
+
 export function staticPages(): Plugin {
   return {
     name: 'static-pages',
+    transformIndexHtml(html) {
+      return html.replace('<div id="root"></div>', `<div id="root">${ROOT_FALLBACK}</div>`)
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const page = PAGES.find((p) => req.url?.split('?')[0] === `/${p}`)

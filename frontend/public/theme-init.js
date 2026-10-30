@@ -5,4 +5,6 @@
   try { pref = localStorage.getItem('bc.theme') || 'system'; } catch { /* storage unavailable */ }
   var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  // scripts run: hide the no-JavaScript fallback in #root (see static-pages.ts)
+  document.documentElement.classList.add('js');
 })();
