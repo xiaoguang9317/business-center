@@ -221,15 +221,16 @@ type AppFilter struct {
 func (s *Store) Applications(ctx context.Context, f AppFilter) ([]Application, int, error) {
 	where := ` FROM job_applications a JOIN job_profiles p ON p.id = a.profile_id
 		WHERE ($1 = '' OR a.profile_id::text = $1) AND ($2 = '' OR a.stage = $2)
-		  AND ($3 = '' OR a.company ILIKE '%' || $3 || '%' OR a.title ILIKE '%' || $3 || '%' OR a.domain ILIKE '%' || $3 || '%' OR a.subject ILIKE '%' || $3 || '%')
+		  AND ` + searchCond + `
 		  AND ($4::timestamptz IS NULL OR a.occurred_at >= $4) AND ($5::timestamptz IS NULL OR a.occurred_at < $5)
 		  AND ($6 = '' OR a.source = $6) AND ($7 = '' OR ($7 = 'no_response' AND a.auto_rejected) OR (a.rejected_step = $7 AND NOT a.auto_rejected))`
-	args := []any{f.ProfileID, f.Stage, f.Query, f.From, f.To, f.Source, f.RejectedStep}
+	patterns, link := searchQuery(f.Query)
+	args := []any{f.ProfileID, f.Stage, patterns, f.From, f.To, f.Source, f.RejectedStep, link}
 	var total int
 	if err := s.db.QueryRow(ctx, `SELECT count(*)`+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := s.db.Query(ctx, `SELECT `+appCols+where+` ORDER BY a.occurred_at DESC LIMIT $8 OFFSET $9`, append(args, f.Limit, f.Offset)...)
+	rows, err := s.db.Query(ctx, `SELECT `+appCols+where+` ORDER BY a.occurred_at DESC LIMIT $9 OFFSET $10`, append(args, f.Limit, f.Offset)...)
 	if err != nil {
 		return nil, 0, err
 	}

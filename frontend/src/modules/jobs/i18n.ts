@@ -248,7 +248,7 @@ export const { t, useT } = defineMessages({
 
   // applications page
   'apps.subtitle': 'Every application recorded by the browser extension or added by hand. Change the stage as the process moves on.',
-  'apps.searchPh': 'Search company, job title, source or domain',
+  'apps.searchPh': 'Search company, job title, source, domain or paste a job link',
   'apps.anyProfile': 'All profiles',
   'apps.anyStage': 'All stages',
   'apps.anySource': 'All sources',
@@ -665,7 +665,7 @@ export const { t, useT } = defineMessages({
   'recent.emptyBody': '在<a>求职档案</a>中为档案安装浏览器扩展，或手动添加投递记录。',
 
   'apps.subtitle': '由浏览器扩展记录或手动添加的全部投递。随着流程推进，请手动更新阶段。',
-  'apps.searchPh': '搜索公司、职位、来源或域名',
+  'apps.searchPh': '搜索公司、职位、来源、域名，或粘贴职位链接',
   'apps.anyProfile': '全部档案',
   'apps.anyStage': '全部阶段',
   'apps.anySource': '全部来源',
